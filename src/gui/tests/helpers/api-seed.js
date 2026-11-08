@@ -176,14 +176,16 @@ export async function findAggregateIdByTitle(request, token, title) {
 }
 
 /**
- * Fetch the first report-item-type ID (needed to create report items).
+ * Fetch the first report-item-type ID (needed to create report items): the first one switched
+ * on and not shipped with Taranis. The shipped CVD Report is seeded switched off (no report can
+ * be written with it) and allocates a GCVE identifier, so it is no type for plain test reports.
  */
 export async function getFirstReportItemTypeId(request, token) {
     try {
         const res = await request.get(`${CORE_API}/analyze/report-item-types`, { headers: authHeaders(token) })
         if (!res.ok()) return null
         const body = await res.json()
-        const item = (body?.items || [])[0]
+        const item = (body?.items || []).find((type) => type.enabled !== false && !type.locked)
         return item ? item.id : null
     } catch {
         return null

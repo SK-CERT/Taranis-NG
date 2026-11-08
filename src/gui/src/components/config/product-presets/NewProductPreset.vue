@@ -19,15 +19,26 @@
             <DialogToolbar
                 :title="isEdit ? t('product_presets.edit') : t('product_presets.add_new')"
                 :saving="saving"
-                :show-save="canSave"
+                :show-save="editable"
                 @cancel="requestClose"
                 @save="saveAndClose"
             />
 
             <v-card-text>
+                <!-- Shipped with Taranis (GCVE Advisory, CVE Record): it can only be switched on or off, in the list. -->
+                <v-alert
+                    v-if="localItem.locked"
+                    type="info"
+                    variant="tonal"
+                    density="compact"
+                    class="mb-3"
+                    data-test="product-preset-locked"
+                >
+                    {{ t('gna.locked_preset') }}
+                </v-alert>
                 <v-form
                     ref="formRef"
-                    :disabled="!canSave"
+                    :disabled="!editable"
                     validate-on="submit"
                     @submit.prevent="saveAndClose"
                 >
@@ -35,7 +46,7 @@
                         <MdiIconPicker
                             v-model="iconModel"
                             :label="t('product_presets.icon')"
-                            :disabled="saving || !canSave"
+                            :disabled="saving || !editable"
                             hide-label
                             class="name-icon"
                             data-test="product-preset-icon"
@@ -48,7 +59,7 @@
                             variant="outlined"
                             density="comfortable"
                             :rules="[required]"
-                            :disabled="saving"
+                            :disabled="saving || !editable"
                         />
                     </div>
 
@@ -61,7 +72,7 @@
                         density="comfortable"
                         rows="2"
                         class="mb-3"
-                        :disabled="saving"
+                        :disabled="saving || !editable"
                     />
 
                     <div class="text-title-medium">{{ t('product_presets.deliveries') }}</div>
@@ -86,7 +97,7 @@
                                 density="comfortable"
                                 class="product-preset-row__language"
                                 data-test="delivery-language"
-                                :disabled="saving"
+                                :disabled="saving || !editable"
                             />
                             <v-select
                                 v-model="row.product_format_id"
@@ -99,7 +110,7 @@
                                 density="comfortable"
                                 class="product-preset-row__format"
                                 :rules="[required]"
-                                :disabled="saving"
+                                :disabled="saving || !editable"
                             />
                             <v-select
                                 v-model="row.channel_ids"
@@ -116,7 +127,7 @@
                                 variant="outlined"
                                 density="comfortable"
                                 class="product-preset-row__channels"
-                                :disabled="saving"
+                                :disabled="saving || !editable"
                             />
                         </div>
                         <div class="product-preset-row__actions">
@@ -125,7 +136,7 @@
                                 variant="text"
                                 size="small"
                                 :title="t('product_presets.move_up')"
-                                :disabled="saving || !canSave || index === 0"
+                                :disabled="saving || !editable || index === 0"
                                 @click="moveRow(index, -1)"
                             />
                             <v-btn
@@ -133,7 +144,7 @@
                                 variant="text"
                                 size="small"
                                 :title="t('product_presets.move_down')"
-                                :disabled="saving || !canSave || index === rows.length - 1"
+                                :disabled="saving || !editable || index === rows.length - 1"
                                 @click="moveRow(index, 1)"
                             />
                             <v-btn
@@ -141,7 +152,7 @@
                                 variant="text"
                                 size="small"
                                 :title="t('product_presets.remove_format')"
-                                :disabled="saving || !canSave"
+                                :disabled="saving || !editable"
                                 @click="removeRow(index)"
                             />
                         </div>
@@ -153,7 +164,7 @@
                         variant="tonal"
                         color="primary"
                         class="mb-4"
-                        :disabled="saving || options.formats.length === 0"
+                        :disabled="saving || !editable || options.formats.length === 0"
                         data-test="add-format"
                         @click="addRow"
                     >
@@ -169,7 +180,7 @@
                         color="primary"
                         hide-details
                         class="mb-2"
-                        :disabled="saving"
+                        :disabled="saving || !editable"
                     />
                     <div
                         v-if="localItem.public_web_enabled"
@@ -193,7 +204,7 @@
                         closable-chips
                         variant="outlined"
                         density="comfortable"
-                        :disabled="saving"
+                        :disabled="saving || !editable"
                     />
                 </v-form>
 
@@ -282,7 +293,8 @@
         icon: null,
         deliveries: [],
         public_web_enabled: false,
-        public_web_ids: []
+        public_web_ids: [],
+        locked: false
     })
 
     const dialog = ref(false)
@@ -298,6 +310,10 @@
     const isEdit = computed(() => localItem.value.id !== null && localItem.value.id !== undefined && localItem.value.id !== -1)
     const canCreate = computed(() => checkPermission('CONFIG_PRODUCT_PRESET_CREATE'))
     const canSave = computed(() => checkPermission(isEdit.value ? 'CONFIG_PRODUCT_PRESET_UPDATE' : 'CONFIG_PRODUCT_PRESET_CREATE'))
+    // A shipped preset (GCVE Advisory, CVE Record) is only switched on or off, in the list: nothing
+    // in it changes here, so it has no Save. Every control says so itself - an explicit `disabled`
+    // on a field overrides the form's.
+    const editable = computed(() => canSave.value && localItem.value.locked !== true)
 
     // The picker shows the default icon of a product preset without its own; it is stored only once picked.
     const iconModel = computed({
@@ -380,7 +396,7 @@
 
     // Persists the form. Returns true on success so the guard can decide whether to close.
     async function persist(): Promise<boolean> {
-        if (!canSave.value) return false
+        if (!editable.value) return false
         errorDetail.value = null
         showNeedsDelivery.value = false
 

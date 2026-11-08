@@ -304,15 +304,19 @@ test.describe('Config - report type fields in use', () => {
         expect(await refused.json()).toMatchObject({ fields_in_use: { Impact: 1 } })
 
         // The refusal must leave the report type intact and the backend usable.
+        // By title: the search also finds the CVD Report ("Coordinated Vulnerability Disclosure").
         const after = await (await api.request.get(`${CORE_API}/config/report-item-types?search=Vulnerability`, { headers })).json()
-        const stillThere = after.items[0].attribute_groups.flatMap((g) => g.attribute_group_items).some((gi) => gi.id === seeded.groupItem.id)
+        const stillThere = after.items
+            .find((type) => type.title === 'Vulnerability Report')
+            .attribute_groups.flatMap((g) => g.attribute_group_items)
+            .some((gi) => gi.id === seeded.groupItem.id)
         expect(stillThere).toBe(true)
     })
 
     test('refuses to delete a report type that report items are based on', async () => {
         const headers = { Authorization: `Bearer ${api.token}` }
         const types = await (await api.request.get(`${CORE_API}/config/report-item-types?search=Vulnerability`, { headers })).json()
-        const reportType = types.items[0]
+        const reportType = types.items.find((type) => type.title === 'Vulnerability Report')
 
         const refused = await api.request.delete(`${CORE_API}/config/report-item-types/${reportType.id}`, { headers })
         expect(refused.status()).toBe(409)

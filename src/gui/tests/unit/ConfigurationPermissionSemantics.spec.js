@@ -200,6 +200,8 @@ describe('fine-grained nested row actions', () => {
 })
 
 describe('configuration permission coverage matrix', () => {
+    // An optional fourth entry names a narrower save gate: `editable`, which also shuts a shipped
+    // (locked) item - one that only its list switches on or off - but starts from canSave.
     const editorMatrix = [
         ['components/config/access-management/NewOrganization.vue', 'CONFIG_ORGANIZATION_CREATE', 'CONFIG_ORGANIZATION_UPDATE'],
         ['components/config/access-management/NewUser.vue', 'CONFIG_USER_CREATE', 'CONFIG_USER_UPDATE'],
@@ -208,23 +210,27 @@ describe('configuration permission coverage matrix', () => {
         ['components/config/remote/NewRemoteAccess.vue', 'CONFIG_REMOTE_ACCESS_CREATE', 'CONFIG_REMOTE_ACCESS_UPDATE'],
         ['components/config/remote/NewRemoteNode.vue', 'CONFIG_REMOTE_NODE_CREATE', 'CONFIG_REMOTE_NODE_UPDATE'],
         ['components/config/reports/NewAttribute.vue', 'CONFIG_ATTRIBUTE_CREATE', 'CONFIG_ATTRIBUTE_UPDATE'],
-        ['components/config/reports/NewReportType.vue', 'CONFIG_REPORT_TYPE_CREATE', 'CONFIG_REPORT_TYPE_UPDATE'],
+        ['components/config/reports/NewReportType.vue', 'CONFIG_REPORT_TYPE_CREATE', 'CONFIG_REPORT_TYPE_UPDATE', 'editable'],
         ['components/config/word-lists/NewWordList.vue', 'CONFIG_WORD_LIST_CREATE', 'CONFIG_WORD_LIST_UPDATE'],
         ['components/config/collectors/NewOSINTSourceGroup.vue', 'CONFIG_OSINT_SOURCE_GROUP_CREATE', 'CONFIG_OSINT_SOURCE_GROUP_UPDATE'],
         ['components/config/collectors/NewOSINTSource.vue', 'CONFIG_OSINT_SOURCE_CREATE', 'CONFIG_OSINT_SOURCE_UPDATE'],
         ['components/config/publishers/NewPublishingChannel.vue', 'CONFIG_PUBLISHING_CHANNEL_CREATE', 'CONFIG_PUBLISHING_CHANNEL_UPDATE'],
         ['components/config/bots/NewBotPreset.vue', 'CONFIG_BOT_PRESET_CREATE', 'CONFIG_BOT_PRESET_UPDATE'],
         ['components/config/presenters/NewProductFormat.vue', 'CONFIG_PRODUCT_FORMAT_CREATE', 'CONFIG_PRODUCT_FORMAT_UPDATE'],
-        ['components/config/product-presets/NewProductPreset.vue', 'CONFIG_PRODUCT_PRESET_CREATE', 'CONFIG_PRODUCT_PRESET_UPDATE']
+        ['components/config/product-presets/NewProductPreset.vue', 'CONFIG_PRODUCT_PRESET_CREATE', 'CONFIG_PRODUCT_PRESET_UPDATE', 'editable']
     ]
 
-    it.each(editorMatrix)('%s explicitly gates create and update', (relativePath, createPermission, updatePermission) => {
-        const source = readFileSync(resolve(sourceRoot, relativePath), 'utf8')
-        expect(source).toContain(createPermission)
-        expect(source).toContain(updatePermission)
-        expect(source).toContain(':show-save="canSave"')
-        expect(source).toContain('if (!canSave.value) return false')
-    })
+    it.each(editorMatrix)(
+        '%s explicitly gates create and update',
+        (relativePath, createPermission, updatePermission, saveGate = 'canSave') => {
+            const source = readFileSync(resolve(sourceRoot, relativePath), 'utf8')
+            expect(source).toContain(createPermission)
+            expect(source).toContain(updatePermission)
+            expect(source).toContain(`:show-save="${saveGate}"`)
+            expect(source).toContain(`if (!${saveGate}.value) return false`)
+            if (saveGate !== 'canSave') expect(source).toMatch(new RegExp(`const ${saveGate} = computed\\(\\(\\) => canSave\\.value && `))
+        }
+    )
 
     const tabDeleteMatrix = [
         ['components/config/access-management/OrganizationsTab.vue', 'CONFIG_ORGANIZATION_DELETE'],

@@ -16,10 +16,14 @@
             :multi-select-active="multiSelectActive"
             :preselected="selectedIds.includes(item.id)"
             :lock-default="lockDefault"
+            :toggle-permission="togglePermission"
+            :toggle-hint="toggleHint"
+            :toggling="togglingId !== null && togglingId === item.id"
             list-mode
             @delete="handleDelete"
             @edit="handleEdit"
             @selection-change="handleSelectionChange(item, $event)"
+            @toggle-enabled="handleToggleEnabled"
         />
 
         <!-- Empty state -->
@@ -64,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-    import { computed } from 'vue'
+    import { computed, type PropType } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { ICONS } from '@/config/ui-constants'
     import { useAuth } from '@/composables/useAuth'
@@ -114,10 +118,25 @@
         selectedIds: {
             type: Array,
             default: () => []
+        },
+        // Set, each card shows an on/off switch (see CardCompact); this permission may use it.
+        togglePermission: {
+            type: String,
+            default: ''
+        },
+        // What switching off does, shown on each switch.
+        toggleHint: {
+            type: String,
+            default: ''
+        },
+        // The card whose switch is being saved.
+        togglingId: {
+            type: [String, Number] as PropType<string | number | null>,
+            default: null
         }
     })
 
-    const emit = defineEmits(['delete', 'edit', 'refresh', 'selection-change'])
+    const emit = defineEmits(['delete', 'edit', 'refresh', 'selection-change', 'toggle-enabled'])
 
     const { t } = useI18n()
     const { checkPermission } = useAuth()
@@ -146,6 +165,10 @@
 
     const handleSelectionChange = (item: CardItem, selected: boolean): void => {
         emit('selection-change', item, selected)
+    }
+
+    const handleToggleEnabled = (item: CardItem, enabled: boolean): void => {
+        emit('toggle-enabled', item, enabled)
     }
 </script>
 

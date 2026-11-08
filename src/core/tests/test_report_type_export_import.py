@@ -155,9 +155,9 @@ def _group(title: str, items: list[SimpleNamespace], section: int | None = -1, s
     )
 
 
-def _report_type(title: str, groups: list[SimpleNamespace], icon: str | None = "mdi-bug") -> SimpleNamespace:
+def _report_type(title: str, groups: list[SimpleNamespace], icon: str | None = "mdi-bug", *, locked: bool = False) -> SimpleNamespace:
     """A report type light enough for the manager to read."""
-    return SimpleNamespace(title=title, description=f"{title} description", icon=icon, attribute_groups=groups)
+    return SimpleNamespace(title=title, description=f"{title} description", icon=icon, attribute_groups=groups, locked=locked)
 
 
 def _install_session(monkeypatch: pytest.MonkeyPatch, rows_by_model: dict[type, list]) -> _FakeSession:
@@ -221,6 +221,22 @@ def test_the_export_includes_only_selected_visible_report_type_ids(monkeypatch: 
     document = json.loads(report_types_manager.export_report_types(SimpleNamespace(), selection=[7, 8]))
 
     assert [item["title"] for item in document["report_types"]] == ["Visible"]
+    assert [item["name"] for item in document["attribute_types"]] == ["Text"]
+
+
+@pytest.mark.parametrize("selection", [None, [7, 8]], ids=["all", "selected"])
+def test_the_export_leaves_out_a_shipped_report_type(monkeypatch: pytest.MonkeyPatch, selection: list[int] | None) -> None:
+    """The CVD Report ships with every installation, so it is not exported, nor are the attribute types only it uses."""
+    own = _report_type("Advisory", [_group("G", [_group_item("A", _attribute(1, "Text"))])])
+    cvd = _report_type("CVD Report", [_group("G", [_group_item("B", _attribute(2, "CVSS"))])], locked=True)
+    own.id = 7
+    cvd.id = 8
+    monkeypatch.setattr(report_types_manager.ReportItemType, "get", classmethod(lambda _cls, _search, _user, _acl: ([own, cvd], 2)))
+    monkeypatch.setattr(report_types_manager.AttributeEnum, "for_attribute", classmethod(lambda _cls, _id: []))
+
+    document = json.loads(report_types_manager.export_report_types(SimpleNamespace(), selection=selection))
+
+    assert [item["title"] for item in document["report_types"]] == ["Advisory"]
     assert [item["name"] for item in document["attribute_types"]] == ["Text"]
 
 

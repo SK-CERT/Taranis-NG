@@ -5,12 +5,14 @@ import { useConfigStore } from '@/stores/config'
 import { useUserStore } from '@/stores/user'
 import { useReportTypesStore } from '@/stores/report_types'
 import ReportTypesView from '@/views/admin/ReportTypesView.vue'
+import { setReportItemTypeEnabled } from '@/api/config'
 
 vi.mock('@/api/config', () => ({
     getAllReportItemTypes: vi.fn().mockResolvedValue({ data: { total_count: 0, items: [] } }),
     deleteReportItemType: vi.fn(),
     exportReportTypes: vi.fn(),
-    importReportTypes: vi.fn()
+    importReportTypes: vi.fn(),
+    setReportItemTypeEnabled: vi.fn()
 }))
 
 vi.mock('vue-router', () => ({
@@ -122,6 +124,79 @@ describe('ReportTypesView selection mode', () => {
         expect(store.getReportTypesSelection).toEqual([])
         // Clearing the selection must not drop the view out of selection mode.
         expect(store.getReportTypesMultiSelect).toBe(true)
+
+        wrapper.unmount()
+    })
+
+    it('leaves a shipped report type out of select-all, as it is never exported', async () => {
+        const wrapper = mountWithPlugins(ReportTypesView, {
+            global: {
+                stubs: {
+                    ContentData: {
+                        template: '<div />',
+                        props: ['items', 'multiSelectActive', 'selectedIds']
+                    }
+                }
+            }
+        })
+        await flushPromises()
+        const configStore = useConfigStore()
+        configStore.reportItemTypesConfig = {
+            total_count: 2,
+            items: [
+                { id: 1, title: 'First report', tag: 'mdi-file' },
+                { id: 2, title: 'CVD Report', tag: 'mdi-shield-bug', locked: true }
+            ]
+        }
+        useUserStore().setUser({ permissions: ['CONFIG_REPORT_TYPE_ACCESS'] })
+
+        const store = useReportTypesStore()
+        store.multiSelectReportType(true)
+        await flushPromises()
+
+        wrapper.findComponent({ name: 'ToolbarGroup' }).vm.$emit('select-all')
+        await flushPromises()
+        expect(store.getReportTypesSelection.map((item) => item.id)).toEqual([1])
+
+        wrapper.unmount()
+    })
+
+    it('switches a report type from its card, and puts the switch back when that fails', async () => {
+        const wrapper = mountWithPlugins(ReportTypesView, {
+            global: {
+                stubs: {
+                    ContentData: {
+                        name: 'ContentData',
+                        template: '<div />',
+                        props: ['items', 'multiSelectActive', 'selectedIds', 'togglePermission', 'toggleHint', 'togglingId'],
+                        emits: ['toggle-enabled']
+                    }
+                }
+            }
+        })
+        await flushPromises()
+        const configStore = useConfigStore()
+        configStore.loadReportItemTypesConfig = vi.fn().mockResolvedValue(undefined)
+        configStore.reportItemTypesConfig = {
+            total_count: 1,
+            items: [{ id: 3, title: 'CVD Report', locked: true, enabled: true }]
+        }
+        await flushPromises()
+        const list = wrapper.findComponent({ name: 'ContentData' })
+        expect(list.props('togglePermission')).toBe('CONFIG_REPORT_TYPE_UPDATE')
+        const item = () => configStore.reportItemTypesConfig.items[0]
+
+        vi.mocked(setReportItemTypeEnabled).mockResolvedValueOnce({})
+        list.vm.$emit('toggle-enabled', item(), false)
+        await flushPromises()
+        expect(setReportItemTypeEnabled).toHaveBeenCalledWith({ id: 3 }, false)
+        expect(item().enabled).toBe(false)
+        expect(configStore.loadReportItemTypesConfig).toHaveBeenCalled()
+
+        vi.mocked(setReportItemTypeEnabled).mockRejectedValueOnce(new Error('refused'))
+        list.vm.$emit('toggle-enabled', item(), true)
+        await flushPromises()
+        expect(item().enabled).toBe(false)
 
         wrapper.unmount()
     })

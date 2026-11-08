@@ -106,6 +106,10 @@ def _report_type_export(report_type: ReportItemType) -> ReportTypeExport:
 def export_report_types(user: User, selection: list[str | int] | None = None) -> bytes:
     """Serialize selected report type definitions the user may see.
 
+    A report type Taranis ships (locked, e.g. the CVD Report) is never exported, even when
+    selected: every installation has it, and an import elsewhere would only make an editable
+    look-alike of it.
+
     Args:
         user (User): The exporting user; the ACL decides which types they may see.
         selection (list[str | int] | None): The selected report type ids; all visible types if absent.
@@ -114,6 +118,7 @@ def export_report_types(user: User, selection: list[str | int] | None = None) ->
         (bytes): The export document.
     """
     report_types, _count = ReportItemType.get(None, user, True)
+    report_types = [report_type for report_type in report_types if not report_type.locked]
     if selection is not None:
         selected_ids = {str(item_id) for item_id in selection}
         report_types = [report_type for report_type in report_types if str(report_type.id) in selected_ids]

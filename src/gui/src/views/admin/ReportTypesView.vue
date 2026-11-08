@@ -35,11 +35,15 @@
             :multi-select-active="reportTypesMultiSelectActive"
             :selected-ids="selectedIds"
             delete-permission="CONFIG_REPORT_TYPE_DELETE"
+            toggle-permission="CONFIG_REPORT_TYPE_UPDATE"
+            :toggle-hint="t('gna.enabled_type_hint')"
+            :toggling-id="togglingId"
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
             @refresh="loadData"
             @selection-change="handleSelectionChange"
+            @toggle-enabled="handleToggleEnabled"
         />
     </v-container>
 
@@ -95,12 +99,13 @@
     import { useI18n } from 'vue-i18n'
     import { useConfigStore } from '@/stores/config'
     import { useReportTypesStore } from '@/stores/report_types'
-    import { deleteReportItemType, exportReportTypes, importReportTypes } from '@/api/config'
+    import { deleteReportItemType, exportReportTypes, importReportTypes, setReportItemTypeEnabled } from '@/api/config'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import ContentData from '@/components/common/ContentData.vue'
     import ToolbarGroup from '@/components/common/ToolbarGroup.vue'
     import NewReportType from '@/components/config/reports/NewReportType.vue'
     import { useAuth } from '@/composables/useAuth'
+    import { useOptimisticToggle } from '@/composables/useOptimisticToggle'
     import { notifyDeleteError } from '@/utils/deleteError'
 
     const { t } = useI18n()
@@ -117,6 +122,10 @@
         id?: string | number | null
         title?: string
         description?: string
+        // Shipped with Taranis (e.g. the CVD Report): not deletable, not exported, only switched.
+        locked?: boolean
+        // Switched off: not offered for new reports.
+        enabled?: boolean
         [key: string]: unknown
     }
 
@@ -181,6 +190,18 @@
         }
     }
 
+    // The on/off switch on each card: flipped at once, put back if the save fails.
+    const { busyId: togglingId, toggle } = useOptimisticToggle()
+
+    const handleToggleEnabled = async (reportType: ReportTypeItem, enabled: boolean): Promise<void> => {
+        if (reportType.id === undefined || reportType.id === null) return
+        await toggle(reportType as { id: string | number; enabled?: boolean }, enabled, {
+            save: (value) => setReportItemTypeEnabled({ id: reportType.id as string | number }, value),
+            reload: loadData,
+            onError: () => window.dispatchEvent(new CustomEvent('notification', { detail: { type: 'error', loc: 'common.error_saving' } }))
+        })
+    }
+
     const handleEdit = async (reportType: ReportTypeItem): Promise<void> => {
         // Reset first so re-selecting the same row reopens the dialog.
         editItem.value = null
@@ -207,9 +228,13 @@
         selectedIds.value = [...selectedSet]
     }
 
-    // "Select all" fills exactly the rows currently rendered
+    // "Select all" fills exactly the rows currently rendered, except shipped (locked) ones, which
+    // are not exported
     const selectAll = (): void => {
-        selectedIds.value = typeItems.value.map((item) => item.id).filter((id): id is string | number => id !== undefined && id !== null)
+        selectedIds.value = typeItems.value
+            .filter((item) => item.locked !== true)
+            .map((item) => item.id)
+            .filter((id): id is string | number => id !== undefined && id !== null)
         reportTypesStore.selection = selectedIds.value.map((id) => ({ id }))
     }
 
