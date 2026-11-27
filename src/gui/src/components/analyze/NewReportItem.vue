@@ -2088,7 +2088,13 @@
     const cvdPublishesGcve = computed<boolean>(() => cvdTarget.value?.gna_configured ?? true)
     const isGcveOnlyField = (item: { attribute_group_item: { title?: unknown } }): boolean =>
         isCvd.value && GCVE_ONLY_FIELDS.has(fieldKey(item.attribute_group_item.title))
-    const hiddenCvdField = (item: { attribute_group_item: { title?: unknown } }): boolean => isGcveOnlyField(item) && !cvdPublishesGcve.value
+    // The record type also decides whether the report can be a CVE record (an advisory only). While
+    // it says something else it stays in sight, or nothing would tell an organization without a GNA
+    // what stands in the way of its CVE ID.
+    const blocksCveRecord = (item: { attribute_group_item: { title?: unknown } }): boolean =>
+        fieldKey(item.attribute_group_item.title) === 'record_type' && cvdFormRecordType() !== CVE_RECORD_TYPE
+    const hiddenCvdField = (item: { attribute_group_item: { title?: unknown } }): boolean =>
+        isGcveOnlyField(item) && !cvdPublishesGcve.value && !blocksCveRecord(item)
     const cvdFillCveValid = computed<boolean>(() => CVE_ID_PATTERN.test(cvd_fill_cve.value.trim()))
     const openCvdFill = (): void => {
         cvd_fill_cve.value = cvdFieldCve.value
@@ -2141,6 +2147,8 @@
         }
         if (imported.title && !String(report_item.title ?? '').trim()) {
             report_item.title = imported.title
+            // The title is a field like the others: filled, it is listed (core lists it too).
+            filled.unshift(t('report_item.title'))
         }
         return { filled, kept, skipped: imported.skipped ?? [] }
     }
@@ -2164,6 +2172,11 @@
             if (edit.value && report_item.id) {
                 const response = (await fillCvdFromCve(report_item.id, cveId)) as { data: CvdFillResult }
                 cvd_fill_dialog.value = false
+                // Confirmed with Enter, the focus is still in the dialog's own field while it closes,
+                // and a reload waits for a focused field to be left (resyncWouldInterrupt): the form
+                // then showed nothing new for three seconds. That field is done with.
+                const focused = document.activeElement
+                if (focused instanceof HTMLElement) focused.blur()
                 await showDetail({ id: report_item.id }, false)
                 notifyFilled(cveId, response.data)
             } else {

@@ -218,11 +218,31 @@ def reserve(report_item: ReportItem, credentials: Credentials, now: datetime | N
     return assignment
 
 
+def _leaves_gcve_record_unrelated(report_item: ReportItem, assignment: CveAssignment) -> str | None:
+    """Why the report's CVE ID cannot be rejected yet: its published GCVE record would relate to nothing.
+
+    The CVE ID is a relationship of the GCVE record, and rejecting it empties the CVE field. A
+    record of a type that must relate to another record would be invalid from then on, and a
+    rejection cannot be taken back at CVE Services: so this is asked before, not found out after.
+    """
+    gcve_assignment = getattr(report_item, "gcve_assignment", None)
+    if gcve_assignment is None or not gcve_assignment.published:
+        return None
+    kind = record_type(report_item)
+    if kind not in gcve.RECORD_TYPES_NEEDING_RELATIONSHIPS or gcve_publication.field_values(report_item).get("related_records"):
+        return None
+    return (
+        f"{gcve_assignment.gcve_id} is published, and rejecting {assignment.cve_id} would make its record invalid: "
+        f"Related records: a record of type '{kind}' must relate to another record; add a related record first"
+    )
+
+
 def reject(report_item: ReportItem, reason: str, credentials: Credentials) -> CveAssignment:
     """Reject the report's CVE ID at CVE Services, and free its CVE field (committed).
 
     Raises:
-        CvePublicationError: When it has none, or no reason is given.
+        CvePublicationError: When it has none, no reason is given, or its published GCVE record
+            would be left relating to nothing (nothing is sent then).
         CveServicesError: When CVE Services refuses.
     """
     assignment = report_item.cve_assignment
@@ -233,6 +253,9 @@ def reject(report_item: ReportItem, reason: str, credentials: Credentials) -> Cv
     if not reason:
         msg = "a CVE ID is rejected with a reason"
         raise CvePublicationError(msg)
+    unrelated = _leaves_gcve_record_unrelated(report_item, assignment)
+    if unrelated is not None:
+        raise CvePublicationError(unrelated)
     try:
         _send_rejection(credentials, assignment, reason, cna_uuid(credentials))
     except CveServicesError as error:

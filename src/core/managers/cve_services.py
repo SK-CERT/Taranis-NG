@@ -42,6 +42,8 @@ MAX_DETAILS = 5
 ID_STATES = ("RESERVED", "PUBLISHED", "REJECTED")
 # The largest published record read (a record listing every affected kernel version runs to a few MB).
 MAX_RECORD_BYTES = 8 * 1024 * 1024
+# How much of a published record is read at a time.
+RECORD_CHUNK_BYTES = 64 * 1024
 
 
 class CveServicesError(Exception):
@@ -124,10 +126,24 @@ def _error(response: requests.Response) -> CveServicesError:
         message = "CVE Services refused the credentials (check the CNA short name, the user and the API key)"
     elif status == HTTPStatus.FORBIDDEN and not message:
         message = "The CVE Services user may not do this (it needs the CNA's rights over this CVE ID)"
+    elif HTTPStatus.MULTIPLE_CHOICES <= status < HTTPStatus.BAD_REQUEST:
+        # Not followed (the credentials would go with it), so the call did nothing there.
+        target = response.headers.get("Location")
+        where = f" to {target}" if target else ""
+        message = f"CVE Services answered HTTP {status}, a redirect{where}, which is not followed: check the URL it is asked at"
     elif not message:
         message = f"CVE Services answered HTTP {status}"
     text = "; ".join([message, *details])
     return CveServicesError(text[:MAX_MESSAGE], status)
+
+
+def _went_through(response: requests.Response) -> bool:
+    """Whether CVE Services did what was asked: a 2xx answer only.
+
+    ``response.ok`` is also true of a redirect, and redirects are not followed: counting one as
+    an answer would mark a record published, or an ID rejected, that CVE Services never got.
+    """
+    return HTTPStatus.OK <= response.status_code < HTTPStatus.MULTIPLE_CHOICES
 
 
 def _call(credentials: Credentials, method: str, path: str, *, params: dict | None = None, body: dict | None = None) -> Any:  # noqa: ANN401
@@ -151,7 +167,7 @@ def _call(credentials: Credentials, method: str, path: str, *, params: dict | No
         logger.warning(f"CVE Services at {credentials.base_url} cannot be reached: {error}")
         msg = f"CVE Services cannot be reached at {credentials.base_url}"
         raise CveServicesError(msg) from error
-    if not response.ok:
+    if not _went_through(response):
         error = _error(response)
         logger.warning(f"CVE Services {method} {path}: HTTP {response.status_code}: {error}")
         raise error
@@ -273,14 +289,20 @@ def published_record(cve_id: str) -> dict:
     headers = {"Accept": "application/json"}
     if source.user_agent:
         headers["User-Agent"] = source.user_agent
+    body = bytearray()
     try:
         with requests.get(url, headers=headers, timeout=TIMEOUT, stream=True, allow_redirects=False) as response:
             if response.status_code == HTTPStatus.NOT_FOUND:
                 msg = f"CVE Services has no published record of {cve_id}"
                 raise CveServicesError(msg, response.status_code)
-            if not response.ok:
+            if not _went_through(response):
                 raise _error(response)
-            body = response.raw.read(MAX_RECORD_BYTES + 1, decode_content=True)
+            # Read through requests, not the raw stream: a download that stalls or breaks off is
+            # then a RequestException like any other failure to reach the service.
+            for chunk in response.iter_content(RECORD_CHUNK_BYTES):
+                body += chunk
+                if len(body) > MAX_RECORD_BYTES:
+                    break
     except requests.RequestException as error:
         logger.warning(f"CVE Services at {base_url} cannot be reached: {error}")
         msg = f"CVE Services cannot be reached at {base_url}"

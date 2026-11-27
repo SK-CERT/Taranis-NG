@@ -26,8 +26,10 @@ vi.mock('@/api/state', () => ({
     getEntityTypeStates: vi.fn().mockResolvedValue({ data: { states: [] } })
 }))
 
+// Every permission is held, but the ones a test takes away.
+const { withoutPermissions } = vi.hoisted(() => ({ withoutPermissions: new Set() }))
 vi.mock('@/composables/useAuth', () => ({
-    useAuth: () => ({ checkPermission: vi.fn().mockReturnValue(true) })
+    useAuth: () => ({ checkPermission: (permission) => !withoutPermissions.has(permission) })
 }))
 
 vi.mock('@/utils/window', () => ({
@@ -114,6 +116,7 @@ describe('NewProduct product presets', () => {
 
     beforeEach(() => {
         vi.clearAllMocks()
+        withoutPermissions.clear()
         notifications.length = 0
         window.addEventListener('notification', recordNotification)
         vi.mocked(getAllUserProductPresets).mockResolvedValue({ data: { items: [ADVISORY, PREVIEW_ONLY] } })
@@ -138,6 +141,24 @@ describe('NewProduct product presets', () => {
         // A product already made with it keeps it.
         wrapper.vm.product.product_preset_id = 9
         expect(wrapper.vm.selectableProductPresets.map((preset) => preset.name)).toContain('CVE Record')
+    })
+
+    it('does not ask where CVD Reports can be published without access to Analyze', async () => {
+        // The answer is Analyze's: asking without it is refused, and logged as an auth error each time.
+        withoutPermissions.add('ANALYZE_ACCESS')
+        const GCVE_ADVISORY = { id: 8, name: 'GCVE Advisory', system_key: 'gcve', public_web_enabled: true, deliveries: [] }
+        const CVE_RECORD = { id: 9, name: 'CVE Record', system_key: 'cve', public_web_enabled: false, deliveries: [] }
+        vi.mocked(getAllUserProductPresets).mockResolvedValue({ data: { items: [ADVISORY, GCVE_ADVISORY, CVE_RECORD] } })
+        const wrapper = mountNewProduct()
+        await flushPromises()
+
+        expect(getCvdStatus).not.toHaveBeenCalled()
+        // Unknown, as after a refused call: both shipped presets stay on offer.
+        expect(wrapper.vm.selectableProductPresets.map((preset) => preset.name)).toEqual([
+            'Vulnerability advisory',
+            'GCVE Advisory',
+            'CVE Record'
+        ])
     })
 
     it('ticks every channel of the chosen product preset and leaves format-only ones out', async () => {

@@ -91,6 +91,23 @@ SAML_METADATA_TIMEOUT = 10
 SAML_METADATA_MAX_BYTES = 2 * 1024 * 1024
 
 
+def _switch_state() -> bool | None:
+    """What a switch request asks for: its ``enabled``, when that is a real true or false.
+
+    A switch is a PUT of ``{"enabled": true}`` or ``{"enabled": false}``. Anything else answers
+    None here and is refused by the endpoint (:func:`_not_a_switch`): an empty body, or the text
+    "false", used to switch the thing on.
+    """
+    body = request.get_json(silent=True)
+    enabled = body.get("enabled") if isinstance(body, dict) else None
+    return enabled if isinstance(enabled, bool) else None
+
+
+def _not_a_switch() -> tuple[dict, HTTPStatus]:
+    """The answer to a switch request that says neither on nor off."""
+    return {"error": 'Send {"enabled": true} or {"enabled": false}'}, HTTPStatus.BAD_REQUEST
+
+
 def _delete_failed(msg: str, ex: Exception) -> tuple[dict, HTTPStatus]:
     """Log a failed delete and answer with a status the GUI can tell apart.
 
@@ -1066,10 +1083,12 @@ class ReportItemTypeEnabledResource(Resource):
         Args:
             type_id (int): The report item type ID
         Returns:
-            (dict, HTTPStatus): Empty on success, or NOT_FOUND.
+            (dict, HTTPStatus): Empty on success, NOT_FOUND, or BAD_REQUEST for a body that says neither.
         """
+        enabled = _switch_state()
+        if enabled is None:
+            return _not_a_switch()
         try:
-            enabled = bool((request.json or {}).get("enabled", True))
             if not report_item_type.ReportItemType.set_enabled(type_id, enabled=enabled):
                 return {"error": "Report type not found"}, HTTPStatus.NOT_FOUND
         except Exception as ex:
@@ -1292,10 +1311,12 @@ class ProductPresetEnabledResource(Resource):
         Args:
             product_preset_id (int): The product preset ID
         Returns:
-            (dict, HTTPStatus): Empty on success, or NOT_FOUND.
+            (dict, HTTPStatus): Empty on success, NOT_FOUND, or BAD_REQUEST for a body that says neither.
         """
+        enabled = _switch_state()
+        if enabled is None:
+            return _not_a_switch()
         try:
-            enabled = bool((request.json or {}).get("enabled", True))
             if product_preset.ProductPreset.set_enabled(product_preset_id, get_user_from_jwt().name, enabled=enabled) is None:
                 return {"error": "Product preset not found"}, HTTPStatus.NOT_FOUND
         except Exception as ex:
@@ -2258,10 +2279,12 @@ class OSINTSourceEnabledResource(Resource):
         Args:
             source_id (str): The OSINT source ID
         Returns:
-            (dict, HTTPStatus): Empty on success.
+            (dict, HTTPStatus): Empty on success, or BAD_REQUEST for a body that says neither on nor off.
         """
+        enabled = _switch_state()
+        if enabled is None:
+            return _not_a_switch()
         try:
-            enabled = bool((request.json or {}).get("enabled", True))
             return collectors_manager.set_osint_source_enabled(source_id, enabled=enabled)
         except Exception as ex:
             msg = "Could not change the OSINT source state"

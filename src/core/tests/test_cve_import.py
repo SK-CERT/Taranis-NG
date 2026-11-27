@@ -13,12 +13,16 @@ import json
 from http import HTTPStatus
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 import pytest
 import requests
+import urllib3
 from flask import Flask
 from managers.db_manager import db
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 for _module in sorted((Path(__file__).parents[1] / "model").glob("*.py")):
     if _module.stem != "__init__":
@@ -208,6 +212,58 @@ def test_a_rejected_record_or_another_cves_fills_nothing() -> None:
         cve_import.cvd_values(copy.deepcopy(THIRD_PARTY), "CVE-2026-0001")
 
 
+@pytest.mark.parametrize(
+    "damage",
+    [
+        {"impacts": [{"capecId": 115, "descriptions": [{"lang": "en", "value": "Authentication bypass"}]}]},
+        {"impacts": 5},
+        {"affected": 5},
+        {"references": [{"url": "https://example.com/advisory", "tags": 1}]},
+        {"references": 5},
+        {"tags": 1},
+        {"source": {"discovery": "EXTERNAL", "defect": 7, "advisory": 7}},
+        {"taxonomyMappings": 5},
+        {"descriptions": [{"lang": "en", "value": "The portal lets anyone log in.", "supportingMedia": 5}]},
+    ],
+)
+def test_a_part_that_is_not_what_the_record_format_says_is_left_out(damage: dict) -> None:
+    # A mirror, or a record older than the format, may hold anything: the rest still fills the report.
+    record = copy.deepcopy(THIRD_PARTY)
+    record["containers"]["cna"].update(damage)
+
+    imported = cve_import.cvd_values(record, CVE_ID)
+
+    assert _values(imported, "cve") == [CVE_ID]
+    assert _values(imported, "description")
+    assert _values(imported, "cwe") == ["287"]
+
+
+def test_an_impact_keeps_its_text_when_its_capec_id_is_not_a_text() -> None:
+    record = copy.deepcopy(THIRD_PARTY)
+    record["containers"]["cna"]["impacts"] = [{"capecId": 115, "descriptions": [{"lang": "en", "value": "Authentication bypass"}]}]
+
+    assert _values(cve_import.cvd_values(record, CVE_ID), "impacts") == ["<p>Authentication bypass</p>"]
+
+
+@pytest.mark.parametrize("container", [[], "none", 5])
+def test_a_cna_container_that_is_no_object_fills_the_cve_alone(container: object) -> None:
+    record = copy.deepcopy(THIRD_PARTY)
+    record["containers"] = {"cna": container, "adp": [{"providerMetadata": "CISA-ADP"}, 5]}
+
+    imported = cve_import.cvd_values(record, CVE_ID)
+
+    assert list(imported.fields) == ["cve"]
+    assert imported.title is None
+
+
+def test_metadata_that_is_no_object_is_no_record_of_the_cve() -> None:
+    record = copy.deepcopy(THIRD_PARTY)
+    record["cveMetadata"] = [CVE_ID]
+
+    with pytest.raises(CveImportError, match="record of another CVE for CVE-2026-1000042"):
+        cve_import.cvd_values(record, CVE_ID)
+
+
 def test_only_a_cve_id_is_looked_up() -> None:
     with pytest.raises(CveImportError, match="is not a CVE ID"):
         cve_import.fetch("GCVE-1-2026-0001")
@@ -217,18 +273,33 @@ def test_only_a_cve_id_is_looked_up() -> None:
 
 
 class _Raw:
-    def __init__(self, body: bytes) -> None:
+    def __init__(self, body: bytes, *, broken: bool = False) -> None:
         self.body = body
+        self.broken = broken
 
     def read(self, size: int, decode_content: bool = False) -> bytes:  # noqa: ARG002 - urllib3's signature
+        if self.broken:
+            # What urllib3 raises itself; `requests` wraps it only when it iterates the body.
+            msg = "Connection broken"
+            raise urllib3.exceptions.ProtocolError(msg)
         return self.body[:size]
 
 
 class _Response:
-    def __init__(self, status: int, body: bytes = b"") -> None:
+    """An answer; ``broken`` is a download that breaks off after the headers."""
+
+    def __init__(self, status: int, body: bytes = b"", headers: dict | None = None, *, broken: bool = False) -> None:
         self.status_code = status
         self.ok = status < HTTPStatus.BAD_REQUEST
-        self.raw = _Raw(body)
+        self.headers = headers or {}
+        self.raw = _Raw(body, broken=broken)
+
+    def iter_content(self, chunk_size: int = 1) -> Iterator[bytes]:
+        if self.raw.broken:
+            msg = "Connection broken"
+            raise requests.exceptions.ChunkedEncodingError(msg)
+        for start in range(0, len(self.raw.body), chunk_size):
+            yield self.raw.body[start : start + chunk_size]
 
     def json(self) -> object:
         return json.loads(self.raw.body)
@@ -303,6 +374,12 @@ def test_the_stub_url_overrides_the_provider(requested: SimpleNamespace, monkeyp
         (_Response(200, b"<html>"), "not a record of CVE-2026-1000042", None),
         (_Response(200, b"[]"), "not a record of CVE-2026-1000042", None),
         (_Response(500), "answered HTTP 500", 500),
+        (
+            _Response(301, b"", {"Location": "https://cve.example.org/api/cve/CVE-2026-1000042"}),
+            "redirect to https://cve.example.org/api/cve/",
+            301,
+        ),
+        (_Response(200, b"{", broken=True), "cannot be reached at https://cveawg.mitre.org/api", None),
         (requests.ConnectionError("refused"), "cannot be reached at https://cveawg.mitre.org/api", None),
     ],
 )
@@ -397,7 +474,7 @@ def test_only_empty_fields_are_filled_in_the_values_they_start_with(commits: lis
 
     result = ReportItem.fill_cvd_fields(report, imported, USER, {})
 
-    assert result["filled"] == ["Description", "References", "CWE"]
+    assert result["filled"] == ["Title", "Description", "References", "CWE"]
     assert result["kept"] == ["Solutions"]
     assert result["skipped"] == ["CVSS: one too many"]
     assert (description.value, description.version, description.user) == ("<p>Theirs.</p>", 2, USER)
@@ -439,14 +516,56 @@ def test_ones_own_lock_does_not_keep_a_field(commits: list) -> None:
 
     result = ReportItem.fill_cvd_fields(report, _imported(description=["<p>Theirs.</p>"]), USER, {"1": {"user_id": USER.id}})
 
-    assert result["filled"] == ["Description"]
+    assert result["filled"] == ["Title", "Description"]
+    assert commits == [True]
+
+
+def test_a_title_someone_else_is_typing_is_left_to_them(commits: list) -> None:
+    report = _saved(_attribute(1, "description", "<p>Ours.</p>"))
+
+    result = ReportItem.fill_cvd_fields(report, _imported(description=["<p>Theirs.</p>"]), USER, {"title": {"user_id": 9}})
+
+    assert (report.title, result["filled"], result["events"]) == ("", [], [])
+    assert commits == []
+
+    # Held by the user who fills, it is theirs to fill.
+    result = ReportItem.fill_cvd_fields(report, _imported(description=["<p>Theirs.</p>"]), USER, {"title": {"user_id": USER.id}})
+
+    assert (report.title, result["filled"]) == ("Login bypass", ["Title"])
+
+
+def test_a_filled_title_alone_is_something_filled(commits: list) -> None:
+    report = _saved(_attribute(1, "description", "<p>Ours.</p>"))
+
+    result = ReportItem.fill_cvd_fields(report, _imported(description=["<p>Theirs.</p>"]), USER, {})
+
+    assert (result["filled"], result["kept"]) == (["Title"], ["Description"])
+    assert (report.title, commits) == ("Login bypass", [True])
+
+
+def test_an_empty_reference_keeps_the_key_texts_cite_it_by(commits: list) -> None:
+    reference = _attribute(1, "references", "")
+    reference.value_description = "k1"
+    weakness = _attribute(2, "cwe", "")
+    weakness.value_description = "a note of ours"
+    report = _saved(reference, weakness, title="Ours")
+    imported = CvdImport(CVE_ID, None, {"references": [ImportedValue('{"url":"https://example.com/a"}')], "cwe": [ImportedValue("287")]}, [])
+
+    result = ReportItem.fill_cvd_fields(report, imported, USER, {})
+
+    assert result["filled"] == ["References", "CWE"]
+    # A reference is cited as [#k1]: the key stays. Any other description is the record's to give.
+    assert (reference.value, reference.value_description) == ('{"url":"https://example.com/a"}', "k1")
+    assert (weakness.value, weakness.value_description) == ("287", "")
     assert commits == [True]
 
 
 def test_a_published_gcve_record_that_would_turn_invalid_is_not_touched(commits: list, monkeypatch: pytest.MonkeyPatch) -> None:
     rolled_back: list = []
     monkeypatch.setattr(db.session, "rollback", lambda: rolled_back.append(True))
-    monkeypatch.setattr(gcve_publication, "problems", lambda _report, _short_name: ["CVSS: broken"])
+    # Valid as it is stored, broken by what the fill writes.
+    found = iter([[], ["CVSS: broken"]])
+    monkeypatch.setattr(gcve_publication, "problems", lambda _report, _short_name: next(found))
     report = _saved(_attribute(1, "description", ""))
     report.gcve_assignment = SimpleNamespace(published=True, gcve_id="GCVE-65535-2026-0001")
     report.gna_short_name = "TEST-GNA"
@@ -455,6 +574,25 @@ def test_a_published_gcve_record_that_would_turn_invalid_is_not_touched(commits:
 
     assert result == {"error": "GCVE-65535-2026-0001 is published, and this change would make its record invalid: CVSS: broken"}
     assert (rolled_back, commits) == ([True], [])
+
+
+def test_a_fill_of_an_already_invalid_published_record_is_taken(commits: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    # What is wrong with it was wrong before: the fill adds nothing to it, and may be what repairs it.
+    monkeypatch.setattr(
+        gcve_publication,
+        "problems",
+        lambda _report, _short_name: ["Related records: a record of type 'update' must relate to another record"],
+    )
+    report = _saved(_attribute(1, "description", ""), title="Ours")
+    touched: list = []
+    report.gcve_assignment = SimpleNamespace(published=True, gcve_id="GCVE-65535-2026-0001", touch=lambda: touched.append(True))
+    report.gna_short_name = "TEST-GNA"
+
+    result = ReportItem.fill_cvd_fields(report, _imported(description=["<p>Theirs.</p>"]), USER, {})
+
+    assert result["filled"] == ["Description"]
+    assert result["gcve_record_updated"] is True
+    assert (commits, touched) == ([True], [True])
 
 
 # -- the endpoints -----------------------------------------------------------------------------
@@ -471,6 +609,12 @@ def app(monkeypatch: pytest.MonkeyPatch) -> Flask:
     monkeypatch.setattr(analyze_api.sse_manager, "remote_access_report_items_updated", lambda _type_id: None)
     monkeypatch.setattr(analyze_api.sse_manager, "get_report_item_locks", lambda _id: {})
     monkeypatch.setattr(analyze_api.asset_manager, "report_item_changed", lambda _report: None)
+    # What was read before the record arrived is dropped: the fill reads the report again.
+    app.expired = []
+    monkeypatch.setattr(db.session, "expire_all", lambda: app.expired.append(True))
+    # The reports the public webs are told about.
+    app.webs_told = []
+    monkeypatch.setattr(analyze_api.public_web_manager, "report_item_changed", app.webs_told.append)
     return app
 
 
@@ -517,6 +661,8 @@ def test_a_saved_report_is_filled_and_the_editors_told(app: Flask, monkeypatch: 
     assert set(payload) == {"filled", "kept", "skipped"}
     assert app.published[-1] == "list"
     assert all(event["user_id"] == USER.id for event in app.published[:-1])
+    # A public web showing the report in a published product loads it again.
+    assert app.webs_told == [7]
 
 
 @pytest.mark.usefixtures("commits")
@@ -529,11 +675,80 @@ def test_a_saved_report_is_filled_from_the_cve_it_holds(app: Flask, requested: S
     payload, status = _call(app, analyze_api.ReportItemCvdFill(), "post", {"cve_id": "CVE-2026-0001"}, 7)
     assert status == HTTPStatus.BAD_REQUEST
     assert "holds CVE-2026-1000042" in payload["error"]
+    assert app.webs_told == []
 
     payload, status = _call(app, analyze_api.ReportItemCvdFill(), "post", {}, 7)
     assert status == HTTPStatus.OK
     assert "CVE" in payload["kept"]
     assert requested.calls[-1]["url"].endswith(CVE_ID)
+
+
+def _read_twice(monkeypatch: pytest.MonkeyPatch, before: object, after: object) -> None:
+    """The report as it is read before CVE Services is asked, and as it is read once the record is there."""
+    reads = iter([before, after])
+    monkeypatch.setattr(analyze_api.ReportItem, "find", classmethod(lambda _cls, _id: next(reads)))
+
+
+def _saved_cvd(*attributes: SimpleNamespace) -> SimpleNamespace:
+    report = _saved(*attributes)
+    report.is_cvd = True
+    report.report_item_type_id = 3
+    return report
+
+
+@pytest.mark.usefixtures("requested", "commits")
+def test_a_value_saved_while_the_cve_was_fetched_is_kept(app: Flask, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A colleague saved the description while CVE Services was answering.
+    stale = _saved_cvd(_attribute(1, "description", ""))
+    stored = _saved_cvd(_attribute(1, "description", "<p>Ours.</p>"))
+    _read_twice(monkeypatch, stale, stored)
+
+    payload, status = _call(app, analyze_api.ReportItemCvdFill(), "post", {"cve_id": CVE_ID}, 7)
+
+    assert status == HTTPStatus.OK
+    assert "Description" in payload["kept"]
+    assert (stale.attributes[0].value, stored.attributes[0].value) == ("", "<p>Ours.</p>")
+    assert app.expired == [True]
+
+
+@pytest.mark.usefixtures("requested")
+def test_a_report_deleted_while_the_cve_was_fetched_is_a_404(app: Flask, commits: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    report = _saved_cvd(_attribute(1, "description", ""))
+    _read_twice(monkeypatch, report, None)
+
+    payload, status = _call(app, analyze_api.ReportItemCvdFill(), "post", {"cve_id": CVE_ID}, 7)
+
+    assert (status, payload) == (HTTPStatus.NOT_FOUND, {"error": "Report item not found"})
+    assert (commits, report.attributes[0].value) == ([], "")
+
+
+@pytest.mark.usefixtures("requested")
+def test_a_cve_field_filled_meanwhile_stops_the_fill_from_another_cve(app: Flask, commits: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    stored = _saved_cvd(_attribute(1, "cve", "CVE-2026-0001"), _attribute(2, "description", ""))
+    _read_twice(monkeypatch, _saved_cvd(_attribute(1, "cve", ""), _attribute(2, "description", "")), stored)
+
+    payload, status = _call(app, analyze_api.ReportItemCvdFill(), "post", {"cve_id": CVE_ID}, 7)
+
+    assert status == HTTPStatus.BAD_REQUEST
+    assert "holds CVE-2026-0001" in payload["error"]
+    assert (commits, stored.attributes[1].value) == ([], "")
+
+
+def test_reserving_and_rejecting_a_cve_id_tell_the_public_webs(app: Flask, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Both write the report's CVE field, which a product on a public web may show.
+    report = _saved_cvd(_attribute(1, "cve", ""))
+    report.cve_status = {"cve_id": "CVE-2026-1234", "state": "RESERVED"}
+    monkeypatch.setattr(analyze_api.ReportItem, "find", classmethod(lambda _cls, _id: report))
+    monkeypatch.setattr(analyze_api.cve_publication, "credentials_for", lambda _report: None)
+    monkeypatch.setattr(analyze_api.cve_publication, "reserve", lambda _report, _credentials: None)
+    monkeypatch.setattr(analyze_api.cve_publication, "reject", lambda _report, _reason, _credentials: None)
+
+    assert _call(app, analyze_api.ReportItemCveId(), "post", None, 7) == {"cve_status": report.cve_status}
+    assert app.webs_told == [7]
+    assert _call(app, analyze_api.ReportItemCveIdReject(), "post", {"reason": "Duplicate of CVE-2025-0001"}, 7) == {
+        "cve_status": report.cve_status,
+    }
+    assert app.webs_told == [7, 7]
 
 
 def test_only_a_cvd_report_is_filled(app: Flask, monkeypatch: pytest.MonkeyPatch) -> None:

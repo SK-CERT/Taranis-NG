@@ -38,15 +38,18 @@ CREDENTIALS = Credentials("https://cve.test/api", "example", "analyst@example.or
 ORG_UUID = "6a1c5e2f-0b3d-4c8e-9f7a-1d2e3f4a5b6c"
 ORGANIZATION = 4
 MOMENT = datetime(2026, 11, 8, 12, 0, tzinfo=UTC)
+# The client's publish, for the tests that put it back where the `service` fixture stands in for it.
+CLIENT_PUBLISH = cve_services.publish
 
 
 # -- the client ----------------------------------------------------------------------------
 
 
 class _Response:
-    def __init__(self, status: int, body: object = None) -> None:
+    def __init__(self, status: int, body: object = None, headers: dict | None = None) -> None:
         self.status_code = status
         self.ok = status < HTTPStatus.BAD_REQUEST
+        self.headers = headers or {}
         self._body = body
 
     def json(self) -> object:
@@ -179,6 +182,19 @@ def test_a_failure_says_why_in_words(calls: _Calls, answer: object, message: str
         cve_services.publish(CREDENTIALS, "CVE-2026-1234", {})
 
     assert message in str(raised.value)
+
+
+@pytest.mark.parametrize("status", [301, 302, 307, 308])
+def test_a_redirect_is_a_refusal_that_names_where_it_points(calls: _Calls, status: int) -> None:
+    # Redirects are not followed, so nothing was sent: `requests` calls such an answer "ok" all the same.
+    calls.answers.append(_Response(status, None, {"Location": "https://cve.example.org/api/cve/CVE-2026-1234/cna"}))
+
+    with pytest.raises(CveServicesError, match="redirect") as raised:
+        cve_services.publish(CREDENTIALS, "CVE-2026-1234", {})
+
+    assert raised.value.status == status
+    assert "https://cve.example.org/api/cve/CVE-2026-1234/cna" in str(raised.value)
+    assert len(calls) == 1
 
 
 def test_the_account_picks_its_service_unless_overridden(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -495,6 +511,20 @@ def test_nothing_is_asked_when_cve_services_did_not_answer(service: SimpleNamesp
     assert report.cve_assignment.state == RESERVED
 
 
+def test_a_redirected_publication_leaves_the_id_reserved(service: SimpleNamespace, calls: _Calls, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The client's own publish answers this one; the fake service still says where the ID stands.
+    monkeypatch.setattr(cve_services, "publish", CLIENT_PUBLISH)
+    calls.answers.append(_Response(301, None, {"Location": "https://cve.example.org/api/cve/CVE-2026-1234/cna"}))
+    report = _holding(_assignment())
+
+    with pytest.raises(CvePublicationError, match="redirect"):
+        cve_publication.publish([report])
+
+    assert (report.cve_assignment.state, report.cve_assignment.date_submitted) == (RESERVED, None)
+    assert "redirect" in report.cve_assignment.last_error
+    assert service.calls == [("state", "CVE-2026-1234")]
+
+
 @pytest.mark.usefixtures("service")
 def test_publishing_needs_the_account_of_the_reports_organization() -> None:
     with pytest.raises(CvePublicationError, match="organization of the CVD Report has no CVE Services account"):
@@ -527,6 +557,30 @@ def test_rejecting_frees_the_cve_field(service: SimpleNamespace, state: str, pub
     assert service.calls == [("reject", "CVE-2026-1234", "Duplicate of CVE-2025-0001", published, ORG_UUID)]
     assert (assignment.state, assignment.rejected_reason) == (REJECTED, "Duplicate of CVE-2025-0001")
     assert cve_publication.cve_field_value(report) is None
+
+
+def test_rejecting_waits_for_a_related_record(service: SimpleNamespace) -> None:
+    # A published deprecation record relates to its CVE only: rejecting it would empty the CVE
+    # field and leave the GCVE record relating to nothing - and a rejection cannot be taken back.
+    report = _record_type(_holding(_assignment(PUBLISHED)), "deprecation")
+    account = cve_publication.credentials(ORGANIZATION)
+
+    with pytest.raises(CvePublicationError) as raised:
+        cve_publication.reject(report, "Withdrawn", account)
+
+    assert str(raised.value) == (
+        "GCVE-65535-2026-0001 is published, and rejecting CVE-2026-1234 would make its record invalid: "
+        "Related records: a record of type 'deprecation' must relate to another record; add a related record first"
+    )
+    assert service.calls == []
+    assert report.cve_assignment.state == PUBLISHED
+    assert cve_publication.cve_field_value(report) == "CVE-2026-1234"
+
+    # With a related record it goes through; so does an advisory, which needs none.
+    report.attributes.append(_value("related_records", {"destId": "GCVE-65535-2026-0002", "type": "related"}, number=99))
+    assert cve_publication.reject(report, "Withdrawn", account).state == REJECTED
+    advisory = _holding(_assignment(PUBLISHED))
+    assert cve_publication.reject(advisory, "Withdrawn", account).state == REJECTED
 
 
 def test_a_refused_rejection_keeps_the_id_and_says_why(service: SimpleNamespace) -> None:

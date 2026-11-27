@@ -13,7 +13,9 @@ them, when it has them. What the record format derives on the way out is not tak
 from the CVE field), nor anything a CVD Report has no field for (``x_`` extensions).
 
 Every value is checked the way the field checks a typed one (``gcve_publication.validate_value``,
-the CVSS vector parse); one that fails is left out and named in ``skipped``.
+the CVSS vector parse); one that fails is left out and named in ``skipped``. A part of the record
+that is not what the format says (a number where a list belongs: a mirror may serve anything) is
+left out as well, and the rest still fills the report.
 """
 
 from __future__ import annotations
@@ -105,11 +107,19 @@ def serialize(data: dict) -> str:
     return "" if pruned is None else json.dumps(pruned, ensure_ascii=False, separators=(",", ":"))
 
 
+def _list(value: object) -> list:
+    """A list of the record; nothing when the record holds something else in its place."""
+    return value if isinstance(value, list) else []
+
+
+def _object(value: object) -> dict:
+    """An object of the record; an empty one when the record holds something else in its place."""
+    return value if isinstance(value, dict) else {}
+
+
 def _english(entries: object) -> list[dict]:
     """The English entries of a list of texts (``lang`` ``en`` or ``en-*``)."""
-    if not isinstance(entries, list):
-        return []
-    return [entry for entry in entries if isinstance(entry, dict) and str(entry.get("lang") or "").lower().split("-")[0] == ENGLISH]
+    return [entry for entry in _list(entries) if isinstance(entry, dict) and str(entry.get("lang") or "").lower().split("-")[0] == ENGLISH]
 
 
 def _clean_html(html: str) -> str:
@@ -129,7 +139,7 @@ def _paragraphs(text: str) -> str:
 
 def rich_text(entry: dict) -> str | None:
     """A CVE text as rich text: its HTML (supporting media) when it has one, else its text."""
-    for media in entry.get("supportingMedia") or []:
+    for media in _list(entry.get("supportingMedia")):
         if (
             isinstance(media, dict)
             and media.get("type") == "text/html"
@@ -144,9 +154,9 @@ def rich_text(entry: dict) -> str | None:
     return _paragraphs(text) or None
 
 
-def _with_capec(html: str, capec_id: str | None) -> str:
+def _with_capec(html: str, capec_id: object) -> str:
     """An impact's text starting with its CAPEC ID, which is how the field names the pattern."""
-    if not capec_id or gcve_publication.html_to_text(html).startswith(capec_id):
+    if not isinstance(capec_id, str) or not capec_id or gcve_publication.html_to_text(html).startswith(capec_id):
         return html
     if html.startswith("<p>"):
         return f"<p>{escape(capec_id)} {html[3:]}"
@@ -205,7 +215,7 @@ class _Collector:
 
 
 def _cvss(collector: _Collector, metrics: object) -> None:
-    for metric in metrics if isinstance(metrics, list) else []:
+    for metric in _list(metrics):
         if not isinstance(metric, dict):
             continue
         scenarios = [str(entry.get("value") or "").strip() for entry in _english(metric.get("scenarios"))]
@@ -217,7 +227,7 @@ def _cvss(collector: _Collector, metrics: object) -> None:
 
 
 def _other_metrics(collector: _Collector, metrics: object, *, only: str | None = None) -> None:
-    for metric in metrics if isinstance(metrics, list) else []:
+    for metric in _list(metrics):
         other = metric.get("other") if isinstance(metric, dict) else None
         if isinstance(other, dict) and (only is None or str(other.get("type") or "").lower() == only):
             collector.add_structured("other_metrics", other)
@@ -231,7 +241,7 @@ def _has_ssvc(collector: _Collector) -> bool:
 
 
 def _cwes(collector: _Collector, problem_types: object, *, texts: bool) -> None:
-    for problem_type in problem_types if isinstance(problem_types, list) else []:
+    for problem_type in _list(problem_types):
         if not isinstance(problem_type, dict):
             continue
         for description in _english(problem_type.get("descriptions")):
@@ -256,9 +266,8 @@ def _title(cna: dict, descriptions: list[dict]) -> str | None:
 
 def _cisa_adp(record: dict) -> dict:
     """CISA's ADP container of the record; empty when it has none."""
-    adps = (record.get("containers") or {}).get("adp")
-    for adp in adps if isinstance(adps, list) else []:
-        if isinstance(adp, dict) and (adp.get("providerMetadata") or {}).get("shortName") == CISA_ADP:
+    for adp in _list(_object(record.get("containers")).get("adp")):
+        if isinstance(adp, dict) and _object(adp.get("providerMetadata")).get("shortName") == CISA_ADP:
             return adp
     return {}
 
@@ -273,7 +282,7 @@ def cvd_values(record: dict, cve_id: str | None = None) -> CvdImport:
     Raises:
         CveImportError: When the record is rejected, or is another CVE's.
     """
-    metadata = record.get("cveMetadata") or {}
+    metadata = _object(record.get("cveMetadata"))
     record_id = str(metadata.get("cveId") or "").strip().upper()
     if cve_id is not None and record_id != cve_id:
         msg = f"CVE Services answered with the record of {record_id or 'another CVE'} for {cve_id}"
@@ -281,7 +290,7 @@ def cvd_values(record: dict, cve_id: str | None = None) -> CvdImport:
     if str(metadata.get("state") or "").upper() == "REJECTED":
         msg = f"{record_id} is rejected: it has nothing to fill a report with"
         raise CveImportError(msg)
-    cna = (record.get("containers") or {}).get("cna") or {}
+    cna = _object(_object(record.get("containers")).get("cna"))
     collector = _Collector(record_id)
     result = collector.result
 
@@ -293,17 +302,17 @@ def cvd_values(record: dict, cve_id: str | None = None) -> CvdImport:
     for key, section in TEXT_SECTIONS.items():
         for entry in _english(cna.get(section)):
             collector.add(key, rich_text(entry))
-    for impact in cna.get("impacts") or []:
+    for impact in _list(cna.get("impacts")):
         if isinstance(impact, dict):
             for entry in _english(impact.get("descriptions"))[:1]:
                 html = rich_text(entry)
                 collector.add("impacts", _with_capec(html, impact.get("capecId")) if html else None)
 
-    for product in cna.get("affected") or []:
+    for product in _list(cna.get("affected")):
         collector.add_structured("affected_products", product)
-    for reference in cna.get("references") or []:
+    for reference in _list(cna.get("references")):
         if isinstance(reference, dict) and reference.get("url"):
-            tags = [tag for tag in reference.get("tags") or [] if tag in gcve.REFERENCE_TAGS]
+            tags = [tag for tag in _list(reference.get("tags")) if tag in gcve.REFERENCE_TAGS]
             collector.add_structured("references", {"url": reference["url"], "name": reference.get("name"), "tags": tags})
 
     _cvss(collector, cna.get("metrics"))
@@ -318,20 +327,21 @@ def cvd_values(record: dict, cve_id: str | None = None) -> CvdImport:
         if not collector.has("cwe"):
             _cwes(collector, adp.get("problemTypes"), texts=False)
 
-    for mapping in cna.get("taxonomyMappings") or []:
+    for mapping in _list(cna.get("taxonomyMappings")):
         collector.add_structured("taxonomy_mappings", mapping)
     date_public = _moment(cna.get("datePublic"))
     if date_public is not None:
         collector.add("date_public", date_public.astimezone(UTC).date().isoformat())
 
-    source = cna.get("source") if isinstance(cna.get("source"), dict) else {}
+    source = _object(cna.get("source"))
     if source.get("discovery") in gcve.DISCOVERY_VALUES:
         collector.add("discovery", source["discovery"])
     for key, name in (("defects", "defect"), ("advisories", "advisory")):
-        for item in source.get(name) or []:
+        for item in _list(source.get(name)):
             if isinstance(item, str):
                 collector.add(key, item.strip())
-    tags = [tag for tag in gcve.CNA_TAGS if tag in (cna.get("tags") or [])]
+    record_tags = _list(cna.get("tags"))
+    tags = [tag for tag in gcve.CNA_TAGS if tag in record_tags]
     collector.add("tags", "\n".join(tags))
 
     for event in _english(cna.get("timeline")):

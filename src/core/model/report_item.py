@@ -56,6 +56,12 @@ from sqlalchemy.sql.expression import cast
 
 # What a Number field may hold: a plain integer or decimal (the GUI's number input sends nothing else).
 NUMBER_VALUE = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
+# The keys of an update request that can change what a report says: its titles, and a value
+# (changed, added or deleted). A request with none of them leaves a published record as it is.
+CONTENT_EDIT_KEYS = frozenset({"title", "title_prefix", "attribute_id"})
+# The title of a report among its fields: the id editors lock it by, and what it is called in a list of fields.
+TITLE_FIELD_ID = "title"
+TITLE_FIELD_TITLE = "Title"
 
 
 def number_value_problem(attribute_type: object, title: str | None, value: object) -> str | None:
@@ -1476,12 +1482,43 @@ class ReportItem(db.Model):
         return None
 
     @staticmethod
-    def _update_published_record(report_item: ReportItem, data: dict) -> bool:
+    def _published_record_problems(report_item: ReportItem, data: dict | None = None) -> list[str] | None:
+        """What is wrong with the report's published GCVE record as it is stored, before an edit.
+
+        Asked before anything is changed, for :meth:`_update_published_record` to tell what the
+        edit adds: afterwards the report holds the edited values only.
+
+        Args:
+            report_item: The report about to be edited.
+            data: The update request, when there is one: only one that can change what the report
+                says (its titles, a value) is worth the check.
+
+        Returns:
+            list[str] | None: The problems; None when the report has no published GCVE record, or
+                the request leaves what it says alone.
+        """
+        assignment = getattr(report_item, "gcve_assignment", None)
+        if assignment is None or not assignment.published:
+            return None
+        if data is not None and not CONTENT_EDIT_KEYS.intersection(data):
+            return None
+        return gcve_publication.problems(report_item, report_item.gna_short_name)
+
+    @staticmethod
+    def _update_published_record(report_item: ReportItem, data: dict, before: list[str] | None = None) -> bool:
         """Carry an edit into the report's published records: its GCVE record, and its CVE record.
 
         The GCVE record changes with the report, so it must stay a valid record: an edit that would
-        make it invalid is rolled back, and ``data`` says why. A published CVE record is only noted
-        out of date: the next publication of a CVE Record product sends it again.
+        make it invalid is rolled back, and ``data`` says why. A record that was invalid before the
+        edit (published under an earlier rule, or left relating to nothing) is held to less, or it
+        could never be repaired: such an edit is refused only for the problems it adds. A published
+        CVE record is only noted out of date: the next publication of a CVE Record product sends it
+        again.
+
+        Args:
+            report_item: The report, with the edit applied.
+            data: The answer of the edit.
+            before: What :meth:`_published_record_problems` found before the edit.
 
         Returns:
             bool: False when the edit was rolled back.
@@ -1493,10 +1530,11 @@ class ReportItem(db.Model):
         assignment = getattr(report_item, "gcve_assignment", None)
         if assignment is None or not assignment.published:
             return True
-        found = gcve_publication.problems(report_item, report_item.gna_short_name)
+        found = gcve_publication.added_problems(before, gcve_publication.problems(report_item, report_item.gna_short_name))
         if found:
             db.session.rollback()
-            data["error"] = f"{assignment.gcve_id} is published, and this change would make its record invalid: " + "; ".join(found)
+            what = "add to what is wrong with its record" if before else "make its record invalid"
+            data["error"] = f"{assignment.gcve_id} is published, and this change would {what}: " + "; ".join(found)
             return False
         assignment.touch()
         data["gcve_record_updated"] = True
@@ -1521,14 +1559,16 @@ class ReportItem(db.Model):
 
         A field that holds something stays as it is, and so does one another user is editing
         (``locks``, as sse_manager keeps them). An empty field takes the record's values: in the
-        empty values it has (a required field starts with one), then in new ones. An empty title
-        takes the record's. The published records of the report follow, as for any edit: an
+        empty values it has (a required field starts with one, and a reference keeps the key
+        texts cite it by), then in new ones. An empty title takes the record's, unless another
+        user is editing it. The published records of the report follow, as for any edit: an
         edit that would make a published GCVE record invalid is rolled back.
 
         Returns:
-            dict: ``filled`` and ``kept`` (field titles), ``skipped`` (values the record had that
-                no field took), ``events`` (one per value written, for the SSE clients) and
-                ``gcve_record_updated``; or ``error`` when nothing was written.
+            dict: ``filled`` and ``kept`` (field titles; a filled title is listed as "Title"),
+                ``skipped`` (values the record had that no field took), ``events`` (one per value
+                written, for the SSE clients) and ``gcve_record_updated``; or ``error`` when
+                nothing was written.
         """
         group_items = {
             item.title: item
@@ -1538,6 +1578,8 @@ class ReportItem(db.Model):
         fields = cvd_fields()
         edited = {str(field_id).split(":")[0] for field_id, lock in locks.items() if lock.get("user_id") != user.id}
         now = datetime.now(TZ)
+        # A published GCVE record as it stands before the fill: the fill answers for what it adds.
+        record_problems = cls._published_record_problems(report_item)
         filled: list[str] = []
         kept: list[str] = []
         written: list[tuple[str, ReportItemAttribute]] = []
@@ -1553,11 +1595,13 @@ class ReportItem(db.Model):
                 kept.append(cvd_field.title)
                 continue
             empty = list(own)
+            # A link's description is the key texts cite it by: an empty row keeps the one it has.
+            is_link = getattr(getattr(getattr(group_item, "attribute", None), "type", None), "name", None) in LINK_TYPES
             for imported_value in values:
                 if empty:
                     attribute = empty.pop(0)
                     attribute.value = imported_value.value
-                    attribute.value_description = imported_value.value_description or ""
+                    attribute.value_description = imported_value.value_description or (attribute.value_description if is_link else None) or ""
                     attribute.version = (attribute.version or 1) + 1
                     written.append(("update", attribute))
                 else:
@@ -1576,9 +1620,11 @@ class ReportItem(db.Model):
                 attribute.user = user
                 attribute.last_updated = now
             filled.append(cvd_field.title)
-        title_set = bool(imported.title) and not (report_item.title or "").strip()
+        # The title is a field like the others: left to another user who is typing it, and listed when filled.
+        title_set = bool(imported.title) and not (report_item.title or "").strip() and TITLE_FIELD_ID not in edited
         if title_set:
             report_item.title = imported.title
+            filled.insert(0, TITLE_FIELD_TITLE)
         result: dict = {"filled": filled, "kept": kept, "skipped": list(imported.skipped), "events": [], "gcve_record_updated": False}
         if not written and not title_set:
             return result
@@ -1588,7 +1634,7 @@ class ReportItem(db.Model):
         report_item.updated_by = user.name
         report_item.update_cpes()
         data: dict = {}
-        if not cls._update_published_record(report_item, data):
+        if not cls._update_published_record(report_item, data, record_problems):
             return {"error": data["error"]}
         db.session.commit()
 
@@ -1711,6 +1757,9 @@ class ReportItem(db.Model):
                     return False, data
                 return cls._update_language_fields(report_item, data, user)
 
+            # A published GCVE record as it stands before the edit: the edit answers for what it adds.
+            record_problems = cls._published_record_problems(report_item, data)
+
             if "update" in data:
                 conflict = cls._detect_update_conflict(report_item, data)
                 if conflict is not None:
@@ -1803,7 +1852,7 @@ class ReportItem(db.Model):
                 data["report_item_id"] = int(id)
                 report_item.update_cpes()
 
-            if content_modified and not cls._update_published_record(report_item, data):
+            if content_modified and not cls._update_published_record(report_item, data, record_problems):
                 return False, data
 
             db.session.commit()

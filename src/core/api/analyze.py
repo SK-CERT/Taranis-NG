@@ -197,6 +197,8 @@ def _cve_changed(report_item: ReportItem) -> dict:
     if gcve_assignment is not None and gcve_assignment.published:
         # The GCVE record names the CVE ID: the webs serving it drop their copy.
         _notify_public_web_nodes()
+    # The CVE field changed with it, as by any edit: a web showing the report in a published product loads it again.
+    public_web_manager.report_item_changed(report_item.id)
     return {"cve_status": report_item.cve_status}
 
 
@@ -276,6 +278,33 @@ class CveRecordCvd(Resource):
             return _import_error(error)
 
 
+def _held_cve(report_item: ReportItem) -> str:
+    """The CVE a report's CVE field holds, as CVE Services writes it; empty when it holds none."""
+    return (cve_publication.cve_field_value(report_item) or "").strip().upper()
+
+
+def _cvd_report_to_fill(report_item_id: int, cve_id: str) -> ReportItem | tuple[dict, HTTPStatus]:
+    """The saved CVD Report to fill from ``cve_id``, as it is stored now.
+
+    Args:
+        report_item_id (int): The report.
+        cve_id (str): The CVE asked for; empty to take the one the report's CVE field holds.
+
+    Returns:
+        ReportItem | tuple: The report, or the answer that says why it cannot be filled: gone
+            (404), not a CVD Report or holding another CVE (400).
+    """
+    report_item = ReportItem.find(report_item_id)
+    if report_item is None:
+        return {"error": "Report item not found"}, HTTPStatus.NOT_FOUND
+    if not getattr(report_item, "is_cvd", False):
+        return {"error": "Only a CVD Report is filled from a CVE"}, HTTPStatus.BAD_REQUEST
+    held = _held_cve(report_item)
+    if held and cve_id and cve_id != held:
+        return {"error": f"The report's CVE field holds {held}: it is filled from that CVE"}, HTTPStatus.BAD_REQUEST
+    return report_item
+
+
 class ReportItemCvdFill(Resource):
     """Fill the empty fields of a saved CVD Report from a CVE's published record."""
 
@@ -290,25 +319,23 @@ class ReportItemCvdFill(Resource):
             dict: ``{"filled", "kept", "skipped"}`` (field titles; values no field took), or
                 ``{"error"}`` with 400, 404 or 502.
         """
-        report_item = ReportItem.find(report_item_id)
-        if report_item is None:
-            return {"error": "Report item not found"}, HTTPStatus.NOT_FOUND
-        if not getattr(report_item, "is_cvd", False):
-            return {"error": "Only a CVD Report is filled from a CVE"}, HTTPStatus.BAD_REQUEST
         wanted = str(((request.json or {}) if request.is_json else {}).get("cve_id") or "").strip().upper()
-        held = (cve_publication.cve_field_value(report_item) or "").strip().upper()
-        if held and wanted and wanted != held:
-            return {"error": f"The report's CVE field holds {held}: it is filled from that CVE"}, HTTPStatus.BAD_REQUEST
+        report_item = _cvd_report_to_fill(report_item_id, wanted)
+        if isinstance(report_item, tuple):
+            return report_item
         try:
-            imported = cve_import.fetch(wanted or held)
+            imported = cve_import.fetch(wanted or _held_cve(report_item))
         except (cve_import.CveImportError, CveServicesError) as error:
             return _import_error(error)
-        result = ReportItem.fill_cvd_fields(
-            report_item,
-            imported,
-            auth_manager.get_user_from_jwt(),
-            sse_manager.get_report_item_locks(report_item_id),
-        )
+        # CVE Services took its time, and the report may have been edited or deleted meanwhile:
+        # it is filled as it is stored now, not as it was read before the call. The locks first,
+        # as an editor saves before letting go of one.
+        locks = sse_manager.get_report_item_locks(report_item_id)
+        db.session.expire_all()
+        report_item = _cvd_report_to_fill(report_item_id, imported.cve_id)
+        if isinstance(report_item, tuple):
+            return report_item
+        result = ReportItem.fill_cvd_fields(report_item, imported, auth_manager.get_user_from_jwt(), locks)
         if result.get("error"):
             return {"error": result["error"]}, HTTPStatus.BAD_REQUEST
         events = result.pop("events")
@@ -317,6 +344,7 @@ class ReportItemCvdFill(Resource):
             _notify_public_web_nodes()
         if events:
             asset_manager.report_item_changed(report_item)
+            public_web_manager.report_item_changed(report_item_id)
             for event in events:
                 sse_manager.report_item_updated(event)
             sse_manager.report_items_updated()

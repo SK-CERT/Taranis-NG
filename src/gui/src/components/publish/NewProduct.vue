@@ -1816,8 +1816,13 @@
             const response = await getAllUserProductPresets()
             productPresets.value = (response.data.items as ProductPreset[]) || []
             syncSelectedProductPreset()
-            // Asked only where the shipped CVD presets are offered at all.
-            if (productPresets.value.some((preset) => [GCVE_PRESET_KEY, CVE_PRESET_KEY].includes(preset.system_key ?? ''))) {
+            // Asked only where the shipped CVD presets are offered at all, and of Analyze, whose answer
+            // it is: without access to it the call is refused (and logged as an auth error each time),
+            // which leaves the same "unknown" as not asking.
+            if (
+                checkPermission('ANALYZE_ACCESS') &&
+                productPresets.value.some((preset) => [GCVE_PRESET_KEY, CVE_PRESET_KEY].includes(preset.system_key ?? ''))
+            ) {
                 void loadCvdPublishing()
             }
         } catch (error: unknown) {

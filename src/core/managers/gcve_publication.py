@@ -697,6 +697,29 @@ def problems(report_item: ReportItem, short_name: str | None = None) -> list[str
     return [f"record: {message}" for message in schema_errors(record)]
 
 
+def _named(reason: str) -> str:
+    """What a reason of :func:`problems` is about: the field it names before its colon, else all of it."""
+    return reason.split(":", 1)[0].strip()
+
+
+def added_problems(before: Iterable[str] | None, after: Iterable[str]) -> list[str]:
+    """The problems an edit added to a record: those of a field that had none before the edit.
+
+    Reasons are compared by the field they name, not as texts: a text carries the record type, a
+    value or a position in a list, and reads differently after an edit that changed nothing about
+    what is wrong. A further problem of a field that was wrong already is therefore not counted.
+
+    Args:
+        before: What :func:`problems` found before the edit; nothing for a record that was valid.
+        after: What it finds now.
+
+    Returns:
+        list[str]: The reasons of ``after`` the edit is answerable for.
+    """
+    known = {_named(reason) for reason in before or ()}
+    return [reason for reason in after if _named(reason) not in known]
+
+
 def records(report_items: Iterable[ReportItem], short_name: str | None = None) -> list[dict]:
     """The records of published CVD Reports, each once, skipping any that can no longer be built."""
     built = []

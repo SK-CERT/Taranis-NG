@@ -201,7 +201,27 @@ describe('NewReportItem filled from a CVE', () => {
         expect(notifications.at(-1)).toEqual({
             type: 'success',
             loc: 'report_item.cvd_fill.done',
-            params: { cve: CVE_ID, filled: 4, kept: 1, skipped: 0 }
+            // CVE, Description, CWE and References, and the title.
+            params: { cve: CVE_ID, filled: 5, kept: 1, skipped: 0 }
+        })
+    })
+
+    it('counts a filled title as something filled', async () => {
+        // The record has values for one field only, and the report holds that one already.
+        vi.mocked(analyzeApi.getCveRecordCvd).mockResolvedValue({
+            data: { ...IMPORTED, fields: { description: IMPORTED.fields.description } }
+        })
+        const wrapper = await startReport()
+        values(wrapper, 'Description').push({ id: -1, index: 0, value: '<p>Ours.</p>', user: null })
+
+        await fill(wrapper, CVE_ID)
+
+        expect(wrapper.vm.report_item.title).toBe('Login bypass in Example Portal')
+        expect(values(wrapper, 'Description').map((value) => value.value)).toEqual(['<p>Ours.</p>'])
+        expect(notifications.at(-1)).toEqual({
+            type: 'success',
+            loc: 'report_item.cvd_fill.done',
+            params: { cve: CVE_ID, filled: 1, kept: 1, skipped: 0 }
         })
     })
 
@@ -258,6 +278,56 @@ describe('NewReportItem filled from a CVE', () => {
             loc: 'report_item.cvd_fill.done_skipped',
             params: { cve: CVE_ID, filled: 2, kept: 1, skipped: 1 }
         })
+    })
+
+    it('shows what was filled at once when the dialog is confirmed with Enter', async () => {
+        const saved = (...attributes) => ({
+            data: {
+                id: 7,
+                uuid: 'uuid-7',
+                title: 'Login bypass',
+                title_prefix: '',
+                language: 'en',
+                report_item_type_id: 6,
+                state_id: null,
+                news_item_aggregates: [],
+                remote_report_items: [],
+                translations: {},
+                gcve_id: 'GCVE-65535-2026-0001',
+                organization_id: 3,
+                cvd_organization: CERT,
+                attributes
+            }
+        })
+        const cve = { id: 41, attribute_group_item_id: 31, value: CVE_ID, translations: {} }
+        vi.mocked(analyzeApi.getReportItem).mockResolvedValue(saved(cve))
+        vi.mocked(analyzeApi.fillCvdFromCve).mockResolvedValue({ data: { filled: ['Description'], kept: ['CVE'], skipped: [] } })
+        // In the document, so that the focus is somewhere.
+        const wrapper = mountWithPlugins(NewReportItem, {
+            props: { showButton: false },
+            attachTo: document.body,
+            global: { stubs: { VDialog: VDialogStub, VOverlay: VOverlayStub } }
+        })
+        await flushPromises()
+        await wrapper.vm.showDetail({ id: 7, modify: true })
+        await flushPromises()
+        await wrapper.find('[data-test="report-item-cvd-fill"]').trigger('click')
+        // What core filled in is there when the form reads the report again.
+        vi.mocked(analyzeApi.getReportItem).mockResolvedValue(
+            saved(cve, { id: 42, attribute_group_item_id: 32, value: '<p>The portal lets anyone log in.</p>', translations: {} })
+        )
+
+        // Enter in the dialog's own field: the focus is still in it while the dialog closes, and a
+        // focused field used to put the reload off by three seconds.
+        const input = wrapper.find('[data-test="report-item-cvd-fill-cve"] input')
+        input.element.focus()
+        expect(document.activeElement).toBe(input.element)
+        await input.trigger('keyup.enter')
+        await flushPromises()
+
+        expect(analyzeApi.fillCvdFromCve).toHaveBeenCalledWith(7, CVE_ID)
+        expect(values(wrapper, 'Description').map((value) => value.value)).toEqual(['<p>The portal lets anyone log in.</p>'])
+        wrapper.unmount()
     })
 
     it('says why a CVE cannot fill the report', async () => {
@@ -327,6 +397,14 @@ describe('NewReportItem filled from a CVE', () => {
             expect([shown(wrapper, 30), shown(wrapper, 36), shown(wrapper, 31)]).toEqual([false, false, true])
             const saved = await openSaved({ organization: CNA_ONLY })
             expect([shown(saved, 30), shown(saved, 36), shown(saved, 31)]).toEqual([false, false, true])
+        })
+
+        it('keeps the record type in sight while it is what stands in the way of a CVE', async () => {
+            // Only an advisory becomes a CVE record: a report that says otherwise has to show it, or
+            // nothing tells its CNA-only organization why no CVE ID is on offer.
+            const saved = await openSaved({ organization: CNA_ONLY, recordType: 'update' })
+
+            expect([shown(saved, 30), shown(saved, 36), shown(saved, 31)]).toEqual([true, false, true])
         })
 
         it('offers a CVE ID for an advisory only', async () => {
