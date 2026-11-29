@@ -21,6 +21,16 @@ from model.news_item import NewsItemAggregate
 from model.osint_source import OSINTSource
 
 
+def validate_collector_id(collectors_node: CollectorsNode, collector_id: str) -> tuple[dict, HTTPStatus] | None:
+    """Validate that the collector node ID matches the configured collector ID."""
+    if collectors_node.id == collector_id:
+        return None
+
+    msg = "Forbidden: Collector ID does not match"
+    logger.warning(msg)
+    return {"error": msg}, HTTPStatus.FORBIDDEN
+
+
 class AttributeExtractionRulesForCollectors(Resource):
     """Attribute extraction rules for collectors API endpoint."""
 
@@ -39,10 +49,9 @@ class AttributeExtractionRulesForCollectors(Resource):
         Returns:
             (dict): Whether any rule is enabled, and the rules to apply
         """
-        if collectors_node.id != collector_id:
-            msg = "Forbidden: Collector ID does not match"
-            logger.warning(msg)
-            return {"error": msg}, HTTPStatus.FORBIDDEN
+        error = validate_collector_id(collectors_node, collector_id)
+        if error:
+            return error
 
         collectors_node.update_last_seen()
 
@@ -71,10 +80,9 @@ class OSINTSourcesForCollectors(Resource):
         parser = reqparse.RequestParser()
         parser.add_argument("collector_type", location="args")
         parameters = parser.parse_args()
-        if collectors_node.id != collector_id:
-            msg = "Forbidden: Collector ID does not match"
-            logger.warning(msg)
-            return {"error": msg}, HTTPStatus.FORBIDDEN
+        error = validate_collector_id(collectors_node, collector_id)
+        if error:
+            return error
 
         collectors_node.update_last_seen()
 
@@ -105,18 +113,24 @@ class OSINTSourceLastAttempt(Resource):
     @api_key_required("collectors")
     def get(
         self,
+        collector_id: str,
         osint_source_id: str,
         collectors_node: CollectorsNode = None,
     ) -> tuple[dict, HTTPStatus]:
         """Get the last attempt for an OSINT source.
 
         Args:
+            collector_id (str): The collector ID
             osint_source_id (str): The OSINT source ID
             collectors_node (CollectorsNode): The collectors node
         Returns:
             (dict): Empty dictionary
             (int): The response code
         """
+        error = validate_collector_id(collectors_node, collector_id)
+        if error:
+            return error
+
         refused = _foreign_source(collectors_node, osint_source_id)
         if refused:
             return refused
@@ -164,18 +178,24 @@ class OSINTSourceLastErrorMessage(Resource):
     @api_key_required("collectors")
     def get(
         self,
+        collector_id: str,
         osint_source_id: str,
         collectors_node: CollectorsNode = None,
     ) -> tuple[dict, HTTPStatus]:
         """Get the last error message for an OSINT source.
 
         Args:
+            collector_id (str): The collector ID
             osint_source_id (str): The OSINT source ID
             collectors_node (CollectorsNode): The collectors node
         Returns:
             (dict): Empty dictionary
             (int): The response code
         """
+        error = validate_collector_id(collectors_node, collector_id)
+        if error:
+            return error
+
         refused = _foreign_source(collectors_node, osint_source_id)
         if refused:
             return refused
@@ -199,6 +219,7 @@ class AddNewsItems(Resource):
     @api_key_required("collectors")
     def post(
         self,
+        collector_id: str,
         collectors_node: CollectorsNode = None,
     ) -> tuple[dict, HTTPStatus] | None:
         """Add news items to the database.
@@ -207,8 +228,13 @@ class AddNewsItems(Resource):
         refused whole (403), and nothing of it is stored.
 
         Args:
+            collector_id (str): The collector ID
             collectors_node (CollectorsNode): The collectors node
         """
+        error = validate_collector_id(collectors_node, collector_id)
+        if error:
+            return error
+
         own = _node_source_ids(collectors_node)
         items = request.json if isinstance(request.json, list) else []
         foreign = sorted(
@@ -240,10 +266,9 @@ class CollectorStatusUpdate(Resource):
             (dict): Empty dictionary
             (int): The response code
         """
-        if collectors_node.id != collector_id:
-            msg = "Forbidden: Collector ID does not match"
-            logger.warning(msg)
-            return {"error": msg}, HTTPStatus.FORBIDDEN
+        error = validate_collector_id(collectors_node, collector_id)
+        if error:
+            return error
 
         try:
             collectors_node.update_last_seen()
@@ -262,8 +287,11 @@ def initialize(api: Api) -> None:
         AttributeExtractionRulesForCollectors,
         "/api/v1/collectors/<string:collector_id>/attribute-extraction-rules",
     )
-    api.add_resource(OSINTSourceLastAttempt, "/api/v1/collectors/osint-sources/<string:osint_source_id>/attempt")
-    api.add_resource(OSINTSourceLastErrorMessage, "/api/v1/collectors/osint-sources/<string:osint_source_id>/error_message")
+    api.add_resource(OSINTSourceLastAttempt, "/api/v1/collectors/<string:collector_id>/osint-sources/<string:osint_source_id>/attempt")
+    api.add_resource(
+        OSINTSourceLastErrorMessage,
+        "/api/v1/collectors/<string:collector_id>/osint-sources/<string:osint_source_id>/error_message",
+    )
     api.add_resource(CollectorSourcesSchedule, "/api/v1/collectors/<string:collector_id>/schedule")
     api.add_resource(CollectorStatusUpdate, "/api/v1/collectors/<string:collector_id>")
-    api.add_resource(AddNewsItems, "/api/v1/collectors/news-items")
+    api.add_resource(AddNewsItems, "/api/v1/collectors/<string:collector_id>/news-items")
