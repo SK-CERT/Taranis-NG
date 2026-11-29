@@ -81,8 +81,8 @@ def test_the_node_reports_on_its_own_sources_only(
     monkeypatch.setattr(collectors.logger, "warning", lambda *_args, **_kwargs: None)
 
     with APP.test_request_context("/?message=boom"):
-        refused = resource.get.__wrapped__(resource(), "theirs", collectors_node=node)
-        allowed = resource.get.__wrapped__(resource(), "own-2", collectors_node=node)
+        refused = resource.get.__wrapped__(resource(), collector_id="test-collector-id", osint_source_id="theirs", collectors_node=node)
+        allowed = resource.get.__wrapped__(resource(), collector_id="test-collector-id", osint_source_id="own-2", collectors_node=node)
 
     assert refused[1] == HTTPStatus.NOT_FOUND
     assert allowed == ({}, HTTPStatus.OK)
