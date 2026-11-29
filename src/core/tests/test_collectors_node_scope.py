@@ -21,6 +21,7 @@ APP = Flask(__name__)
 
 @pytest.fixture
 def node() -> types.SimpleNamespace:
+    id = "test-collector-id"  # noqa: A001, F841
     sources = [types.SimpleNamespace(id="own-1"), types.SimpleNamespace(id="own-2")]
     return types.SimpleNamespace(
         name="node-a",
