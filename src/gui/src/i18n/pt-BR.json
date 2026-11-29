@@ -116,6 +116,11 @@
             "require_mfa_hint": "Usuários sem um segundo fator serão orientados a cadastrar o TOTP no próximo login",
             "require_mfa_enabled_hint": "Todos os usuários devem cadastrar e usar TOTP ou uma chave de acesso ao entrar.",
             "require_mfa_disabled_hint": "Não há exigência de MFA para todo o site. A política da organização, do método de login ou do usuário ainda pode exigir um segundo fator.",
+            "sessions_title": "Sessões de login",
+            "sessions_description": "Quanto tempo um login dura antes que o usuário precise entrar novamente.",
+            "session_max_hours": "Duração máxima da sessão (horas)",
+            "session_max_hours_hint": "Uma sessão termina esse número de horas após o login, mesmo com a interface aberta. 0 significa sem limite.",
+            "session_max_hours_invalid": "Informe um número inteiro de horas entre 0 e 8760.",
             "passkeys_title": "Chaves de acesso (WebAuthn)",
             "passkeys_description": "As chaves de acesso são credenciais dos usuários, que as cadastram nas próprias configurações de segurança. Estas opções descrevem o site para o autenticador e ativam o recurso.",
             "passkey_enabled": "Ativar chaves de acesso",
@@ -190,10 +195,12 @@
         "username_collision": "Já existe uma conta com este nome de usuário. Peça ao administrador para vincular esta identidade a ela.",
         "account_not_linked": "Esta identidade não está vinculada a nenhuma conta. Entre em contato com o administrador.",
         "domain_not_allowed": "Seu domínio de e-mail não tem permissão para se cadastrar. Entre em contato com o administrador.",
+        "idp_not_authoritative": "O serviço de login da sua organização não pode ser usado para esta conta. Entre em contato com o administrador.",
         "auth_cancelled": "O login foi cancelado. Tente novamente.",
         "provider_misconfigured": "Este método de login está configurado incorretamente. Contate o administrador.",
         "totp_invalid": "Código de autenticação inválido.",
         "mfa_session_expired": "Sua sessão de login expirou. Entre novamente.",
+        "session_expired": "Sua sessão atingiu a duração máxima. Entre novamente.",
         "passkey_sign_in": "Entrar com uma chave de acesso",
         "sign_in_with": "Entrar com {name}",
         "methods_error": "Não foi possível carregar os métodos de login. Tente novamente.",
@@ -1321,7 +1328,10 @@
             "last_seen": "visto pela última vez",
             "disabled": "Desativado"
         },
-        "stored_secret": "Armazenado – deixe vazio para manter"
+        "stored_secret": "Armazenado – deixe vazio para manter",
+        "remove_stored_secret": "Remover o valor armazenado ao salvar",
+        "keep_stored_secret": "Manter o valor armazenado",
+        "stored_secret_removed": "Será removido ao salvar"
     },
     "collectors": {
         "groups": {

@@ -116,6 +116,11 @@
             "require_mfa_hint": "İkinci faktörü olmayan kullanıcılar bir sonraki girişlerinde TOTP kaydı adımlarından geçirilir",
             "require_mfa_enabled_hint": "Her kullanıcı girişte TOTP veya geçiş anahtarı kaydetmeli ve kullanmalıdır.",
             "require_mfa_disabled_hint": "Site genelinde MFA zorunluluğu yoktur. Kuruluş, giriş yöntemi veya kullanıcı ilkesi yine de ikinci faktör isteyebilir.",
+            "sessions_title": "Oturum açma oturumları",
+            "sessions_description": "Kullanıcının yeniden oturum açması gerekmeden önce bir oturum açmanın ne kadar süreceği.",
+            "session_max_hours": "En uzun oturum süresi (saat)",
+            "session_max_hours_hint": "Bir oturum, arayüz açık kalsa bile oturum açıldıktan bu kadar saat sonra sona erer. 0 sınır yok demektir.",
+            "session_max_hours_invalid": "0 ile 8760 arasında tam sayı olarak saat girin.",
             "passkeys_title": "Geçiş anahtarları (WebAuthn)",
             "passkeys_description": "Geçiş anahtarları kullanıcılara ait kimlik bilgileridir; kullanıcılar bunları kendi güvenlik ayarlarında kaydeder. Bu seçenekler siteyi kimlik doğrulayıcıya tanıtır ve özelliği etkinleştirir.",
             "passkey_enabled": "Geçiş anahtarlarını etkinleştir",
@@ -190,10 +195,12 @@
         "username_collision": "Bu kullanıcı adına sahip bir hesap zaten var. Yöneticinizden bu kimliği hesaba bağlamasını isteyin.",
         "account_not_linked": "Bu kimlik hiçbir hesaba bağlı değil. Yöneticinize başvurun.",
         "domain_not_allowed": "E-posta alan adınızla kaydolmaya izin verilmiyor. Yöneticinize başvurun.",
+        "idp_not_authoritative": "Kuruluşunuzun oturum açma hizmeti bu hesap için kullanılamaz. Yöneticinize başvurun.",
         "auth_cancelled": "Giriş iptal edildi. Lütfen yeniden deneyin.",
         "provider_misconfigured": "Bu oturum açma yöntemi hatalı yapılandırılmış. Yöneticinize başvurun.",
         "totp_invalid": "Kimlik doğrulama kodu geçersiz.",
         "mfa_session_expired": "Oturum açma oturumunuzun süresi doldu. Lütfen tekrar oturum açın.",
+        "session_expired": "Oturumunuz en uzun süresine ulaştı. Lütfen yeniden oturum açın.",
         "passkey_sign_in": "Geçiş anahtarıyla giriş yap",
         "sign_in_with": "{name} ile giriş yap",
         "methods_error": "Giriş yöntemleri yüklenemedi. Lütfen yeniden deneyin.",
@@ -1321,7 +1328,10 @@
             "last_seen": "son görülme",
             "disabled": "Devre dışı"
         },
-        "stored_secret": "Kayıtlı – korumak için boş bırakın"
+        "stored_secret": "Kayıtlı – korumak için boş bırakın",
+        "remove_stored_secret": "Kaydederken kayıtlı değeri kaldır",
+        "keep_stored_secret": "Kayıtlı değeri koru",
+        "stored_secret_removed": "Kaydettiğinizde kaldırılacak"
     },
     "collectors": {
         "groups": {

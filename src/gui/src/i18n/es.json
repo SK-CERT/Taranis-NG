@@ -116,6 +116,11 @@
             "require_mfa_hint": "Los usuarios sin un segundo factor completarán la configuración de TOTP en su próximo inicio de sesión",
             "require_mfa_enabled_hint": "Todos los usuarios deben configurar y usar TOTP o una passkey al iniciar sesión.",
             "require_mfa_disabled_hint": "No hay ningún requisito de MFA para todo el sitio. Las políticas de la organización, del método de inicio de sesión o del usuario pueden seguir exigiendo un segundo factor.",
+            "sessions_title": "Sesiones de inicio de sesión",
+            "sessions_description": "Cuánto dura un inicio de sesión antes de que el usuario tenga que volver a iniciar sesión.",
+            "session_max_hours": "Duración máxima de la sesión (horas)",
+            "session_max_hours_hint": "Una sesión termina tantas horas después del inicio de sesión, aunque la interfaz siga abierta. 0 significa sin límite.",
+            "session_max_hours_invalid": "Introduzca un número entero de horas entre 0 y 8760.",
             "passkeys_title": "Claves de acceso (WebAuthn)",
             "passkeys_description": "Las claves de acceso son credenciales propiedad de los usuarios, que las registran en sus propios ajustes de seguridad. Estas opciones describen el sitio al autenticador y activan la función.",
             "passkey_enabled": "Activar las claves de acceso",
@@ -190,10 +195,12 @@
         "username_collision": "Ya existe una cuenta con este nombre de usuario. Pida a su administrador que vincule esta identidad con ella.",
         "account_not_linked": "Esta identidad no está vinculada con ninguna cuenta. Póngase en contacto con su administrador.",
         "domain_not_allowed": "Su dominio de correo electrónico no está autorizado para registrarse. Póngase en contacto con su administrador.",
+        "idp_not_authoritative": "El servicio de inicio de sesión de su organización no se puede usar para esta cuenta. Póngase en contacto con su administrador.",
         "auth_cancelled": "Se canceló el inicio de sesión. Inténtelo de nuevo.",
         "provider_misconfigured": "Este método de inicio de sesión está mal configurado. Contacte con su administrador.",
         "totp_invalid": "El código de autenticación no es válido.",
         "mfa_session_expired": "Su sesión de inicio de sesión ha caducado. Vuelva a iniciar sesión.",
+        "session_expired": "Su sesión ha alcanzado su duración máxima. Inicie sesión de nuevo.",
         "passkey_sign_in": "Iniciar sesión con una passkey",
         "sign_in_with": "Iniciar sesión con {name}",
         "methods_error": "No se pudieron cargar los métodos de inicio de sesión. Inténtelo de nuevo.",
@@ -1321,7 +1328,10 @@
             "last_seen": "visto por última vez",
             "disabled": "Desactivado"
         },
-        "stored_secret": "Guardado: déjelo vacío para conservarlo"
+        "stored_secret": "Guardado: déjelo vacío para conservarlo",
+        "remove_stored_secret": "Eliminar el valor guardado al guardar",
+        "keep_stored_secret": "Conservar el valor guardado",
+        "stored_secret_removed": "Se eliminará al guardar"
     },
     "collectors": {
         "groups": {

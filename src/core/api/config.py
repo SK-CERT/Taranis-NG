@@ -14,8 +14,9 @@ from http import HTTPStatus
 import requests
 from auth import oauth2_authenticator, saml_authenticator, saml_federation, saml_metadata
 from auth import url_guard as saml_url_guard
+from auth.base_authenticator import AUTH_TIME_CLAIM, SESSION_ID_CLAIM, BaseAuthenticator, session_credential
 from flask import Response, request, send_file
-from flask_jwt_extended import jwt_required
+from flask_jwt_extended import get_jwt
 from flask_restful import Resource
 from managers import (
     api_key_manager,
@@ -27,16 +28,17 @@ from managers import (
     llm_manager,
     log_manager,
     notification_manager,
+    permission_ceiling,
     presenters_manager,
     publishers_manager,
     remote_manager,
     report_types_manager,
     template_preview,
 )
-from managers.auth_manager import auth_required, get_user_from_jwt
+from managers.auth_manager import auth_required, get_user_from_jwt, jwt_token_required
 from managers.db_manager import db
 from managers.sse_manager import sse_manager
-from managers.stored_secrets import hide_secret_parameters, keep_stored_api_key
+from managers.stored_secrets import StoredSecretError, changed_destination, hide_secret_parameters, keep_stored_api_key, refuse_moved_secret
 from model import (
     acl_entry,
     ai_provider,
@@ -72,10 +74,10 @@ from model.news_item import NewsItemAggregate
 from model.permission import Permission
 from model.state import StateDefinition, StateEntityType
 from model.tag import Tag, TagEntityType
-from shared.schema.ai_provider import AiProviderSchema
+from shared.schema.ai_provider import AiProviderPresentationSchema
 from shared.schema.attribute_extraction_rule import AttributeExtractionRuleSchema
 from shared.schema.auth_provider import AuthProviderSchema
-from shared.schema.data_provider import DataProviderSchema
+from shared.schema.data_provider import DataProviderPresentationSchema
 from shared.schema.role import PermissionSchema
 from shared.schema.security_settings import SecuritySettingsSchema
 from shared.schema.state import StateDefinitionSchema, StateEntityTypeSchema
@@ -369,7 +371,8 @@ class AiProvidersResource(Resource):
         try:
             user = auth_manager.get_user_from_jwt()
             record = ai_provider.AiProvider.add_new(request.json, user.name)
-            schema = AiProviderSchema()
+            # The key is write-only here as in the list: never sent back, even to who saved it.
+            schema = AiProviderPresentationSchema()
             return schema.dump(record), HTTPStatus.OK
         except ValueError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
@@ -498,7 +501,8 @@ class AiProviderResource(Resource):
         try:
             user = auth_manager.get_user_from_jwt()
             record = ai_provider.AiProvider.update(ai_provider_id, request.json, user.name)
-            schema = AiProviderSchema()
+            # The key is write-only here as in the list: never sent back, even to who saved it.
+            schema = AiProviderPresentationSchema()
             return schema.dump(record), HTTPStatus.OK
         except ValueError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
@@ -520,6 +524,12 @@ class AiProviderResource(Resource):
             return ai_provider.AiProvider.delete(ai_provider_id)
         except Exception as ex:
             return _delete_failed("Could not delete AI model", ex)
+
+
+def _default_role_ids(data: object) -> list:
+    """The ids of the default roles a login method record in a request names."""
+    roles = data.get("default_roles") if isinstance(data, dict) else None
+    return [role.get("id") if isinstance(role, dict) else role for role in roles] if isinstance(roles, list) else []
 
 
 class AuthProvidersResource(Resource):
@@ -544,6 +554,12 @@ class AuthProvidersResource(Resource):
         """
         try:
             user_object = auth_manager.get_user_from_jwt()
+            # Every account it provisions gets its default roles.
+            permission_ceiling.refuse_beyond(
+                user_object,
+                permission_ceiling.role_permissions(_default_role_ids(request.json)),
+                "give new accounts these default roles",
+            )
             record = auth_provider.AuthProvider.add_new(request.json, user_object.name)
             schema = AuthProviderSchema()
             return schema.dump(record), HTTPStatus.OK
@@ -567,6 +583,17 @@ class AuthProviderResource(Resource):
         """
         try:
             user_object = auth_manager.get_user_from_jwt()
+            # Whoever controls how a login method trusts its users can sign in as any of them.
+            permission_ceiling.refuse_beyond(
+                user_object,
+                permission_ceiling.linked_users_permissions(auth_provider.AuthProvider.find(auth_provider_id)),
+                "change a login method that users with more permissions sign in with",
+            )
+            permission_ceiling.refuse_beyond(
+                user_object,
+                permission_ceiling.role_permissions(_default_role_ids(request.json)),
+                "give new accounts these default roles",
+            )
             record = auth_provider.AuthProvider.update(auth_provider_id, request.json, user_object.name)
             schema = AuthProviderSchema()
             return schema.dump(record), HTTPStatus.OK
@@ -585,6 +612,11 @@ class AuthProviderResource(Resource):
             (dict, HTTPStatus): The result of the delete
         """
         try:
+            permission_ceiling.refuse_beyond(
+                auth_manager.get_user_from_jwt(),
+                permission_ceiling.linked_users_permissions(auth_provider.AuthProvider.find(auth_provider_id)),
+                "delete a login method that users with more permissions sign in with",
+            )
             return auth_provider.AuthProvider.delete(auth_provider_id)
         except Exception as ex:
             return _delete_failed("Could not delete authentication provider", ex)
@@ -726,6 +758,20 @@ class OAuthVerifyResource(Resource):
             secret = data.get("secret") or None
             if not secret and data.get("id"):
                 stored = auth_provider.AuthProvider.find(data["id"])
+                if stored and stored.secret:
+                    # Only for the identity provider it was saved for: the test sends it to the
+                    # token endpoint of the configuration it is given.
+                    if stored.kind != data.get("kind"):
+                        refuse_moved_secret(["kind"], "client secret")
+                    submitted = auth_provider.secret_destination(stored.kind, data.get("config"))
+                    refuse_moved_secret(
+                        changed_destination(
+                            submitted,
+                            auth_provider.secret_destination(stored.kind, stored.config),
+                            auth_provider.SECRET_DESTINATION_KEYS,
+                        ),
+                        "client secret",
+                    )
                 secret = stored.get_secret_plaintext() if stored else None
                 if stored and stored.secret and secret is None:
                     msg = (
@@ -793,8 +839,11 @@ class DataProviderResource(Resource):
         try:
             user = auth_manager.get_user_from_jwt()
             record = data_provider.DataProvider.update(data_provider_id, request.json, user.name)
-            schema = DataProviderSchema()
+            # The key is write-only here as in the list: never sent back, even to who saved it.
+            schema = DataProviderPresentationSchema()
             return schema.dump(record), HTTPStatus.OK
+        except StoredSecretError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update data provider"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -838,7 +887,8 @@ class DataProvidersResource(Resource):
         try:
             user = auth_manager.get_user_from_jwt()
             record = data_provider.DataProvider.add_new(request.json, user.name)
-            schema = DataProviderSchema()
+            # The key is write-only here as in the list: never sent back, even to who saved it.
+            schema = DataProviderPresentationSchema()
             return schema.dump(record), HTTPStatus.OK
         except Exception as ex:
             msg = "Could not create data provider"
@@ -1245,7 +1295,14 @@ class RolesResource(Resource):
             (dict, HTTPStatus): The result of the create
         """
         try:
+            permission_ceiling.refuse_beyond(
+                get_user_from_jwt(),
+                permission_ceiling.requested_role_permissions(request.json),
+                "create a role with these permissions",
+            )
             role.Role.add_new(request.json)
+        except ValueError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not create role"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -1265,7 +1322,15 @@ class RoleResource(Resource):
             (dict, HTTPStatus): The result of the update
         """
         try:
+            actor = get_user_from_jwt()
+            stored = role.Role.find(role_id)
+            after = permission_ceiling.requested_role_permissions(request.json)
+            permission_ceiling.refuse_beyond(actor, stored.get_permissions() if stored else set(), "change this role")
+            permission_ceiling.refuse_beyond(actor, after, "give this role these permissions")
+            permission_ceiling.refuse_losing_the_last_user_administrator(role_id=stored.id if stored else None, role_permissions_after=after)
             role.Role.update(role_id, request.json)
+        except ValueError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update role"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -1281,7 +1346,13 @@ class RoleResource(Resource):
             (dict, HTTPStatus): The result of the delete
         """
         try:
+            stored = role.Role.find(role_id)
+            if stored is not None:
+                permission_ceiling.refuse_beyond(get_user_from_jwt(), stored.get_permissions(), "delete this role")
+                permission_ceiling.refuse_losing_the_last_user_administrator(role_id=stored.id)
             return role.Role.delete(role_id)
+        except ValueError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             return _delete_failed("Could not delete role", ex)
 
@@ -1431,11 +1502,50 @@ class UsersResource(Resource):
             (dict, HTTPStatus): The result of the create
         """
         try:
+            permission_ceiling.refuse_beyond(
+                get_user_from_jwt(),
+                permission_ceiling.requested_user_permissions(request.json),
+                "create a user with these permissions",
+            )
             user.User.add_new(request.json)
         except ValueError as ex:
-            # a rejected identity link or status change: the message names what to fix
+            # a rejected identity link, status change or permission: the message names what to fix
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         return None
+
+
+def _own_session_renewed(target: user.User | None, credential_before: str | None) -> tuple[dict, HTTPStatus] | None:
+    """A fresh token when someone changed their own password or username.
+
+    Such a change ends every session of the account (the token's credential no longer matches),
+    the one making it included: it gets a new token back instead of being signed out.
+
+    Args:
+        target (User | None): The account that was edited.
+        credential_before (str | None): Its session credential before the edit.
+
+    Returns:
+        (dict, HTTPStatus) | None: ``{"access_token": ...}`` for the editor's own changed
+            account, None otherwise.
+    """
+    # An API key has no session to renew; it keeps working (it is not tied to the password).
+    if auth_manager.uses_api_key():
+        return None
+    actor = get_user_from_jwt()
+    if target is None or actor is None or actor.id != target.id or session_credential(target) == credential_before:
+        return None
+    # The same session goes on: it keeps its sign-in time, and so its maximum length, and its id,
+    # so that logging out of it ends the new token too.
+    claims = get_jwt()
+    renewed = BaseAuthenticator.generate_jwt(
+        target,
+        record_login=False,
+        auth_time=claims.get(AUTH_TIME_CLAIM),
+        session_id=claims.get(SESSION_ID_CLAIM),
+    )
+    # The change is saved either way. A session too close to its maximum length gets no new
+    # token: the save still answers as a success, and the next request signs the person out.
+    return renewed if renewed[1] == HTTPStatus.OK else None
 
 
 def _notify_password_change(target: user.User | None, password_before: str | None) -> None:
@@ -1463,13 +1573,21 @@ class UserResource(Resource):
         if target is None:
             return {"error": "User not found"}, HTTPStatus.NOT_FOUND
         password_before = target.password
+        credential_before = session_credential(target)
         try:
+            # Before and after: no taking over an account that holds more, and no handing out more.
+            actor = get_user_from_jwt()
+            after = permission_ceiling.requested_user_permissions(request.json)
+            permission_ceiling.refuse_beyond(actor, permission_ceiling.permissions_of(target), "change this user")
+            permission_ceiling.refuse_beyond(actor, after, "give this user these permissions")
+            if target.status == "active":
+                permission_ceiling.refuse_losing_the_last_user_administrator(user_id=target.id, user_permissions_after=after)
             user.User.update(user_id, request.json)
         except ValueError as ex:
-            # a rejected identity link or status change: the message names what to fix
+            # a rejected identity link, status change or permission: the message names what to fix
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         _notify_password_change(target, password_before)
-        return None
+        return _own_session_renewed(target, credential_before)
 
     @auth_required("CONFIG_USER_DELETE")
     def delete(self, user_id: int) -> tuple[dict, HTTPStatus] | None:
@@ -1480,8 +1598,15 @@ class UserResource(Resource):
         Returns:
             (dict, HTTPStatus): The result of the delete
         """
-        if user.User.find_by_id(user_id) is None:
+        target = user.User.find_by_id(user_id)
+        if target is None:
             return {"error": "User not found"}, HTTPStatus.NOT_FOUND
+        try:
+            permission_ceiling.refuse_beyond(get_user_from_jwt(), permission_ceiling.permissions_of(target), "delete this user")
+            if target.status == "active":
+                permission_ceiling.refuse_losing_the_last_user_administrator(user_id=target.id)
+        except ValueError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         user.User.delete(user_id)
         return None
 
@@ -1499,6 +1624,11 @@ class UserStatusResource(Resource):
             (dict, HTTPStatus): The result of the status change
         """
         try:
+            permission_ceiling.refuse_beyond(
+                get_user_from_jwt(),
+                permission_ceiling.permissions_of(user.User.find_by_id(user_id)),
+                "change the status of this user",
+            )
             updated_user = user.User.set_status(user_id, (request.json or {}).get("status", ""))
             log_manager.store_user_activity(get_user_from_jwt(), "USER_STATUS", f"User {updated_user.username} set to {updated_user.status}")
             return {"status": updated_user.status}, HTTPStatus.OK
@@ -1525,6 +1655,8 @@ class UserMfaResetResource(Resource):
             reset_totp, reset_passkeys = data.get("reset_totp", True), data.get("reset_passkeys", True)
             # What the user actually loses, read before the reset; nothing lost, nothing to tell.
             target = user.User.find_by_id(user_id)
+            # Resetting someone's second factor is the first step of taking their account over.
+            permission_ceiling.refuse_beyond(get_user_from_jwt(), permission_ceiling.permissions_of(target), "reset the MFA of this user")
             factors = []
             if target and reset_totp and target.totp_secret:
                 factors.append("totp")
@@ -1552,6 +1684,17 @@ def _api_key_error(ex: Exception, what: str) -> tuple[dict, HTTPStatus]:
     msg = f"Could not {what} the API key"
     log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
     return {"error": msg}, HTTPStatus.BAD_REQUEST
+
+
+def _refuse_key_of_a_stronger_owner(owner: user.User | None) -> None:
+    """Refuse managing an API key of a user who holds permissions the caller does not.
+
+    Raises:
+        ValueError: When the owner holds a permission the caller lacks.
+    """
+    actor = get_user_from_jwt()
+    if owner is not None and actor is not None and owner.id != actor.id:
+        permission_ceiling.refuse_beyond(actor, permission_ceiling.permissions_of(owner), "manage API keys of this user")
 
 
 class ApiKeysResource(Resource):
@@ -1585,6 +1728,8 @@ class ApiKeysResource(Resource):
         if owner is None:
             return {"error": "Choose the user the API key acts as"}, HTTPStatus.BAD_REQUEST
         try:
+            # The plaintext is shown to whoever creates it: a key for someone is acting as them.
+            _refuse_key_of_a_stronger_owner(owner)
             item, plaintext = api_key_manager.create(owner, data, get_user_from_jwt())
         except Exception as ex:
             return _api_key_error(ex, "create")
@@ -1607,6 +1752,7 @@ class ApiKeyResource(Resource):
         if record is None:
             return {"error": "API key not found"}, HTTPStatus.NOT_FOUND
         try:
+            _refuse_key_of_a_stronger_owner(record.user)
             return {"item": api_key_manager.update(record, request.json or {}, get_user_from_jwt())}, HTTPStatus.OK
         except Exception as ex:
             return _api_key_error(ex, "update")
@@ -1623,6 +1769,10 @@ class ApiKeyResource(Resource):
         record = apikey.ApiKey.find(api_key_id)
         if record is None:
             return {"error": "API key not found"}, HTTPStatus.NOT_FOUND
+        try:
+            _refuse_key_of_a_stronger_owner(record.user)
+        except ValueError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         try:
             api_key_manager.delete(record, get_user_from_jwt())
         except Exception as ex:
@@ -1660,7 +1810,14 @@ class ExternalUsersResource(Resource):
             (dict): The external users
         """
         search = request.args.get("search")
-        return user.User.get_all_external_json(auth_manager.get_user_from_jwt(), search)
+        # ?members=1: everyone of the asker's organizations, for an asset group's allowed users
+        members = request.args.get("members") in ("1", "true")
+        return user.User.get_all_external_json(
+            auth_manager.get_user_from_jwt(),
+            search,
+            auth_manager.get_external_permissions_ids(),
+            members=members,
+        )
 
     @auth_required("MY_ASSETS_CONFIG")
     def post(self) -> tuple[dict, HTTPStatus] | None:
@@ -1692,15 +1849,18 @@ class ExternalUserResource(Resource):
         """
         target = user.User.find_by_id(user_id)
         password_before = target.password if target else None
+        credential_before = session_credential(target) if target else None
         try:
             permissions = auth_manager.get_external_permissions_ids()
             user.User.update_external(auth_manager.get_user_from_jwt(), permissions, user_id, request.json)
+        except ValueError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update external user"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
         _notify_password_change(target, password_before)
-        return None
+        return _own_session_renewed(target, credential_before)
 
     @auth_required("MY_ASSETS_CONFIG")
     def delete(self, user_id: int) -> tuple[dict, HTTPStatus] | None:
@@ -1712,7 +1872,7 @@ class ExternalUserResource(Resource):
             (dict, HTTPStatus): The result of the delete
         """
         try:
-            return user.User.delete_external(auth_manager.get_user_from_jwt(), user_id)
+            return user.User.delete_external(auth_manager.get_user_from_jwt(), user_id, auth_manager.get_external_permissions_ids())
         except Exception as ex:
             return _delete_failed("Could not delete external user", ex)
 
@@ -1720,7 +1880,7 @@ class ExternalUserResource(Resource):
 class SettingsResource(Resource):
     """Settings API endpoint."""
 
-    @jwt_required()
+    @jwt_token_required
     def get(self) -> tuple[str, dict]:
         """Get all global settings.
 
@@ -1758,7 +1918,7 @@ class SettingResource(Resource):
 class UserSettingResource(Resource):
     """Settings API endpoint."""
 
-    @jwt_required()
+    @jwt_token_required
     def put(self, setting_id: int) -> tuple[dict, HTTPStatus]:
         """Update a user setting.
 
@@ -1889,6 +2049,8 @@ class CollectorsNodeResource(Resource):
             return {"error": f"Allowed internal targets: {reason}"}, HTTPStatus.BAD_REQUEST
         try:
             collectors_manager.update_collectors_node(node_id, request.json)
+        except StoredSecretError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update collectors node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -2070,7 +2232,7 @@ class OSINTSourceGroupsResource(Resource):
             (dict): The OSINT source groups
         """
         search = request.args.get("search")
-        return osint_source.OSINTSourceGroup.get_all_json(search, auth_manager.get_user_from_jwt(), acl_check=False)
+        return hide_secret_parameters(osint_source.OSINTSourceGroup.get_all_json(search, auth_manager.get_user_from_jwt(), acl_check=False))
 
     @auth_required("CONFIG_OSINT_SOURCE_GROUP_CREATE")
     def post(self) -> tuple[dict, HTTPStatus] | None:
@@ -2261,7 +2423,10 @@ class PublicWebNodeResource(Resource):
                 return {"error": "Public-web node not found"}, HTTPStatus.NOT_FOUND
 
             api_url = (data.get("api_url") or "").strip()
-            # An empty api_key means "keep the stored one" (see PublicWebNode.update).
+            # An empty api_key means "keep the stored one" (see PublicWebNode.update) - but only
+            # for the URL it was stored for: verify_node sends it to whatever api_url says.
+            if not data.get("api_key") and node.api_key:
+                refuse_moved_secret(changed_destination({"api_url": api_url}, node, ("api_url",)))
             api_key = data.get("api_key") or node.api_key
             connection_changed = api_url != (node.api_url or "") or api_key != node.api_key
             if api_url and connection_changed:
@@ -2277,6 +2442,8 @@ class PublicWebNodeResource(Resource):
                 # Switched off, the node stops serving its webs now rather than when its
                 # cache expires; switched on, it reads them again.
                 public_web_manager.reset_node(node)
+        except StoredSecretError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update public-web node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -2819,9 +2986,11 @@ class RemoteNodeResource(Resource):
             (dict, HTTPStatus): The result of the update
         """
         try:
-            data = keep_stored_api_key(request.json, remote.RemoteNode, remote_node_id)
+            data = keep_stored_api_key(request.json, remote.RemoteNode, remote_node_id, destination=("remote_url", "events_url"))
             if remote.RemoteNode.update(remote_node_id, data) is False:
                 remote_manager.disconnect_from_node(remote_node_id)
+        except StoredSecretError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update remote node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -2905,6 +3074,8 @@ class PresentersNodeResource(Resource):
         """
         try:
             presenters_manager.update_presenters_node(node_id, request.json)
+        except StoredSecretError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update presenters node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -2967,6 +3138,8 @@ class PublishersNodeResource(Resource):
         """
         try:
             publishers_manager.update_publishers_node(node_id, request.json)
+        except StoredSecretError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update publishers node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -3091,6 +3264,8 @@ class BotsNodeResource(Resource):
         """
         try:
             bots_manager.update_bots_node(node_id, request.json)
+        except StoredSecretError as ex:
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update bots node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)

@@ -15,6 +15,7 @@ from flask_restful import Resource
 from managers import log_manager, notification_manager
 from managers.auth_manager import auth_required, get_user_from_jwt
 from managers.notifications.channels import CHANNELS, ChannelError, is_email_address
+from managers.stored_secrets import StoredSecretError, changed_destination, refuse_moved_secret
 from model.notification import NotificationChannel, NotificationEvent, NotificationOutbox
 from model.user import User
 from sqlalchemy import func, or_
@@ -81,6 +82,22 @@ class NotificationEventsResource(Resource):
         return {"events": NotificationEvent.states(notification_manager.EVENTS)}, HTTPStatus.OK
 
 
+def _moved_secret(channel_class: type, kind: str, config: dict) -> tuple[dict, HTTPStatus] | None:
+    """The 400 for keeping the stored secret while the settings that say where it goes changed.
+
+    "An empty secret keeps the stored one" otherwise sent the stored SMTP password to whatever
+    server the form named - with the test endpoint, at once.
+    """
+    stored = NotificationChannel.find(kind)
+    if stored is None or not stored.secret:
+        return None
+    try:
+        refuse_moved_secret(changed_destination(config, stored.config or {}, channel_class.secret_destination), "password")
+    except StoredSecretError as error:
+        return {"error": str(error)}, HTTPStatus.BAD_REQUEST
+    return None
+
+
 class NotificationChannelResource(Resource):
     """One channel's settings."""
 
@@ -89,7 +106,7 @@ class NotificationChannelResource(Resource):
         """Save a channel.
 
         The body is ``{"enabled", "config", "secret"?, "clear_secret"?}``; an empty secret keeps
-        the stored one.
+        the stored one, ``clear_secret`` removes it - with the new settings, in one step.
 
         Returns:
             (dict, HTTPStatus): The saved channel, or why it was rejected.
@@ -103,10 +120,22 @@ class NotificationChannelResource(Resource):
         except ValueError as error:
             return {"error": str(error)}, HTTPStatus.BAD_REQUEST
         user = get_user_from_jwt()
+        # Only a JSON true request to remove the password skips the check: "false", or any other
+        # value, may leave the stored password in place for the new settings.
+        if not data.get("secret") and data.get("clear_secret") is not True:
+            refused = _moved_secret(channel_class, kind, config)
+            if refused:
+                return refused
         try:
-            channel = NotificationChannel.save(kind, bool(data.get("enabled")), config, data.get("secret") or None, user.name)
-            if data.get("clear_secret") and not data.get("secret"):
-                channel.clear_secret(user.name)
+            channel = NotificationChannel.save(
+                kind,
+                bool(data.get("enabled")),
+                config,
+                data.get("secret") or None,
+                user.name,
+                # JSON true only: "false", or any other non-empty value, must not remove it.
+                clear_secret=data.get("clear_secret") is True,
+            )
         except Exception as ex:
             msg = "Could not save the notification channel"
             log_manager.store_data_error_activity(user, msg, ex)
@@ -126,7 +155,8 @@ class NotificationChannelTestResource(Resource):
     def post(self, kind: str) -> tuple[dict, HTTPStatus]:
         """Send a test message right away with the settings in the form, saved or not.
 
-        The body is ``{"recipient", "config", "secret"?}``; an empty secret uses the stored one.
+        The body is ``{"recipient", "config", "secret"?, "clear_secret"?}``; an empty secret uses
+        the stored one, unless the form is about to remove it.
 
         Returns:
             (dict, HTTPStatus): ``{"ok": true}``, or the reason it was not delivered.
@@ -143,7 +173,10 @@ class NotificationChannelTestResource(Resource):
         except ValueError as error:
             return {"error": str(error)}, HTTPStatus.BAD_REQUEST
         secret = data.get("secret") or None
-        if secret is None:
+        if secret is None and data.get("clear_secret") is not True:
+            refused = _moved_secret(channel_class, kind, config)
+            if refused:
+                return refused
             stored = NotificationChannel.find(kind)
             secret = stored.get_secret_plaintext() if stored else None
         user = get_user_from_jwt()

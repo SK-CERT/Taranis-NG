@@ -116,6 +116,11 @@
             "require_mfa_hint": "Người dùng chưa có yếu tố thứ hai sẽ được hướng dẫn đăng ký TOTP vào lần đăng nhập tiếp theo",
             "require_mfa_enabled_hint": "Mọi người dùng phải đăng ký và dùng TOTP hoặc khóa truy cập khi đăng nhập.",
             "require_mfa_disabled_hint": "Không có yêu cầu MFA cho toàn trang. Chính sách của tổ chức, phương thức đăng nhập hoặc người dùng vẫn có thể yêu cầu yếu tố thứ hai.",
+            "sessions_title": "Phiên đăng nhập",
+            "sessions_description": "Thời gian một lần đăng nhập còn hiệu lực trước khi người dùng phải đăng nhập lại.",
+            "session_max_hours": "Thời lượng phiên tối đa (giờ)",
+            "session_max_hours_hint": "Phiên kết thúc sau số giờ này kể từ khi đăng nhập, kể cả khi giao diện vẫn mở. 0 nghĩa là không giới hạn.",
+            "session_max_hours_invalid": "Nhập số giờ nguyên từ 0 đến 8760.",
             "passkeys_title": "Khóa truy cập (WebAuthn)",
             "passkeys_description": "Khóa truy cập là thông tin xác thực thuộc sở hữu của người dùng; họ đăng ký khóa trong phần cài đặt bảo mật của mình. Các tùy chọn này mô tả trang cho trình xác thực và bật tính năng này.",
             "passkey_enabled": "Bật khóa truy cập",
@@ -190,10 +195,12 @@
         "username_collision": "Đã tồn tại tài khoản có tên người dùng này. Hãy yêu cầu quản trị viên liên kết danh tính này với tài khoản đó.",
         "account_not_linked": "Danh tính này chưa được liên kết với tài khoản nào. Hãy liên hệ với quản trị viên.",
         "domain_not_allowed": "Tên miền email của bạn không được phép đăng ký. Hãy liên hệ với quản trị viên.",
+        "idp_not_authoritative": "Không thể dùng dịch vụ đăng nhập của tổ chức bạn cho tài khoản này. Hãy liên hệ với quản trị viên.",
         "auth_cancelled": "Đã hủy đăng nhập. Vui lòng thử lại.",
         "provider_misconfigured": "Phương thức đăng nhập này bị cấu hình sai. Hãy liên hệ quản trị viên.",
         "totp_invalid": "Mã xác thực không hợp lệ.",
         "mfa_session_expired": "Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại.",
+        "session_expired": "Phiên của bạn đã đạt thời lượng tối đa. Vui lòng đăng nhập lại.",
         "passkey_sign_in": "Đăng nhập bằng khóa truy cập",
         "sign_in_with": "Đăng nhập bằng {name}",
         "methods_error": "Không thể tải các phương thức đăng nhập. Vui lòng thử lại.",
@@ -1321,7 +1328,10 @@
             "last_seen": "lần cuối thấy",
             "disabled": "Đã tắt"
         },
-        "stored_secret": "Đã lưu – để trống để giữ nguyên"
+        "stored_secret": "Đã lưu – để trống để giữ nguyên",
+        "remove_stored_secret": "Xóa giá trị đã lưu khi lưu",
+        "keep_stored_secret": "Giữ giá trị đã lưu",
+        "stored_secret_removed": "Sẽ bị xóa khi lưu"
     },
     "collectors": {
         "groups": {

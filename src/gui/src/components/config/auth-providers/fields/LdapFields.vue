@@ -29,7 +29,7 @@
             />
         </v-col>
         <v-col
-            v-if="useTls"
+            v-if="useTls || isLdapsUrl"
             cols="12"
             class="mb-n4"
         >
@@ -148,10 +148,26 @@
                     density="comfortable"
                     type="password"
                     autocomplete="new-password"
-                    :hint="hasSecret ? t('auth_provider.secret_keep_hint') : t('auth_provider.secret_hint')"
+                    :hint="
+                        removeSecret
+                            ? t('common.stored_secret_removed')
+                            : hasSecret
+                              ? t('auth_provider.secret_keep_hint')
+                              : t('auth_provider.secret_hint')
+                    "
                     persistent-hint
                     :disabled="saving"
-                />
+                >
+                    <template
+                        v-if="hasSecret"
+                        #append-inner
+                    >
+                        <StoredSecretToggle
+                            :removing="removeSecret"
+                            @toggle="toggleRemoveSecret"
+                        />
+                    </template>
+                </v-text-field>
             </v-col>
             <v-col
                 cols="12"
@@ -238,6 +254,7 @@
      * about it is persisted as an explicit field.
      */
     import { computed, ref, watch } from 'vue'
+    import StoredSecretToggle from '@/components/common/StoredSecretToggle.vue'
     import { useI18n } from 'vue-i18n'
     import { ICONS } from '@/config/ui-constants'
     import AuthProviderHelp from '../AuthProviderHelp.vue'
@@ -258,13 +275,28 @@
     }>()
 
     const secretModel = defineModel<string>({ default: '' })
+
+    // The remove button: drop the stored secret on save (the dialog sends clear_secret).
+    const removeSecret = defineModel<boolean>('removeSecret', { default: false })
+    const toggleRemoveSecret = (): void => {
+        removeSecret.value = !removeSecret.value
+        if (removeSecret.value) secretModel.value = ''
+    }
     const { t } = useI18n()
     const useTls = computed({
-        get: () => props.config.use_tls ?? false,
+        // Left out of a stored config means TLS, as the login reads it: showing it off would save plain LDAP.
+        get: () => props.config.use_tls ?? true,
         set: (value: boolean) => {
             props.config.use_tls = value
         }
     })
+    /** An ldaps:// URL is always TLS with a checked certificate, so its CA matters even with the switch off. */
+    const isLdapsUrl = computed(() =>
+        String(props.config.server_url ?? '')
+            .trim()
+            .toLowerCase()
+            .startsWith('ldaps://')
+    )
 
     /**
      * The bind mode. A real local ref (not derived from config field presence)

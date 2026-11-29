@@ -375,12 +375,17 @@
         'username_collision',
         'account_not_linked',
         'domain_not_allowed',
+        // A federation IdP vouched for an account it is not authoritative for.
+        'scope_mismatch',
+        'idp_mismatch',
         'auth_cancelled',
         // The IdP refused this service's own credentials: nothing the person at the
         // keyboard did wrong, and nothing they can do about it either.
         'provider_misconfigured',
         // The first factor succeeded; only the short-lived token carrying it ran out.
-        'mfa_token_invalid'
+        'mfa_token_invalid',
+        // Nothing went wrong: the session ran its configured maximum length.
+        'session_expired'
     ])
 
     // Maps backend error codes (POST payload code / redirect login_error param) to i18n keys
@@ -391,10 +396,13 @@
             username_collision: 'login.username_collision',
             account_not_linked: 'login.account_not_linked',
             domain_not_allowed: 'login.domain_not_allowed',
+            scope_mismatch: 'login.idp_not_authoritative',
+            idp_mismatch: 'login.idp_not_authoritative',
             auth_cancelled: 'login.auth_cancelled',
             provider_misconfigured: 'login.provider_misconfigured',
             totp_invalid: 'login.totp_invalid',
-            mfa_token_invalid: 'login.mfa_session_expired'
+            mfa_token_invalid: 'login.mfa_session_expired',
+            session_expired: 'login.session_expired'
         }
         return keys[code.toLowerCase()] || 'login.error'
     }

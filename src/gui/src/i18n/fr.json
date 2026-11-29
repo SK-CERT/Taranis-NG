@@ -116,6 +116,11 @@
             "require_mfa_hint": "Les utilisateurs sans second facteur sont guidés dans la configuration de TOTP lors de leur prochaine connexion",
             "require_mfa_enabled_hint": "Chaque utilisateur doit configurer et utiliser TOTP ou une clé d’accès lors de la connexion.",
             "require_mfa_disabled_hint": "Aucune exigence MFA ne s’applique à l’ensemble du site. Une politique de l’organisation, de la méthode de connexion ou de l’utilisateur peut néanmoins exiger un second facteur.",
+            "sessions_title": "Sessions de connexion",
+            "sessions_description": "Durée d'une connexion avant que l'utilisateur doive se reconnecter.",
+            "session_max_hours": "Durée maximale de session (heures)",
+            "session_max_hours_hint": "Une session se termine ce nombre d'heures après la connexion, même si l'interface reste ouverte. 0 signifie sans limite.",
+            "session_max_hours_invalid": "Saisissez un nombre entier d'heures entre 0 et 8760.",
             "passkeys_title": "Clés d’accès (WebAuthn)",
             "passkeys_description": "Les clés d’accès sont des identifiants détenus par les utilisateurs, qui les enregistrent dans leurs propres paramètres de sécurité. Ces options décrivent ce site à l’authentificateur et activent la fonctionnalité.",
             "passkey_enabled": "Activer les clés d’accès",
@@ -190,10 +195,12 @@
         "username_collision": "Un compte portant ce nom d’utilisateur existe déjà. Demandez à votre administrateur d’y associer cette identité.",
         "account_not_linked": "Cette identité n’est associée à aucun compte. Contactez votre administrateur.",
         "domain_not_allowed": "Votre domaine de messagerie n’est pas autorisé à s’inscrire. Contactez votre administrateur.",
+        "idp_not_authoritative": "Le service de connexion de votre organisation ne peut pas être utilisé pour ce compte. Contactez votre administrateur.",
         "auth_cancelled": "La connexion a été annulée. Veuillez réessayer.",
         "provider_misconfigured": "Cette méthode de connexion est mal configurée. Contactez votre administrateur.",
         "totp_invalid": "Code d’authentification non valide.",
         "mfa_session_expired": "Votre session de connexion a expiré. Veuillez vous reconnecter.",
+        "session_expired": "Votre session a atteint sa durée maximale. Veuillez vous reconnecter.",
         "passkey_sign_in": "Se connecter avec une clé d’accès",
         "sign_in_with": "Se connecter avec {name}",
         "methods_error": "Impossible de charger les méthodes de connexion. Veuillez réessayer.",
@@ -1321,7 +1328,10 @@
             "last_seen": "vu pour la dernière fois",
             "disabled": "Désactivé"
         },
-        "stored_secret": "Enregistré – laissez vide pour le conserver"
+        "stored_secret": "Enregistré – laissez vide pour le conserver",
+        "remove_stored_secret": "Supprimer la valeur enregistrée à l’enregistrement",
+        "keep_stored_secret": "Conserver la valeur enregistrée",
+        "stored_secret_removed": "Supprimé à l’enregistrement"
     },
     "collectors": {
         "groups": {

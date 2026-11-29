@@ -205,6 +205,26 @@ describe('NewAuthProvider dialog', () => {
         expect(wrapper.vm.dialog).toBe(false)
     })
 
+    it('removes the stored client secret only when its remove button was pressed', async () => {
+        const open = async () => {
+            const wrapper = await mountDialog({}, { stubs: { VDialog: { template: '<div><slot /></div>' } } })
+            await openEdit(wrapper, OIDC_PROVIDER)
+            wrapper.vm.formRef = { validate: () => Promise.resolve({ valid: true }) }
+            return wrapper
+        }
+
+        const kept = await open()
+        expect(await kept.vm.persist()).toBe(true)
+        expect(updateAuthProvider.mock.calls.at(-1)[0]).not.toHaveProperty('clear_secret')
+
+        const removed = await open()
+        await removed.get('[data-test="stored-secret-toggle"]').trigger('click')
+        expect(removed.text()).toContain('Removed when you save')
+        removed.vm.formRef = { validate: () => Promise.resolve({ valid: true }) }
+        expect(await removed.vm.persist()).toBe(true)
+        expect(updateAuthProvider.mock.calls.at(-1)[0]).toMatchObject({ secret: null, clear_secret: true })
+    })
+
     it('defaults a new OAuth provider to S256 without an insecure warning', async () => {
         const wrapper = await mountDialog()
         wrapper.vm.dialog = true
@@ -239,6 +259,18 @@ describe('NewAuthProvider dialog', () => {
         expect(warning.props('variant')).toBe('tonal')
         expect(warning.props('type')).toBe('warning')
         expect(warning.text()).toContain('LDAP traffic is not protected by TLS')
+    })
+
+    it('does not warn about LDAP TLS for an ldaps:// URL, which is always TLS', async () => {
+        const wrapper = await mountDialog()
+        await openEdit(wrapper, {
+            ...SAML_PROVIDER,
+            id: 4,
+            kind: 'ldap',
+            config: { server_url: 'LDAPS://ldap.example.org', use_tls: false, user_dn_template: 'uid={username},dc=x' }
+        })
+
+        expect(wrapper.vm.insecureConfigurationWarnings.join(' ')).not.toContain('LDAP traffic is not protected by TLS')
     })
 
     it('warns about unencrypted authentication endpoints', async () => {
@@ -576,6 +608,39 @@ describe('NewAuthProvider dialog', () => {
 
         expect(config.use_tls).toBe(false)
         expect(config.server_url).toBe('ldaps://ldap.example.org')
+    })
+
+    it('keeps TLS for a stored LDAP config without use_tls, as the login reads it', async () => {
+        const wrapper = await mountDialog()
+        await openEdit(wrapper, {
+            ...SAML_PROVIDER,
+            id: 4,
+            kind: 'ldap',
+            config: { server_url: 'ldap://ldap.example.org', user_dn_template: 'uid={username},dc=x', ca_cert: 'PEM' }
+        })
+
+        const config = wrapper.vm.buildConfig()
+
+        expect(config.use_tls).toBe(true)
+        expect(config.ca_cert).toBe('PEM')
+        expect(wrapper.vm.insecureConfigurationWarnings).toEqual([])
+    })
+
+    it('keeps the CA certificate of an ldaps:// URL with the TLS switch off', async () => {
+        const wrapper = await mountDialog()
+        await openEdit(wrapper, {
+            ...SAML_PROVIDER,
+            id: 4,
+            kind: 'ldap',
+            config: {
+                server_url: 'ldaps://ldap.example.org',
+                use_tls: false,
+                ca_cert: '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----',
+                user_dn_template: 'uid={username},dc=x'
+            }
+        })
+
+        expect(wrapper.vm.buildConfig().ca_cert).toContain('BEGIN CERTIFICATE')
     })
 
     it('does not send a hidden CA certificate when TLS is disabled', async () => {
@@ -934,6 +999,20 @@ describe('LDAP provider fields', () => {
         const caField = wrapper.findComponent({ name: 'VTextarea' })
         expect(caField.exists()).toBe(true)
         expect(caField.props('label')).toContain('optional')
+    })
+
+    it('shows TLS on for a config that does not say', () => {
+        const wrapper = mountWithPlugins(LdapFields, { props: { config: { server_url: 'ldap://ldap.example.org' }, saving: false } })
+
+        expect(wrapper.vm.useTls).toBe(true)
+        expect(wrapper.find('[data-test="ldap-ca-certificate"]').exists()).toBe(true)
+    })
+
+    it('shows the CA input for an ldaps:// URL even with the TLS switch off', () => {
+        const config = { use_tls: false, server_url: 'ldaps://ldap.example.org' }
+        const wrapper = mountWithPlugins(LdapFields, { props: { config, saving: false } })
+
+        expect(wrapper.find('[data-test="ldap-ca-certificate"]').exists()).toBe(true)
     })
 
     it('keeps both bind modes visible and wires Direct bind help to a real tooltip', async () => {
