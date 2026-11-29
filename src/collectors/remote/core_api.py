@@ -10,6 +10,35 @@ from config import Config
 from shared.log_manager import logger
 
 
+def read_collector_config_id() -> tuple[str | None, tuple[dict, HTTPStatus] | None]:
+    """Read the collector configuration ID.
+
+    Returns:
+        (collector_id, None) on success.
+        (None, error_response) on failure.
+    """
+    config_file = os.getenv("COLLECTOR_CONFIG_FILE")
+
+    if not config_file:
+        msg = "COLLECTOR_CONFIG_FILE is not configured"
+        logger.error(msg)
+        return None, ({"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    try:
+        collector_id = Path(config_file).read_text(encoding="utf-8").strip()
+    except OSError as ex:
+        msg = "Cannot read collector config file. Try re-saving the Collector in the application"
+        logger.exception(f"{msg}: {ex}")
+        return None, ({"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    if not collector_id:
+        msg = "Collector configuration ID is empty"
+        logger.error(msg)
+        return None, ({"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    return collector_id, None
+
+
 class CoreApi:
     """The CoreApi class provides methods for interacting with the Taranis-NG API."""
 
@@ -17,21 +46,6 @@ class CoreApi:
     api_url = api_url.removesuffix("/")
     headers = {"Authorization": f"ApiKey {Config.API_KEY}"}  # noqa: RUF012
     ADD_NEWS_ITEMS_TIMEOUT = 30
-
-    def read_collector_config_id() -> dict:
-        """Read the collector configuration ID from the configuration file.
-
-        Returns:
-            dict: A dictionary containing the collector ID or an error message.
-        """
-        config_file = Path(os.getenv("COLLECTOR_CONFIG_FILE"))
-        try:
-            with config_file.open() as file:
-                return {"id": file.read().strip()}
-        except Exception as ex:
-            msg = "Cannot read collector config file. Try re-saving the Collector in the application"
-            logger.exception(f"{msg}: {ex}")
-            return {"error": msg}
 
     @classmethod
     def get_osint_sources(cls, collector_type: str) -> tuple[dict, HTTPStatus]:
@@ -43,10 +57,9 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
-        result = cls.read_collector_config_id()
-        if "error" in result:
-            return result, HTTPStatus.INTERNAL_SERVER_ERROR
-        collector_id = result["id"]
+        collector_id, error = read_collector_config_id()
+        if error:
+            return error
 
         try:
             response = requests.get(
@@ -70,10 +83,9 @@ class CoreApi:
         Returns:
             tuple: The JSON response and the HTTP status code.
         """
-        result = cls.read_collector_config_id()
-        if "error" in result:
-            return result, HTTPStatus.INTERNAL_SERVER_ERROR
-        collector_id = result["id"]
+        collector_id, error = read_collector_config_id()
+        if error:
+            return error
 
         try:
             response = requests.get(
@@ -98,10 +110,9 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
-        result = cls.read_collector_config_id()
-        if "error" in result:
-            return result, HTTPStatus.INTERNAL_SERVER_ERROR
-        collector_id = result["id"]
+        collector_id, error = read_collector_config_id()
+        if error:
+            return error
 
         try:
             response = requests.get(f"{cls.api_url}/api/v1/collectors/{urllib.parse.quote(collector_id)}", headers=cls.headers, timeout=30)
@@ -150,10 +161,9 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
-        result = cls.read_collector_config_id()
-        if "error" in result:
-            return result, HTTPStatus.INTERNAL_SERVER_ERROR
-        collector_id = result["id"]
+        collector_id, error = read_collector_config_id()
+        if error:
+            return error
 
         try:
             response = requests.post(
@@ -178,9 +188,13 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
+        collector_id, error = read_collector_config_id()
+        if error:
+            return error
+
         try:
             response = requests.get(
-                f"{cls.api_url}/api/v1/collectors/osint-sources/{urllib.parse.quote(source_id)}/attempt",
+                f"{cls.api_url}/api/v1/collectors/{urllib.parse.quote(collector_id)}/osint-sources/{urllib.parse.quote(source_id)}/attempt",
                 headers=cls.headers,
                 timeout=30,
             )
@@ -201,9 +215,18 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
+        collector_id, error = read_collector_config_id()
+        if error:
+            return error
+
         try:
             encoded_message = f"?message={urllib.parse.quote(error_message)}" if error_message else ""
-            url = f"{cls.api_url}/api/v1/collectors/osint-sources/{urllib.parse.quote(source_id)}/error_message{encoded_message}"
+            url = (
+                f"{cls.api_url}/api/v1/"
+                f"collectors/{urllib.parse.quote(collector_id)}/"
+                f"osint-sources/{urllib.parse.quote(source_id)}/"
+                f"error_message{encoded_message}"
+            )
             response = requests.get(url, headers=cls.headers, timeout=30)
             return response.json(), response.status_code
         except Exception as ex:
@@ -224,9 +247,13 @@ class CoreApi:
             int: The HTTP status code of the response, or an error tuple when the request
                 failed - with HTTPStatus.GATEWAY_TIMEOUT when core did not answer in time.
         """
+        collector_id, error = read_collector_config_id()
+        if error:
+            return error
+
         try:
             response = requests.post(
-                f"{cls.api_url}/api/v1/collectors/news-items",
+                f"{cls.api_url}/api/v1/collectors/{urllib.parse.quote(collector_id)}/news-items",
                 json=news_items,
                 headers=cls.headers,
                 timeout=cls.ADD_NEWS_ITEMS_TIMEOUT,
