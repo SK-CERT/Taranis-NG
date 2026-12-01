@@ -38,7 +38,7 @@
         "axios": "^1.21.0",
         "d3-cloud": "^2.0.0",
         "date-fns": "^4.4.0",
-        "dompurify": "^3.4.17",
+        "dompurify": "^3.5.0",
         "pinia": "^4.1.0",
         "prism-code-editor": "^5.4.0",
         "qrcode": "^1.5.4",
