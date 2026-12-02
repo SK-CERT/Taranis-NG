@@ -60,7 +60,7 @@ repos:
         always_run: false
       - id: python-tests
         name: Python unit tests (pytest)
-        entry: scripts/run_tests.py --suite pytest --verbose
+        entry: scripts/run_tests.py --suite pytest
         language: python
         pass_filenames: false
         files: ^src/(core|shared|bots|collectors|presenters|publishers)/.*\.py$

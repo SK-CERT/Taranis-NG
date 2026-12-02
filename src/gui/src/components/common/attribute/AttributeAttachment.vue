@@ -240,7 +240,7 @@
 </template>
 
 <script setup lang="ts">
-    import { computed, ref } from 'vue'
+    import { computed, ref, toRaw } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useSpellcheck } from '@/composables/useSpellcheck'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
@@ -481,7 +481,7 @@
             if (props.edit && props.reportItemId && value.id && value.id > 0) {
                 await removeAttachment({ report_item_id: props.reportItemId, attribute_id: value.id })
             }
-            const index = props.values.indexOf(value)
+            const index = props.values.indexOf(toRaw(value))
             if (index >= 0) props.values.splice(index, 1)
             props.values.forEach((item, itemIndex) => (item.index = itemIndex))
             selectedValue.value = null
