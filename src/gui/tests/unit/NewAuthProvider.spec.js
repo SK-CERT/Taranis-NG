@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { defineComponent } from 'vue'
+import { defineComponent, reactive } from 'vue'
 import { mountWithPlugins } from '../helpers/mount-helpers'
 import NewAuthProvider from '@/components/config/auth-providers/NewAuthProvider.vue'
 import OidcFields from '@/components/config/auth-providers/fields/OidcFields.vue'
@@ -988,7 +988,7 @@ describe('NewAuthProvider dialog', () => {
 
 describe('LDAP provider fields', () => {
     it('shows the optional CA input only while TLS is selected', async () => {
-        const config = { use_tls: false }
+        const config = reactive({ use_tls: false })
         const wrapper = mountWithPlugins(LdapFields, { props: { config, saving: false } })
 
         expect(wrapper.find('[data-test="ldap-ca-certificate"]').exists()).toBe(false)

@@ -25,6 +25,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -39,7 +40,7 @@ REQUIREMENTS_FILE = ANSIBLE_DIR / "requirements.yml"
 # Project-local collection cache. Gitignored — not committed.
 COLLECTIONS_CACHE = REPO_ROOT / ".cache" / "ansible-collections"
 # Repo-local venv that `uv sync --group ansible` populates.
-VENV_BIN = REPO_ROOT / ".venv" / "bin"
+VENV_BIN = REPO_ROOT / ".venv" / ("Scripts" if os.name == "nt" else "bin")
 
 
 def die(msg: str, code: int = 1) -> NoReturn:
@@ -58,7 +59,7 @@ def find_ansible_binary(name: str) -> str | None:
     binary = shutil.which(name)
     if binary is not None:
         return binary
-    candidate = VENV_BIN / name
+    candidate = VENV_BIN / (f"{name}.exe" if os.name == "nt" else name)
     return str(candidate) if candidate.is_file() else None
 
 

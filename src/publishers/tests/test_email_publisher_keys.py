@@ -87,7 +87,7 @@ def test_an_unreadable_key_explains_the_unprivileged_user(
     body, status = EMAILPublisher().publish(email_channel(EMAIL_SIGN=str(signing_key)))
 
     assert status == HTTPStatus.INTERNAL_SERVER_ERROR
-    assert f"chown {os.getuid()}" in body["error"]
+    assert "only root can read is unusable" in body["error"]
     assert not envelope.last.sent
 
 

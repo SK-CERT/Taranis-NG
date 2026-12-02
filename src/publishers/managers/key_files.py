@@ -18,6 +18,15 @@ import os
 from pathlib import Path
 
 
+# `os.getuid` is POSIX-only. The publishers image is Linux, but the suite also runs on
+# Windows dev machines, where importing this module must not fail and the uid sentence
+# would be meaningless advice.
+def _get_uid() -> int | None:
+    if hasattr(os, "getuid"):
+        return os.getuid()
+    return None
+
+
 def unreadable_key_error(key_path: str, description: str, error: OSError) -> OSError:
     """Build the error to raise when a configured key file cannot be read.
 
@@ -34,8 +43,14 @@ def unreadable_key_error(key_path: str, description: str, error: OSError) -> OSE
     # the path actually opened, so the failure names a findable file.
     msg = f"Cannot read the {description} at {Path(key_path).resolve()}: {error.strerror}."
     if isinstance(error, PermissionError):
-        msg += (
-            f" The publishers service runs as uid {os.getuid()}, so a file only root can read is unusable - "
-            f"'chown {os.getuid()} <file>' on the host lets the container read it while it stays 0600."
-        )
+        # The remedy is POSIX ownership advice; name the uid where the concept exists.
+        uid = _get_uid()
+        if uid is None:
+            msg += " The publishers service runs as an unprivileged user, so a file only root can read is unusable."
+        else:
+            msg += (
+                f" The publishers service runs as {uid}, so a file only root can read is unusable - "
+                f"'chown {uid} <file>' on the host lets the container read it while it stays 0600."
+            )
+
     return OSError(msg)

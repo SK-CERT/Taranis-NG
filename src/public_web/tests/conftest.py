@@ -23,6 +23,9 @@ import pytest
 os.environ.setdefault("PUBLIC_WEB_API_KEY", "test-api-key")
 os.environ.setdefault("PUBLIC_WEB_PRODUCTION", "false")
 os.environ.setdefault("PUBLIC_WEB_LOG_DIR", str(Path(tempfile.gettempdir()) / "public-web-test-logs"))
+# WebCache builds its FileSystemCache from this; without the override a test run on a
+# non-POSIX host creates a drive-relative "/tmp/public-web-cache" beside its CWD root.
+os.environ.setdefault("PUBLIC_WEB_CACHE_DIR", str(Path(tempfile.gettempdir()) / "public-web-test-cache"))
 
 FIXTURES = Path(__file__).parent / "fixtures" / "products.json"
 CUSTOM_TEMPLATES = Path(__file__).parent / "fixtures" / "templates"

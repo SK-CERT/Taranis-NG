@@ -28,6 +28,7 @@ DEFAULT_LANGUAGE = "en"
 DEFAULT_CACHE_TTL = 90 * 60  # seconds
 DEFAULT_CORE_URL = "http://core"
 DEFAULT_LOG_DIR = "/tmp/public-web-logs"  # noqa: S108
+DEFAULT_CACHE_DIR = "/tmp/public-web-cache"  # noqa: S108
 
 # -- Built-in per-web presentation fallback defaults ------------------------
 # These are code constants, NOT user configuration: the authoritative per-web
@@ -103,6 +104,15 @@ class ConfigReader:
         Returns the configured log directory or the default.
         """
         return Path(os.getenv("PUBLIC_WEB_LOG_DIR") or DEFAULT_LOG_DIR)
+
+    def cache_dir(self) -> Path:
+        """Get the report, template and image cache directory path.
+
+        Returns the configured cache directory (PUBLIC_WEB_CACHE_DIR env) or the default.
+        Like ``log_dir`` this is a POSIX path: public-web runs in a container, and the test
+        suite overrides it so a run on another platform creates nothing under ``/tmp``.
+        """
+        return Path(os.getenv("PUBLIC_WEB_CACHE_DIR") or DEFAULT_CACHE_DIR)
 
     def admin_mail(self) -> list[str]:
         """Recipients of error/admin mail (PUBLIC_WEB_MAIL_ADMINS env, comma-separated)."""

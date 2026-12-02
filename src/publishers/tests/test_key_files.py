@@ -15,6 +15,9 @@ from pathlib import Path
 import pytest
 from managers.key_files import unreadable_key_error
 
+# Naming the uid only makes sense where uids exist.
+posix = pytest.mark.skipif(not hasattr(os, "getuid"), reason="os.getuid is POSIX-only")
+
 
 def _permission_denied(path: str) -> PermissionError:
     """Build the error the OS raises for a file the service may not read."""
@@ -36,18 +39,33 @@ def test_relative_path_is_reported_as_the_absolute_one_opened() -> None:
     error = unreadable_key_error("crypto/taranis", "SSH key", _permission_denied("crypto/taranis"))
 
     reported = str(error)
-    assert str(Path("crypto/taranis").resolve()) in reported
-    # The path is reported absolute, never as the bare relative string given.
-    assert " at /" in reported
+    resolved = Path("crypto/taranis").resolve()
+    assert str(resolved) in reported
+    # The path is reported absolute, never as the bare relative string given. On POSIX
+    # that means it starts with "/", on Windows with a drive anchor.
+    assert f" at {resolved.anchor}" in reported
 
 
+@posix
 def test_permission_denied_names_the_uid_and_the_remedy() -> None:
     """The service no longer runs as root, so say so and how to fix it."""
     message = str(unreadable_key_error("/app/crypto/taranis", "SSH key", _permission_denied("/app/crypto/taranis")))
 
+    uid = os.getuid()
     assert "Permission denied" in message
-    assert f"uid {os.getuid()}" in message
-    assert f"chown {os.getuid()}" in message
+    assert "only root can read is unusable" in message
+    assert f"runs as {uid}" in message
+    assert f"chown {uid}" in message
+
+
+def test_permission_denied_without_posix_ownership_still_explains_the_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Where there is no uid to name, the service is described generically instead of crashing."""
+    monkeypatch.setattr("managers.key_files._get_uid", lambda: None)
+
+    message = str(unreadable_key_error("/app/crypto/taranis", "SSH key", _permission_denied("/app/crypto/taranis")))
+
+    assert "Permission denied" in message
+    assert "runs as an unprivileged user" in message
 
 
 def test_other_errors_do_not_claim_a_permission_problem() -> None:

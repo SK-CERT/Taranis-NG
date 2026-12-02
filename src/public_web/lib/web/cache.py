@@ -54,7 +54,7 @@ class WebCache:
     def __init__(self, client: TaranisClient | None = None) -> None:
         """Initialize the cache with an optional custom Taranis client."""
         self.cache = FileSystemCache(
-            cache_dir="/tmp/public-web-cache",  # noqa: S108
+            cache_dir=str(config.cache_dir()),
             default_timeout=config.cache_ttl(),
         )
         self.client = client or TaranisClient()
