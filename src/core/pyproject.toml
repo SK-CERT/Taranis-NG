@@ -28,7 +28,7 @@ dependencies = [
     "pyotp==2.12.2",
     "python-dotenv==1.2.4",
     "webauthn==3.0.1",
-    "redis==8.1.0",
+    "redis==8.2.0",
     # Bounds admin-supplied attribute extraction patterns with a timeout (shared.attribute_extraction).
     "regex==2026.11.9",
     "requests==2.34.2",
