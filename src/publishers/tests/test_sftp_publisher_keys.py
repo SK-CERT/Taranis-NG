@@ -238,7 +238,7 @@ def test_an_unreadable_key_explains_the_unprivileged_user(
 
     assert status == HTTPStatus.INTERNAL_SERVER_ERROR
     assert "Permission denied" in body["error"]
-    assert f"chown {os.getuid()}" in body["error"]
+    assert "only root can read is unusable" in body["error"]
 
 
 class PinnedHostSSHClient:

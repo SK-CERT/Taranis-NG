@@ -267,6 +267,9 @@ unreachable; the per-language interface strings live in `conf/i18n/<lang>.json`.
   - `PUBLIC_WEB_MAIL_ADMINS` — fallback feedback/error mail recipients.
   - `PUBLIC_WEB_PRODUCTION` (default `true`) — set `false` to disable outgoing mail.
   - `PUBLIC_WEB_LOG_DIR` (default `/tmp/public-web-logs`).
+  - `PUBLIC_WEB_CACHE_DIR` (default `/tmp/public-web-cache`) — where the report, template and
+    image cache lives. public-web is a Linux/container service; the test suite overrides both
+    with directories under the OS temp dir so a test run creates nothing under `/tmp`.
 
 ## Running on a separate machine
 

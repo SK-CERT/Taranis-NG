@@ -76,26 +76,43 @@ def missing(suite: str, what: str, remedy: str, *, require: bool) -> bool | None
 
 def venv_python() -> Path | None:
     """The root .venv interpreter, if it exists and has pytest."""
-    python = VENV_BIN / "python"
+    # On Windows the launcher is `python.exe`; a bare `python` never resolves there.
+    python = VENV_BIN / ("python.exe" if os.name == "nt" else "python")
     if not python.is_file():
         return None
     probe = subprocess.run([str(python), "-c", "import pytest"], capture_output=True, check=False)
     return python if probe.returncode == 0 else None
 
 
-def run_pytest(extra: list[str], *, require: bool) -> bool | None:
-    """Run each project's pytest suite from its own directory."""
+def run_pytest(
+    extra: list[str],
+    *,
+    require: bool,
+    verbose: bool = False,
+    projects: tuple[str, ...] = PYTEST_SUITES,
+) -> bool | None:
+    """Run the selected projects' pytest suites, one process per project.
+
+    ``projects`` defaults to every entry in ``PYTEST_SUITES``. Each project gets its own
+    pytest process because the services share top-level package names - see the
+    [tool.pytest.ini_options] comment in the root pyproject.toml.
+    """
     python = venv_python()
     if python is None:
         return missing("pytest", "pytest", "python3 scripts/dev_setup.py", require=require)
 
+    verbosity_options = {"-v", "-vv", "-vvv", "--verbose", "-q", "-qq", "-qqq", "--quiet"}
+    pytest_args = list(extra)
+    if verbose and not any(arg in verbosity_options for arg in extra):
+        pytest_args.insert(0, "-v")
+
     failed: list[str] = []
-    for suite in PYTEST_SUITES:
+    for suite in projects:
         heading(f"pytest: src/{suite}")
         # cwd is the project dir so pytest picks up that project's own
         # [tool.pytest.ini_options] - testpaths and the pythonpath that makes its flat
         # layout importable without installing it.
-        result = subprocess.run([str(python), "-m", "pytest", *extra], cwd=REPO_ROOT / "src" / suite, check=False)
+        result = subprocess.run([str(python), "-m", "pytest", *pytest_args], cwd=REPO_ROOT / "src" / suite, check=False)
         if result.returncode != 0:
             failed.append(suite)
     if failed:
@@ -131,8 +148,9 @@ def run_e2e(extra: list[str], *, require: bool) -> bool | None:
 
 def run_ansible(*, require: bool) -> bool | None:
     """Run the playbook syntax check and ansible-lint."""
-    ansible_lint = VENV_BIN / "ansible-lint"
-    playbook = VENV_BIN / "ansible-playbook"
+    ext = ".exe" if os.name == "nt" else ""
+    ansible_lint = VENV_BIN / f"ansible-lint{ext}"
+    playbook = VENV_BIN / f"ansible-playbook{ext}"
     if not playbook.is_file() and shutil.which("ansible-playbook") is None:
         return missing("ansible", "ansible-core", "python3 scripts/dev_setup.py --all", require=require)
 
@@ -151,7 +169,7 @@ def run_ansible(*, require: bool) -> bool | None:
     heading("ansible: lint")
     linter = str(ansible_lint) if ansible_lint.is_file() else "ansible-lint"
     env = {
-        **__import__("os").environ,
+        **os.environ,
         # --offline reads the cache that the syntax check just populated.
         "ANSIBLE_COLLECTIONS_PATH": str(REPO_ROOT / ".cache" / "ansible-collections"),
     }
@@ -171,8 +189,10 @@ def main() -> int:
     """CLI entry point."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--suite", action="append", choices=ALL_SUITES, help="run this suite (repeatable)")
+    parser.add_argument("--project", choices=PYTEST_SUITES, help="with --suite pytest only: run this project instead of all of them")
     parser.add_argument("--all", action="store_true", help="run every suite, including e2e")
     parser.add_argument("--require", action="store_true", help="fail instead of skipping when tooling is missing")
+    parser.add_argument("--verbose", "-v", action="store_true", help="enable verbose pytest output (-v)")
     parser.add_argument("extra", nargs="*", help="extra arguments forwarded to the tool (put them after --)")
     args = parser.parse_args()
 
@@ -184,9 +204,16 @@ def main() -> int:
         selected = DEFAULT_SUITES
 
     results: dict[str, bool | None] = {}
+    if args.project and any(name != "pytest" for name in selected):
+        print(
+            f"run_tests: error: --project applies to the pytest suite only; pass --suite pytest (got: {', '.join(selected)})",
+            file=sys.stderr,
+        )
+        return 2
     for suite in selected:
         if suite == "pytest":
-            results[suite] = run_pytest(args.extra, require=args.require)
+            projects = (args.project,) if args.project else PYTEST_SUITES
+            results[suite] = run_pytest(args.extra, require=args.require, verbose=args.verbose, projects=projects)
         elif suite == "vitest":
             results[suite] = run_vitest(args.extra, require=args.require)
         elif suite == "e2e":
