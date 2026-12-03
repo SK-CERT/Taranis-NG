@@ -10,17 +10,20 @@ from __future__ import annotations
 import importlib
 import io
 import json
+from http import HTTPStatus
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from flask import Flask
 from managers.db_manager import db
 
 for _module in sorted((Path(__file__).parents[1] / "model").glob("*.py")):
     if _module.stem != "__init__":
         importlib.import_module(f"model.{_module.stem}")
 
-from managers import report_types_manager  # noqa: E402 - after every mapper is registered
+from api import config as config_api  # noqa: E402 - after every mapper is registered
+from managers import report_types_manager  # noqa: E402
 from model.attribute import Attribute  # noqa: E402
 from model.report_item_type import ReportItemType  # noqa: E402
 from shared.schema.attribute import AttributeType, AttributeValidator  # noqa: E402
@@ -390,7 +393,7 @@ def test_the_import_keeps_an_existing_attribute_type_and_ignores_its_exported_de
             {
                 "name": "TLP",
                 "description": "overwritten",
-                "type": "ENUM",
+                "type": "RADIO",
                 "default_value": None,
                 "validator": AttributeValidator.NONE.name,
                 "validator_parameter": None,
@@ -526,3 +529,146 @@ def test_a_bad_import_file_is_rejected_with_the_reason(body: bytes, reason: str)
     """The admin picked the file, so a rejected one gets a message they can act on."""
     with pytest.raises(ValueError, match=reason):
         report_types_manager.import_report_types(io.BytesIO(body))
+
+
+def _document(attribute_types: list[dict], report_types: list[dict]) -> io.BytesIO:
+    """An export document as an upload."""
+    return io.BytesIO(
+        json.dumps({"version": EXPORT_VERSION, "attribute_types": attribute_types, "report_types": report_types}).encode("utf-8"),
+    )
+
+
+def _attribute_type(name: str, kind: str) -> dict:
+    return {
+        "name": name,
+        "description": "",
+        "type": kind,
+        "default_value": None,
+        "validator": None,
+        "validator_parameter": None,
+        "attribute_enums": [],
+    }
+
+
+def _report_type_with_field(title: str, attribute_type_key: str) -> dict:
+    """A report type of the file with one field built on an attribute type."""
+    field = {
+        "title": "Field",
+        "description": "",
+        "index": 0,
+        "min_occurrence": 0,
+        "max_occurrence": 1,
+        "attribute_type_key": attribute_type_key,
+    }
+    group = {"title": "Group", "description": "", "section": -1, "section_title": "", "index": 0, "attribute_group_items": [field]}
+    return {"title": title, "description": "", "icon": None, "attribute_groups": [group]}
+
+
+def _recording_imports(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
+    payloads: list[dict] = []
+    monkeypatch.setattr(
+        report_types_manager.ReportItemType,
+        "add_report_item_type",
+        classmethod(lambda _cls, payload: payloads.append(payload)),
+    )
+    return payloads
+
+
+def test_the_import_refuses_a_field_whose_attribute_type_is_another_kind_here(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Paired by name alone, a choice field of the file became a free-text field here, and nothing said so."""
+    session = _install_session(monkeypatch, {Attribute: [_attribute(7, "Severity", AttributeType.STRING)], ReportItemType: []})
+    payloads = _recording_imports(monkeypatch)
+
+    with pytest.raises(ValueError, match="attribute type 'Severity' is ENUM in the file and STRING here"):
+        report_types_manager.import_report_types(
+            _document([_attribute_type("Severity", "ENUM")], [_report_type_with_field("Vulnerability", "Severity")]),
+        )
+
+    # Refused before anything is written.
+    assert (session.added, session.commits, payloads) == ([], 0, [])
+
+
+def test_another_kind_of_attribute_type_is_in_the_way_only_of_what_would_be_imported(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A report type that exists already is skipped, and so is the question what its fields are built on."""
+    stored = [_attribute(7, "Severity", AttributeType.STRING), _attribute(8, "Text", AttributeType.STRING)]
+    _install_session(monkeypatch, {Attribute: stored, ReportItemType: [SimpleNamespace(title="Vulnerability")]})
+    payloads = _recording_imports(monkeypatch)
+
+    result = report_types_manager.import_report_types(
+        _document(
+            [_attribute_type("Severity", "ENUM"), _attribute_type("Text", "STRING")],
+            [_report_type_with_field("Vulnerability", "Severity"), _report_type_with_field("Note", "Text")],
+        ),
+    )
+
+    assert (result.report_types_created, result.report_types_skipped) == (1, ["Vulnerability"])
+    assert [payload["title"] for payload in payloads] == ["Note"]
+
+
+def _user(*permissions: str) -> SimpleNamespace:
+    return SimpleNamespace(id=3, get_permissions=lambda: list(permissions))
+
+
+def test_the_import_creates_attribute_types_only_for_who_may_create_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Creating report types is one permission, creating attribute types another: the import took the first for both."""
+    session = _install_session(monkeypatch, {Attribute: [], ReportItemType: []})
+    payloads = _recording_imports(monkeypatch)
+    document = lambda: _document([_attribute_type("Threat level", "RADIO")], [_report_type_with_field("Vulnerability", "Threat level")])  # noqa: E731
+
+    with pytest.raises(ValueError, match=r"create the attribute types this file adds \(Threat level\).*CONFIG_ATTRIBUTE_CREATE"):
+        report_types_manager.import_report_types(document(), _user("CONFIG_REPORT_TYPE_CREATE"))
+    assert (session.added, session.commits, payloads) == ([], 0, [])
+
+    result = report_types_manager.import_report_types(document(), _user("CONFIG_REPORT_TYPE_CREATE", "CONFIG_ATTRIBUTE_CREATE"))
+    assert (result.attribute_types_created, result.report_types_created) == (1, 1)
+
+
+def test_an_import_that_adds_no_attribute_type_needs_no_permission_for_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_session(monkeypatch, {Attribute: [_attribute(7, "Text", AttributeType.STRING)], ReportItemType: []})
+    _recording_imports(monkeypatch)
+
+    result = report_types_manager.import_report_types(
+        _document([_attribute_type("Text", "STRING")], [_report_type_with_field("Note", "Text")]),
+        _user("CONFIG_REPORT_TYPE_CREATE"),
+    )
+
+    assert (result.attribute_types_created, result.report_types_created) == (0, 1)
+
+
+def test_the_endpoint_imports_as_the_user_who_asks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The manager is told who imports: that is whom it asks for the permission to create attribute types."""
+    admin = _user("CONFIG_REPORT_TYPE_CREATE")
+    seen: list = []
+
+    def record(_file: object, user: object) -> report_types_manager.ReportTypeImportResult:
+        seen.append(user)
+        return report_types_manager.ReportTypeImportResult()
+
+    monkeypatch.setattr(config_api.report_types_manager, "import_report_types", record)
+    monkeypatch.setattr(config_api, "get_user_from_jwt", lambda: admin)
+    resource = config_api.ReportTypesImportResource()
+
+    with Flask(__name__).test_request_context("/", method="POST", data={"file": (io.BytesIO(b"{}"), "report_types.json")}):
+        _payload, status = config_api.ReportTypesImportResource.post.__wrapped__.__get__(resource)()
+
+    assert status == HTTPStatus.OK
+    assert seen == [admin]
+
+
+@pytest.mark.parametrize(("stored", "exported"), [(0, 0), (1, 1), (5, 5), (None, 1)])
+def test_the_export_keeps_how_often_a_field_may_occur(monkeypatch: pytest.MonkeyPatch, stored: int | None, exported: int) -> None:
+    """0 is a field that takes no value, only shows its label: exported as 1 it came back as an input."""
+    label = _group_item("Heading", _attribute(1, "Text"))
+    label.max_occurrence = stored
+    monkeypatch.setattr(
+        report_types_manager.ReportItemType,
+        "get",
+        classmethod(lambda _cls, _search, _user, _acl: ([_report_type("Incident", [_group("Overview", [label])])], 1)),
+    )
+    monkeypatch.setattr(report_types_manager.AttributeEnum, "for_attribute", classmethod(lambda _cls, _id: []))
+
+    document = json.loads(report_types_manager.export_report_types(SimpleNamespace()))
+
+    assert document["report_types"][0]["attribute_groups"][0]["attribute_group_items"][0]["max_occurrence"] == exported
+    loaded = ReportTypeExportRootSchema().load(document)
+    assert loaded.report_types[0].attribute_groups[0].attribute_group_items[0].max_occurrence == exported

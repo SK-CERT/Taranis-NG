@@ -39,6 +39,40 @@ def read_collector_config_id() -> tuple[str | None, tuple[dict, HTTPStatus] | No
     return collector_id, None
 
 
+# What core answers a path or a method it has no route for.
+NO_SUCH_ROUTE = (HTTPStatus.NOT_FOUND, HTTPStatus.METHOD_NOT_ALLOWED)
+# How much of core's own reason goes into a log line.
+MAX_REASON = 300
+
+
+def _refusal(response: requests.Response) -> str:
+    """Why core did not accept a call, for the log: the status, and the reason core gives.
+
+    A core of another version has other routes for the node (they are not versioned: core and its
+    collectors nodes are upgraded together), and answers 404 or 405 without a reason of its own.
+    That case is named, as nothing else on the node points at it.
+
+    Args:
+        response: Core's answer.
+
+    Returns:
+        str: E.g. ``HTTP 403 (News items for OSINT sources this node does not collect)``.
+    """
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    reason = str(body.get("error") or "") if isinstance(body, dict) else ""
+    if reason:
+        return f"HTTP {int(response.status_code)} ({reason[:MAX_REASON]})"
+    if response.status_code in NO_SUCH_ROUTE:
+        return (
+            f"HTTP {int(response.status_code)}: core has no such route, so core is of another version than this collectors node "
+            "(upgrade them together)"
+        )
+    return f"HTTP {int(response.status_code)}"
+
+
 class CoreApi:
     """The CoreApi class provides methods for interacting with the Taranis-NG API."""
 
@@ -258,6 +292,10 @@ class CoreApi:
                 headers=cls.headers,
                 timeout=cls.ADD_NEWS_ITEMS_TIMEOUT,
             )
+            if response.status_code != HTTPStatus.OK:
+                # Core stored none of them, and most collectors do not look at this answer: it
+                # is said here, or nothing on the node would show that the items were lost.
+                logger.error(f"Core did not take {len(news_items)} news item(s): {_refusal(response)}")
             return response.status_code
         except requests.exceptions.Timeout:
             # Core carries on after the client gives up, and usually stores the items anyway:

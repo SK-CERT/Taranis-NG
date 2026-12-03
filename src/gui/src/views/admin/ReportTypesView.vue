@@ -112,7 +112,7 @@
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
     const reportTypesStore = useReportTypesStore()
-    const { getReportTypesSelection, multiSelectReportType, selectReportType, deselectReportType } = reportTypesStore
+    const { multiSelectReportType, selectReportType, deselectReportType } = reportTypesStore
 
     type FilterState = {
         search: string
@@ -243,8 +243,11 @@
         reportTypesStore.selection = []
     }
 
+    // The store's selection as it is now, not the array it held when this view was set up: the
+    // store starts a new array whenever selection mode is switched, and a watch on the old one
+    // never fired again - the cards stayed ticked while the toolbar had nothing selected.
     watch(
-        getReportTypesSelection,
+        () => reportTypesStore.getReportTypesSelection,
         (selection) => {
             selectedIds.value = selection.map((item) => item.id)
         },

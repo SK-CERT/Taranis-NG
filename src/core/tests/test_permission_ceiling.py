@@ -209,6 +209,38 @@ def test_a_login_method_cannot_hand_out_or_take_over_more(acting: Callable, monk
     assert _call(config.AuthProviderResource, "put", 7, json={"name": "SSO", "default_roles": []})[1] == HTTPStatus.BAD_REQUEST
 
 
+def test_a_refused_delete_of_a_login_method_says_why(acting: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
+    acting(MANAGER)
+    provider = types.SimpleNamespace(id=7)
+    monkeypatch.setattr(config.auth_provider.AuthProvider, "delete", classmethod(lambda *_args: pytest.fail("nothing may be deleted")))
+    monkeypatch.setattr(config.auth_provider.AuthProvider, "find", classmethod(lambda _cls, _provider_id: provider))
+    monkeypatch.setattr(
+        permission_ceiling,
+        "linked_users_permissions",
+        lambda found: permission_ceiling.permissions_of(ADMIN) if found is provider else set(),
+    )
+
+    body, status = _call(config.AuthProviderResource, "delete", 7)
+
+    # What to change, not only "Could not delete authentication provider".
+    assert status == HTTPStatus.BAD_REQUEST
+    assert body["error"].startswith("You cannot delete a login method that users with more permissions sign in with")
+    assert "PUBLISH_ACCESS" in body["error"]
+
+
+def test_a_refused_delete_of_an_external_user_says_why(acting: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
+    acting(MANAGER)
+    reason = "Only external users of your own organization can be changed here"
+
+    def refuse(*_args: object) -> None:
+        raise ValueError(reason)
+
+    monkeypatch.setattr(config.user.User, "delete_external", classmethod(refuse))
+    monkeypatch.setattr(config.auth_manager, "get_external_permissions_ids", list)
+
+    assert _call(config.ExternalUserResource, "delete", 12) == ({"error": reason}, HTTPStatus.BAD_REQUEST)
+
+
 def test_a_restricted_api_key_grants_nothing_beyond_its_own_scope(acting: Callable) -> None:
     """The ceiling is what the request may do, not everything the key's owner holds."""
     acting(ADMIN)

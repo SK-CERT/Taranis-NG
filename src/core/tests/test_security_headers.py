@@ -37,13 +37,15 @@ def test_json_responses_carry_the_strict_policy(client: Flask) -> None:
     assert headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
 
 
-def test_html_preview_may_run_its_own_inline_script(client: Flask) -> None:
-    # template_osint.html inlines Chart.js; a policy without script-src falls
-    # back to default-src 'none' and ships the report with no charts.
+def test_html_preview_keeps_its_own_styling_and_runs_no_script(client: Flask) -> None:
+    # The template owns its styling. It runs no script: the shipped templates carry none (the
+    # charts of template_osint.html are SVG drawn by the presenter), so there is no script-src
+    # and scripts fall back to default-src 'none'.
     csp = client.get("/api/v1/publish/products/preview/html").headers["Content-Security-Policy"]
     assert "style-src 'unsafe-inline' 'self'" in csp
     assert "frame-ancestors 'none'" in csp
     assert "default-src 'none'" in csp  # network loads stay blocked
+    assert "script-src" not in csp
 
 
 def test_html_preview_is_sandboxed_away_from_the_gui(client: Flask) -> None:
@@ -56,6 +58,9 @@ def test_html_preview_is_sandboxed_away_from_the_gui(client: Flask) -> None:
     assert "allow-same-origin" not in sandbox
     assert "allow-top-navigation" not in sandbox
     assert "allow-forms" not in sandbox
+    # Nor does anything in it run or open a window of its own.
+    assert "allow-scripts" not in sandbox
+    assert "allow-popups" not in sandbox
 
 
 def test_non_html_preview_gets_no_csp(client: Flask) -> None:
