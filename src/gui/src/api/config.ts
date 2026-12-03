@@ -151,6 +151,25 @@ export function testNotificationChannel(kind, payload) {
     return ApiService.post('/config/notifications/channels/' + encodeURIComponent(kind) + '/test', payload)
 }
 
+// An organization's GCVE and CVE publishing: its GNA, its CVE Services account (the API key is
+// write-only) and the webs publishing its records.
+export function getOrganizationGcve(organizationId) {
+    return ApiService.get(`/config/organizations/${organizationId}/gcve`)
+}
+
+export function saveOrganizationGcve(organizationId, settings) {
+    return ApiService.put(`/config/organizations/${organizationId}/gcve`, settings)
+}
+
+// Checks the GNA against the gcve.eu directory, and asks the endpoints of the webs publishing it.
+export function checkOrganizationGcve(organizationId) {
+    return ApiService.post(`/config/organizations/${organizationId}/gcve/check`, {})
+}
+
+export function testOrganizationCveServices(organizationId, account) {
+    return ApiService.post(`/config/organizations/${organizationId}/cve-services/test`, account)
+}
+
 export function getNotificationOutbox(status, limit = 100) {
     const query = new URLSearchParams({ limit: String(limit) })
     if (status) query.set('status', status)
@@ -226,6 +245,12 @@ export function updateReportItemType(report_item_type) {
     return ApiService.put('/config/report-item-types/' + report_item_type.id, report_item_type)
 }
 
+export function setReportItemTypeEnabled(reportType: { id: string | number }, enabled: boolean) {
+    // The list's switch has its own endpoint: the full PUT rewrites the whole type, and refuses
+    // a shipped one (the CVD Report), which can only be switched.
+    return ApiService.put(`/config/report-item-types/${reportType.id}/enabled`, { enabled })
+}
+
 export function exportReportTypes(data: { selection: Array<string | number> }) {
     // Keep the response observable by the caller so the UI can report failures
     // instead of treating a failed download as a successful export.
@@ -279,6 +304,12 @@ export function createProductPreset(productPreset) {
 
 export function updateProductPreset(productPreset) {
     return ApiService.put('/config/product-presets/' + productPreset.id, productPreset)
+}
+
+export function setProductPresetEnabled(productPreset: { id: string | number }, enabled: boolean) {
+    // The list's switch has its own endpoint: the full PUT rewrites deliveries and webs, and
+    // refuses a shipped preset (GCVE Advisory, CVE Record), which can only be switched.
+    return ApiService.put(`/config/product-presets/${productPreset.id}/enabled`, { enabled })
 }
 
 export function deleteProductPreset(productPreset) {

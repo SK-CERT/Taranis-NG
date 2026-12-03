@@ -20,10 +20,14 @@
             :items="cards"
             card-item="CardCompact"
             delete-permission="CONFIG_PRODUCT_PRESET_DELETE"
+            toggle-permission="CONFIG_PRODUCT_PRESET_UPDATE"
+            :toggle-hint="t('gna.enabled_preset_hint')"
+            :toggling-id="togglingId"
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
             @refresh="loadData"
+            @toggle-enabled="handleToggleEnabled"
         />
     </v-container>
 </template>
@@ -32,12 +36,13 @@
     import { ref, computed, onMounted, nextTick } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useConfigStore } from '@/stores/config'
-    import { deleteProductPreset } from '@/api/config'
+    import { deleteProductPreset, setProductPresetEnabled } from '@/api/config'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import ContentData from '@/components/common/ContentData.vue'
     import NewProductPreset from '@/components/config/product-presets/NewProductPreset.vue'
     import { notifyDeleteError } from '@/utils/deleteError'
     import { useContentLanguages } from '@/composables/useContentLanguages'
+    import { useOptimisticToggle } from '@/composables/useOptimisticToggle'
     import { deliveriesToRows, OWN_LANGUAGE, type ProductPreset } from '@/types/product-presets'
 
     const { t } = useI18n()
@@ -106,6 +111,20 @@
         } catch (error) {
             notifyDeleteError(error, { inUse: 'product_presets.removed_error' })
         }
+    }
+
+    // The on/off switch on each card: flipped at once, put back if the save fails. The cards are
+    // copies (with their summary), so the stored preset is the one flipped.
+    const { busyId: togglingId, toggle } = useOptimisticToggle()
+
+    const handleToggleEnabled = async (productPreset: ProductPreset, enabled: boolean): Promise<void> => {
+        const stored = (configStore.productPresets.items as ProductPreset[]).find((item) => item.id === productPreset.id)
+        if (!stored || stored.id === undefined || stored.id === null) return
+        await toggle(stored as { id: string | number; enabled?: boolean }, enabled, {
+            save: (value) => setProductPresetEnabled({ id: stored.id as string | number }, value),
+            reload: loadData,
+            onError: () => window.dispatchEvent(new CustomEvent('notification', { detail: { type: 'error', loc: 'common.error_saving' } }))
+        })
     }
 
     const handleEdit = async (productPreset: ProductPreset): Promise<void> => {

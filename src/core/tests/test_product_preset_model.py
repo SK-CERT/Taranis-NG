@@ -108,7 +108,7 @@ def test_one_format_to_several_channels_and_several_formats_to_one(session: Call
         _data((1, "mail-1"), (1, "mail-2"), (2, "sftp"), (3, "sftp"), (3, None)),
     )
 
-    assert fields == {"name": "Advisory", "description": "", "icon": None, "public_web_enabled": False}
+    assert fields == {"name": "Advisory", "description": "", "icon": None, "public_web_enabled": False, "enabled": True}
     assert _pairs(deliveries) == [(1, "mail-1", 0), (1, "mail-2", 1), (2, "sftp", 2), (3, "sftp", 3), (3, None, 4)]
     assert webs == []
 
@@ -204,6 +204,29 @@ def test_an_update_keeps_the_rows_of_deliveries_that_stay(session: Callable[...,
     assert dropped not in updated.deliveries
     assert updated.updated_by == "admin"
     assert fake.commits == 1
+
+
+def test_an_update_leaves_the_switch_alone(session: Callable[..., _FakeSession]) -> None:
+    """The list switches a preset; an edit (whose schema defaults `enabled` to on) must not undo that."""
+    stored = ProductPreset("Advisory", enabled=False)
+    session(extra={(ProductPreset, 5): stored})
+
+    ProductPreset.update(5, _data((1, None)), "admin")
+    assert stored.enabled is False
+
+    ProductPreset.update(5, _data((1, None), enabled=True), "admin")
+    assert stored.enabled is False
+
+
+def test_the_switch_changes_only_the_switch(session: Callable[..., _FakeSession]) -> None:
+    stored = ProductPreset("Advisory", "Mine")
+    fake = session(extra={(ProductPreset, 5): stored})
+
+    assert ProductPreset.set_enabled(5, "admin", enabled=False) is stored
+
+    assert (stored.name, stored.description, stored.enabled, stored.updated_by) == ("Advisory", "Mine", False, "admin")
+    assert fake.commits == 1
+    assert ProductPreset.set_enabled(6, "admin", enabled=False) is None
 
 
 def test_the_languages_of_one_format_go_to_one_channel_each_on_its_own(session: Callable[..., _FakeSession]) -> None:

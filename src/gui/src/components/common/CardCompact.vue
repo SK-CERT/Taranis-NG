@@ -7,7 +7,8 @@
             class="card-container d-flex align-center"
             :class="{ 'ga-3': multiSelectActive }"
         >
-            <!-- Checkbox for multi-select -->
+            <!-- Checkbox for multi-select. A shipped item (locked) cannot be selected: the
+                 only bulk action is export, and Taranis ships it to every installation. -->
             <div
                 v-if="multiSelectActive"
                 class="checkbox-column"
@@ -17,6 +18,9 @@
                     v-model="internalSelected"
                     density="compact"
                     hide-details
+                    :disabled="card.locked === true"
+                    :title="card.locked === true ? t('gna.shipped') : undefined"
+                    data-test="card-select"
                     @update:model-value="emitSelectionChange"
                 />
             </div>
@@ -29,7 +33,8 @@
                     class="card-compact flex-grow-1"
                     :class="{
                         'card-compact--review review-list__row card-item': isReviewCard,
-                        'card-compact--list': listMode
+                        'card-compact--list': listMode,
+                        'card-compact--off': showSwitch && card.enabled === false
                     }"
                     :data-id="isReviewCard ? card?.id : undefined"
                     :tabindex="isReviewCard ? 0 : undefined"
@@ -44,6 +49,29 @@
                             align="start"
                             class="compact-card__row"
                         >
+                            <!-- On/off switch, as the OSINT source list has it (report types and
+                                 product presets; a shipped one too, as it is all it allows). Its
+                                 clicks stay here rather than opening the card. -->
+                            <v-col
+                                v-if="showSwitch"
+                                cols="auto"
+                                class="compact-card__switch align-self-center"
+                                @click.stop
+                            >
+                                <v-switch
+                                    :model-value="card.enabled !== false"
+                                    color="primary"
+                                    density="compact"
+                                    hide-details
+                                    :disabled="!canToggle || toggling"
+                                    :loading="toggling"
+                                    :title="toggleHint || undefined"
+                                    :aria-label="typeValue"
+                                    data-test="card-enabled"
+                                    @update:model-value="(value) => emit('toggle-enabled', card, value === true)"
+                                />
+                            </v-col>
+
                             <!-- Icon/Tag -->
                             <v-col
                                 cols="auto"
@@ -70,6 +98,15 @@
                                             :enabled="highlightWordlist && isReviewCard"
                                         />
                                     </bdi>
+                                    <!-- Switched off, where the list has no switch to show it (a shipped
+                                         one shows its padlock in the actions) -->
+                                    <v-chip
+                                        v-if="card.enabled === false && !showSwitch"
+                                        size="x-small"
+                                        class="ms-2"
+                                        data-test="card-disabled"
+                                        >{{ t('gna.switched_off') }}</v-chip
+                                    >
                                 </div>
                             </v-col>
 
@@ -229,13 +266,21 @@
                                 </span>
                             </v-col>
 
-                            <!-- Actions -->
+                            <!-- Actions: a shipped item (locked) shows a padlock in place of
+                                 delete, as built-in tags and workflow states do, whoever looks. -->
                             <v-col
-                                v-if="canDelete"
+                                v-if="canDelete || card.locked === true"
                                 cols="auto"
                                 class="align-self-center"
                             >
                                 <ActionButton
+                                    v-if="card.locked === true"
+                                    action="lock"
+                                    :title="t('gna.shipped')"
+                                    data-test="card-locked"
+                                />
+                                <ActionButton
+                                    v-else
                                     action="delete"
                                     :disabled="isProtected"
                                     @click.stop="showDeleteDialog"
@@ -273,6 +318,9 @@
 
     type CardData = {
         id?: string | number
+        // A report type or product preset Taranis ships (locked), and whether it is switched on.
+        locked?: boolean
+        enabled?: boolean
         title?: string
         title_prefix?: string
         // A report's tags and its translation status per language (built-in tag keys).
@@ -331,8 +379,18 @@
             lockDefault?: boolean
             listMode?: boolean
             highlightWordlist?: boolean
+            // Set, the card shows an on/off switch for `card.enabled`; it is greyed out for
+            // someone without this permission.
+            togglePermission?: string
+            // What switching off does, shown on the switch.
+            toggleHint?: string
+            // The switch's change is being saved.
+            toggling?: boolean
         }>(),
         {
+            togglePermission: '',
+            toggleHint: '',
+            toggling: false,
             deletePermission: '',
             multiSelectActive: false,
             preselected: false,
@@ -342,7 +400,7 @@
         }
     )
 
-    const emit = defineEmits(['click', 'delete', 'edit', 'show-detail', 'selection-change'])
+    const emit = defineEmits(['click', 'delete', 'edit', 'show-detail', 'selection-change', 'toggle-enabled'])
 
     const { t, te, n } = useI18n()
     const { checkPermission } = useAuth()
@@ -360,6 +418,9 @@
         }
     )
 
+    const showSwitch = computed(() => Boolean(props.togglePermission))
+    const canToggle = computed(() => showSwitch.value && checkPermission(props.togglePermission as PermissionKey))
+
     const canDelete = computed(() => {
         if (!props.deletePermission) return false
         return checkPermission(props.deletePermission as PermissionKey)
@@ -368,7 +429,9 @@
     // Protected (default) items cannot be deleted — the backend forbids it (e.g. the default
     // "Uncategorized" OSINT source group). The card stays clickable; the dialog opens read-only.
     // Enabled per view via lock-default.
-    const isProtected = computed(() => props.lockDefault && props.card?.default === true)
+    // Shipped items (a report type or product preset Taranis ships, see core's shared.gcve) are
+    // locked: they cannot be deleted either, only switched off.
+    const isProtected = computed(() => (props.lockDefault && props.card?.default === true) || props.card?.locked === true)
 
     // OSINT source cards always carry a collector_id; for them we always render the
     // description and collection-status columns, with an em-dash
@@ -506,6 +569,16 @@
     .card-compact--review:hover,
     .card-compact--list:hover {
         background: var(--review-list-row-hover);
+    }
+
+    /* Switched off: faded like a switched-off OSINT source, all but the switch itself, and back
+       to full on hover so it still reads well. */
+    .card-compact--off .compact-card__row > :deep(.v-col:not(.compact-card__switch)) {
+        opacity: 0.55;
+    }
+
+    .card-compact--off:hover .compact-card__row > :deep(.v-col) {
+        opacity: 1;
     }
 
     .card-compact--review .compact-card__body,

@@ -51,6 +51,7 @@ from model import (
     collectors_node,
     data_provider,
     organization,
+    organization_gna,
     osint_source,
     presenters_node,
     product_format,
@@ -90,6 +91,23 @@ SAML_METADATA_TIMEOUT = 10
 SAML_METADATA_MAX_BYTES = 2 * 1024 * 1024
 
 
+def _switch_state() -> bool | None:
+    """What a switch request asks for: its ``enabled``, when that is a real true or false.
+
+    A switch is a PUT of ``{"enabled": true}`` or ``{"enabled": false}``. Anything else answers
+    None here and is refused by the endpoint (:func:`_not_a_switch`): an empty body, or the text
+    "false", used to switch the thing on.
+    """
+    body = request.get_json(silent=True)
+    enabled = body.get("enabled") if isinstance(body, dict) else None
+    return enabled if isinstance(enabled, bool) else None
+
+
+def _not_a_switch() -> tuple[dict, HTTPStatus]:
+    """The answer to a switch request that says neither on nor off."""
+    return {"error": 'Send {"enabled": true} or {"enabled": false}'}, HTTPStatus.BAD_REQUEST
+
+
 def _delete_failed(msg: str, ex: Exception) -> tuple[dict, HTTPStatus]:
     """Log a failed delete and answer with a status the GUI can tell apart.
 
@@ -126,6 +144,14 @@ class DictionariesReloadResource(Resource):
         """
         attribute.Attribute.load_dictionaries(dictionary_type)
         return "success", HTTPStatus.OK
+
+
+def _attribute_locked(attribute_id: int) -> tuple[dict, HTTPStatus] | None:
+    """Refuse changing an attribute (or its constants) a shipped report type relies on."""
+    title = attribute.Attribute.shipped_type_using(attribute_id)
+    if title is None:
+        return None
+    return {"error": f"The attribute is part of '{title}', which ships with Taranis, and cannot be changed"}, HTTPStatus.CONFLICT
 
 
 class AttributesResource(Resource):
@@ -168,6 +194,9 @@ class AttributeResource(Resource):
         Returns:
             (dict, HTTPStatus): The result of the update
         """
+        locked = _attribute_locked(attribute_id)
+        if locked:
+            return locked
         try:
             attribute.Attribute.update(attribute_id, request.json)
         except Exception as ex:
@@ -184,6 +213,9 @@ class AttributeResource(Resource):
         Returns:
             (dict, HTTPStatus): The result of the delete
         """
+        locked = _attribute_locked(attribute_id)
+        if locked:
+            return locked
         try:
             return attribute.Attribute.delete_attribute(attribute_id)
         except attribute.AttributeInUseError as ex:
@@ -222,6 +254,9 @@ class AttributeEnumsResource(Resource):
         Returns:
             (dict, HTTPStatus): The result of the create
         """
+        locked = _attribute_locked(attribute_id)
+        if locked:
+            return locked
         try:
             attribute.AttributeEnum.add(attribute_id, request.json)
         except Exception as ex:
@@ -234,7 +269,7 @@ class AttributeEnumResource(Resource):
     """Attribute enum API endpoint."""
 
     @auth_required("CONFIG_ATTRIBUTE_UPDATE")
-    def put(self, attribute_id: int, enum_id: int) -> tuple[dict, HTTPStatus] | None:  # noqa: ARG002
+    def put(self, attribute_id: int, enum_id: int) -> tuple[dict, HTTPStatus] | None:
         """Update an attribute enum.
 
         Args:
@@ -243,6 +278,9 @@ class AttributeEnumResource(Resource):
         Returns:
             (dict, HTTPStatus): The result of the update
         """
+        locked = _attribute_locked(attribute_id)
+        if locked:
+            return locked
         try:
             attribute.AttributeEnum.update(enum_id, request.json)
         except Exception as ex:
@@ -251,7 +289,7 @@ class AttributeEnumResource(Resource):
             return {"error": msg}, HTTPStatus.BAD_REQUEST
 
     @auth_required("CONFIG_ATTRIBUTE_DELETE")
-    def delete(self, attribute_id: int, enum_id: int) -> tuple[dict, HTTPStatus] | None:  # noqa: ARG002
+    def delete(self, attribute_id: int, enum_id: int) -> tuple[dict, HTTPStatus] | None:
         """Delete an attribute enum.
 
         Args:
@@ -260,6 +298,9 @@ class AttributeEnumResource(Resource):
         Returns:
             (dict, HTTPStatus): The result of the delete
         """
+        locked = _attribute_locked(attribute_id)
+        if locked:
+            return locked
         try:
             return attribute.AttributeEnum.delete(enum_id)
         except Exception as ex:
@@ -990,6 +1031,8 @@ class ReportItemTypeResource(Resource):
         """
         try:
             report_item_type.ReportItemType.update(type_id, request.json)
+        except report_item_type.ReportTypeLockedError as ex:
+            return {"error": str(ex)}, HTTPStatus.CONFLICT
         except report_item_type.ReportTypeFieldInUseError as ex:
             # Removing these fields would destroy report content, so name them rather than
             # failing the whole edit with a generic message.
@@ -1016,6 +1059,8 @@ class ReportItemTypeResource(Resource):
         """
         try:
             return report_item_type.ReportItemType.delete_report_item_type(type_id)
+        except report_item_type.ReportTypeLockedError as ex:
+            return {"error": str(ex)}, HTTPStatus.CONFLICT
         except report_item_type.ReportTypeInUseError as ex:
             plural = "" if ex.report_item_count == 1 else "s"
             msg = f"Report type is used by {ex.report_item_count} report item{plural}"
@@ -1023,6 +1068,34 @@ class ReportItemTypeResource(Resource):
             return {"error": msg, "report_item_count": ex.report_item_count}, HTTPStatus.CONFLICT
         except Exception as ex:
             return _delete_failed("Could not delete report type", ex)
+
+
+class ReportItemTypeEnabledResource(Resource):
+    """Switching one report type on or off, from the list."""
+
+    @auth_required("CONFIG_REPORT_TYPE_UPDATE")
+    def put(self, type_id: int) -> tuple[dict, HTTPStatus]:
+        """Switch a report type on or off; a shipped one (the CVD Report) too.
+
+        A dedicated endpoint rather than the full update: that one rewrites the fields from its
+        payload and refuses a shipped type, while a switch must change nothing else.
+
+        Args:
+            type_id (int): The report item type ID
+        Returns:
+            (dict, HTTPStatus): Empty on success, NOT_FOUND, or BAD_REQUEST for a body that says neither.
+        """
+        enabled = _switch_state()
+        if enabled is None:
+            return _not_a_switch()
+        try:
+            if not report_item_type.ReportItemType.set_enabled(type_id, enabled=enabled):
+                return {"error": "Report type not found"}, HTTPStatus.NOT_FOUND
+        except Exception as ex:
+            msg = "Could not switch the report type on or off"
+            log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
+            return {"error": msg}, HTTPStatus.BAD_REQUEST
+        return {}, HTTPStatus.OK
 
 
 class ReportItemTypeLabelsTranslateResource(Resource):
@@ -1192,6 +1265,8 @@ class ProductPresetResource(Resource):
         """
         try:
             updated = product_preset.ProductPreset.update(product_preset_id, request.json or {}, get_user_from_jwt().name)
+        except product_preset.ProductPresetLockedError as ex:
+            return {"error": str(ex)}, HTTPStatus.CONFLICT
         except product_preset.ProductPresetValidationError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
@@ -1214,11 +1289,41 @@ class ProductPresetResource(Resource):
         """
         try:
             result = product_preset.ProductPreset.delete(product_preset_id)
+        except product_preset.ProductPresetLockedError as ex:
+            return {"error": str(ex)}, HTTPStatus.CONFLICT
         except Exception as ex:
             db.session.rollback()
             return _delete_failed("Could not delete product preset", ex)
         _notify_public_web_nodes()
         return result
+
+
+class ProductPresetEnabledResource(Resource):
+    """Switching one product preset on or off, from the list."""
+
+    @auth_required("CONFIG_PRODUCT_PRESET_UPDATE")
+    def put(self, product_preset_id: int) -> tuple[dict, HTTPStatus]:
+        """Switch a product preset on or off; a shipped one (GCVE Advisory, CVE Record) too.
+
+        A dedicated endpoint rather than the full update: that one rewrites the deliveries and
+        webs from its payload and refuses a shipped preset, while a switch must change nothing else.
+
+        Args:
+            product_preset_id (int): The product preset ID
+        Returns:
+            (dict, HTTPStatus): Empty on success, NOT_FOUND, or BAD_REQUEST for a body that says neither.
+        """
+        enabled = _switch_state()
+        if enabled is None:
+            return _not_a_switch()
+        try:
+            if product_preset.ProductPreset.set_enabled(product_preset_id, get_user_from_jwt().name, enabled=enabled) is None:
+                return {"error": "Product preset not found"}, HTTPStatus.NOT_FOUND
+        except Exception as ex:
+            msg = "Could not switch the product preset on or off"
+            log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
+            return {"error": msg}, HTTPStatus.BAD_REQUEST
+        return {}, HTTPStatus.OK
 
 
 class ProductPresetOptionsResource(Resource):
@@ -1475,6 +1580,10 @@ class OrganizationResource(Resource):
         Returns:
             (dict, HTTPStatus): The result of the delete
         """
+        # Its GCVE and CVE publications need it: CVD Reports, allocated identifiers, a web.
+        refused = organization_gna.organization_delete_refused(organization_id)
+        if refused is not None:
+            return {"error": f"The organization cannot be deleted: {refused}"}, HTTPStatus.CONFLICT
         try:
             return organization.Organization.delete(organization_id)
         except Exception as ex:
@@ -2170,10 +2279,12 @@ class OSINTSourceEnabledResource(Resource):
         Args:
             source_id (str): The OSINT source ID
         Returns:
-            (dict, HTTPStatus): Empty on success.
+            (dict, HTTPStatus): Empty on success, or BAD_REQUEST for a body that says neither on nor off.
         """
+        enabled = _switch_state()
+        if enabled is None:
+            return _not_a_switch()
         try:
-            enabled = bool((request.json or {}).get("enabled", True))
             return collectors_manager.set_osint_source_enabled(source_id, enabled=enabled)
         except Exception as ex:
             msg = "Could not change the OSINT source state"
@@ -3761,6 +3872,7 @@ def initialize(api: Api) -> None:  # noqa: PLR0915
 
     api.add_resource(ReportItemTypesConfigResource, "/api/v1/config/report-item-types")
     api.add_resource(ReportItemTypeResource, "/api/v1/config/report-item-types/<int:type_id>")
+    api.add_resource(ReportItemTypeEnabledResource, "/api/v1/config/report-item-types/<int:type_id>/enabled")
     api.add_resource(ReportItemTypeLabelsTranslateResource, "/api/v1/config/report-item-types/translate-labels")
     api.add_resource(ReportTypesExportResource, "/api/v1/config/export-report-types")
     api.add_resource(ReportTypesImportResource, "/api/v1/config/import-report-types")
@@ -3769,6 +3881,7 @@ def initialize(api: Api) -> None:  # noqa: PLR0915
     api.add_resource(ProductFormatResource, "/api/v1/config/product-formats/<int:format_id>")
     api.add_resource(ProductPresetsResource, "/api/v1/config/product-presets")
     api.add_resource(ProductPresetResource, "/api/v1/config/product-presets/<int:product_preset_id>")
+    api.add_resource(ProductPresetEnabledResource, "/api/v1/config/product-presets/<int:product_preset_id>/enabled")
     api.add_resource(ProductPresetOptionsResource, "/api/v1/config/product-presets/options")
 
     api.add_resource(PermissionsResource, "/api/v1/config/permissions")
