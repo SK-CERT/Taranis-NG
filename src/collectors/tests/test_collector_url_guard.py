@@ -21,7 +21,7 @@ from urllib.parse import quote, unquote, urlsplit
 import pytest
 import requests
 from collectors.base_collector import allowed_targets, load_sources
-from collectors.csaf_sources import BlockedRedirectError, Fetcher
+from collectors.csaf_sources import BlockedRedirectError, FeedListing, Fetcher, Response
 from collectors.rss_collector import RSSCollector
 from collectors.web_collector import WebCollector, without_credentials
 
@@ -30,6 +30,7 @@ from shared import url_guard
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
 NAMES = {"news.example.org": "93.184.216.34", "intranet.example.org": "10.20.30.40", "core": "172.18.0.5"}
 
@@ -520,10 +521,54 @@ def test_rss_collector_parses_the_downloaded_body_and_never_hands_feedparser_the
     feed = collector._RSSCollector__fetch_feed()
 
     assert asked == ["https://news.example.org/feed.xml"]
-    assert parsed_inputs == [FEED]
+    # As a stream: text or bytes would be tried as the name of a local file first.
+    (given,) = parsed_inputs
+    assert not isinstance(given, (str, bytes))
     (entry,) = feed["entries"]
     assert entry["title"] == "An advisory"
     assert entry["link"] == "https://news.example.org/advisories/1"  # relative links still resolve
+
+
+def test_a_feed_body_that_names_a_local_file_is_not_opened(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # feedparser opens what it is given as a file before it reads it as a feed, bytes included:
+    # a feed server answering with a path made the collector read that file of its own node.
+    local_feed = tmp_path / "feed.xml"
+    local_feed.write_bytes(FEED)
+
+    class Answer(io.BytesIO):
+        headers: ClassVar[dict[str, str]] = {"Content-Type": "application/rss+xml"}
+
+        def geturl(self) -> str:
+            return "https://news.example.org/feed.xml"
+
+    monkeypatch.setattr(
+        rss_collector,
+        "build_guarded_opener",
+        lambda *_handlers, **_kwargs: lambda *_args, **_kw: Answer(str(local_feed).encode()),
+    )
+    collector = initialized_rss_collector("https://news.example.org/feed.xml")
+
+    feed = collector._RSSCollector__fetch_feed()
+
+    assert feed["entries"] == []
+
+
+def test_a_relative_content_location_is_read_against_the_feed_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Answer(io.BytesIO):
+        # What a server that negotiates content says about the variant it sent.
+        headers: ClassVar[dict[str, str]] = {"Content-Type": "application/rss+xml", "Content-Location": "feed.en.xml"}
+
+        def geturl(self) -> str:
+            return "https://news.example.org/feeds/feed"
+
+    monkeypatch.setattr(rss_collector, "build_guarded_opener", lambda *_handlers, **_kwargs: lambda *_args, **_kw: Answer(FEED))
+    collector = initialized_rss_collector("https://news.example.org/feeds/feed")
+
+    feed = collector._RSSCollector__fetch_feed()
+
+    # The header alone is no base for the feed's links: they stayed relative, and were never fetched.
+    (entry,) = feed["entries"]
+    assert entry["link"] == "https://news.example.org/advisories/1"
 
 
 def test_rss_collector_does_not_fetch_an_article_link_to_an_internal_address() -> None:
@@ -600,6 +645,19 @@ def test_csaf_fetcher_refuses_an_internal_address_without_a_request(url: str) ->
 
     assert response.status == 0
     assert "Refusing to fetch" in response.error
+
+
+def test_a_csaf_feed_whose_body_names_a_local_file_is_not_opened(tmp_path: Path) -> None:
+    # As for the RSS collector: feedparser opens bytes as a file before it reads them as a feed.
+    local_feed = tmp_path / "alerts.xml"
+    local_feed.write_text(
+        '<?xml version="1.0"?><rss version="2.0"><channel><title>Alerts</title>'
+        "<item><title>September</title><link>https://news.example.org/docs/cpusep2026csaf.json</link></item></channel></rss>",
+    )
+    url = "https://news.example.org/alerts.xml"
+    fetcher = types.SimpleNamespace(get=lambda _url, **_kwargs: Response(200, str(local_feed).encode(), {}, url))
+
+    assert FeedListing(url).list_changes(fetcher, (None, None)).changes == []
 
 
 def test_csaf_fetcher_stops_at_a_redirect_to_an_internal_address() -> None:

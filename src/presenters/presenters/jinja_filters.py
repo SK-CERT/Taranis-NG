@@ -134,9 +134,10 @@ def doughnut_svg(
     Args:
         values:
             Numeric values representing chart segments.
+            One that cannot be drawn (not a number, negative) counts as zero.
 
         colors:
-            Optional list of hexadecimal colors.
+            Hexadecimal colors, at least one; the value at each place takes the color at that place.
             Colors are reused cyclically when necessary.
 
         size:
@@ -161,7 +162,7 @@ def doughnut_svg(
         msg = f"inner_ratio must be between {MIN_INNER_RATIO} and {MAX_INNER_RATIO}."
         raise ValueError(msg)
 
-    colors = list(colors)
+    colors = list(colors or ())
 
     if not colors:
         msg = "At least one chart color is required."
@@ -172,15 +173,18 @@ def doughnut_svg(
             msg = f"Invalid chart color: {color!r}"
             raise ValueError(msg)
 
+    # A value that cannot be drawn (not a number, negative, not finite) counts as zero and keeps
+    # its place: the template's legend colours each value by its place in the list, and a value
+    # dropped here would hand its colour to the next segment.
     normalized = []
     for value in values:
         try:
             number = float(value or 0)
         except (ValueError, TypeError, OverflowError):
-            continue  # "Invalid chart value: {value!r}"
+            number = 0.0
 
         if not math.isfinite(number) or number < 0:
-            continue  # "Invalid chart value: {value!r}"
+            number = 0.0
 
         normalized.append(number)
 

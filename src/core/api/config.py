@@ -618,6 +618,9 @@ class AuthProviderResource(Resource):
                 "delete a login method that users with more permissions sign in with",
             )
             return auth_provider.AuthProvider.delete(auth_provider_id)
+        except ValueError as ex:
+            # A refusal with its reason (who signs in with it holds more than the actor): say it.
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             return _delete_failed("Could not delete authentication provider", ex)
 
@@ -962,7 +965,7 @@ class ReportTypesImportResource(Resource):
         if file is None:
             return {"error": "No import file was uploaded"}, HTTPStatus.BAD_REQUEST
         try:
-            result = report_types_manager.import_report_types(file)
+            result = report_types_manager.import_report_types(file, get_user_from_jwt())
             return result.to_dict(), HTTPStatus.OK
         except ValueError as ex:
             # The file itself is the problem - not JSON, an unknown format version, or malformed.
@@ -1873,6 +1876,9 @@ class ExternalUserResource(Resource):
         """
         try:
             return user.User.delete_external(auth_manager.get_user_from_jwt(), user_id, auth_manager.get_external_permissions_ids())
+        except ValueError as ex:
+            # A refusal with its reason (not an external user of the actor's organization): say it.
+            return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             return _delete_failed("Could not delete external user", ex)
 

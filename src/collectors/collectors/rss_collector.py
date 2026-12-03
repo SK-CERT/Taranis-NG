@@ -5,6 +5,8 @@ from __future__ import annotations
 import datetime as dt
 import gzip
 import hashlib
+import io
+import urllib.parse
 import urllib.request
 import uuid
 from typing import TYPE_CHECKING, ClassVar
@@ -113,8 +115,9 @@ class RSSCollector(BaseCollector):
     def __fetch_feed(self) -> dict | None:
         """Download the feed through the guarded opener and parse what came back.
 
-        feedparser is handed the body, never the URL: given a string it would also open a local
-        file of that name, and it follows redirects on its own.
+        feedparser is handed the body, never the URL: given the URL it follows redirects on its
+        own. And the body as a stream: text or bytes it tries as the name of a local file first,
+        so a server answering with a path would have it read that file of the collectors node.
         """
         try:
             # Asked here too, so that something that is not a URL at all is refused the same way.
@@ -130,9 +133,11 @@ class RSSCollector(BaseCollector):
             # Not asked for, but some servers compress anyway.
             if headers.pop("content-encoding", "").lower() == "gzip":
                 body = gzip.decompress(body)
-            # The URL after redirects is what relative links in the feed are resolved against.
-            headers.setdefault("content-location", response.geturl())
-            return feedparser.parse(body, response_headers=headers)
+            # The URL after redirects is what relative links in the feed are resolved against. A
+            # Content-Location of the server's own is read against it: it may be relative, and
+            # alone it would be no base at all.
+            headers["content-location"] = urllib.parse.urljoin(response.geturl(), headers.get("content-location", ""))
+            return feedparser.parse(io.BytesIO(body), response_headers=headers)
         except BlockedUrlError as blocked:
             self.source.logger.error(f"{blocked}. Skipping collection.")  # noqa: TRY400 - the reason is the message
             return None

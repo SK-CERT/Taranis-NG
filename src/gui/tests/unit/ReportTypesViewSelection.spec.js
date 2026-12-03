@@ -85,6 +85,46 @@ describe('ReportTypesView selection mode', () => {
         wrapper.unmount()
     })
 
+    it('forgets the ticked cards when selection mode is switched off', async () => {
+        const ContentDataStub = {
+            template: '<div />',
+            props: ['items', 'multiSelectActive', 'selectedIds'],
+            emits: ['selection-change']
+        }
+        const wrapper = mountWithPlugins(ReportTypesView, { global: { stubs: { ContentData: ContentDataStub } } })
+        await flushPromises()
+        useConfigStore().reportItemTypesConfig = {
+            total_count: 2,
+            items: [
+                { id: 1, title: 'First report', tag: 'mdi-file' },
+                { id: 2, title: 'Second report', tag: 'mdi-file' }
+            ]
+        }
+        useUserStore().setUser({ permissions: ['CONFIG_REPORT_TYPE_ACCESS'] })
+        const store = useReportTypesStore()
+        const cards = wrapper.findComponent(ContentDataStub)
+
+        store.multiSelectReportType(true)
+        await flushPromises()
+        cards.vm.$emit('selection-change', { id: 1 }, true)
+        cards.vm.$emit('selection-change', { id: 2 }, true)
+        await flushPromises()
+        expect(cards.props('selectedIds')).toEqual([1, 2])
+        expect(store.getReportTypesSelection.map((item) => item.id)).toEqual([1, 2])
+
+        // Off and on again. The store starts over; the cards used to stay ticked, with "2 selected"
+        // shown beside an Export button that had nothing to export.
+        store.multiSelectReportType(false)
+        await flushPromises()
+        store.multiSelectReportType(true)
+        await flushPromises()
+
+        expect(store.getReportTypesSelection).toEqual([])
+        expect(cards.props('selectedIds')).toEqual([])
+
+        wrapper.unmount()
+    })
+
     it('fills and empties the checkbox selection on toolbar select-all / clear-selection', async () => {
         const wrapper = mountWithPlugins(ReportTypesView, {
             global: {

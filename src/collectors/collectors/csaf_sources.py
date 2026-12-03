@@ -410,7 +410,8 @@ class FeedListing(Listing):
         if result is not None:
             return result
         changes = []
-        for entry in feedparser.parse(response.body).entries:
+        # As a stream: feedparser tries bytes as the name of a local file before it reads them as a feed.
+        for entry in feedparser.parse(io.BytesIO(response.body)).entries:
             url = self._document_link(entry)
             if url is None:
                 continue

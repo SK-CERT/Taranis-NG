@@ -86,17 +86,19 @@ def _install_security_headers(app: Flask) -> None:
     Rendered product previews are the exception, and there are two of them:
 
     * HTML previews run the presenter's own template, which owns its styling
-      *and* its scripting - template_osint.html, for one, inlines Chart.js and
-      draws its charts in the browser. Blocking inline script would ship a
-      report with no charts. The templates are written by administrators, but
+      but runs no script. The templates are written by administrators, but
       the values they print are typed in by analysts, and one value printed
       unescaped into a script once ran in the browser of whoever previewed the
-      product. So the policy also sandboxes the document: it gets an opaque
-      origin of its own, cannot read the GUI's storage (the session token) and
-      cannot call the API as the viewer, whatever a template lets through.
-      Scripts still run (the charts), links may open a new tab, and the policy
-      still denies loading anything over the network, framing, and form
-      submission.
+      product. The shipped templates carry no script any more (the charts of
+      template_osint.html are SVG drawn by the presenter), so the policy has
+      no ``script-src`` and sandboxes the document without ``allow-scripts``:
+      no script runs, the document gets an opaque origin of its own, cannot
+      read the GUI's storage (the session token) and cannot call the API as
+      the viewer, whatever a template lets through. A link cannot open a new
+      tab either (no ``allow-popups``), and the policy still denies loading
+      anything over the network, framing, and form submission. A template that
+      still relies on a script - a customised one, or an old copy kept in the
+      presenters' templates volume - previews without what the script drew.
     * Non-HTML previews (PDF above all) are handed to a browser's built-in
       viewer. ``default-src 'none'`` also zeroes ``object-src``, which has
       historically kept those viewers from rendering, so previews that are not

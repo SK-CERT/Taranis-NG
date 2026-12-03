@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+from managers import permission_ceiling
 from managers.db_manager import db
 from managers.log_manager import logger
 from marshmallow import ValidationError
@@ -79,7 +80,8 @@ def _report_type_export(report_type: ReportItemType) -> ReportTypeExport:
                     description=item.description or "",
                     index=item_index,
                     min_occurrence=item.min_occurrence or 0,
-                    max_occurrence=item.max_occurrence or 1,
+                    # 0 is a field of its own kind: it takes no value and only shows its label.
+                    max_occurrence=1 if item.max_occurrence is None else item.max_occurrence,
                     # The name is the only identity an attribute type has across installations.
                     attribute_type_key=attribute.name if attribute is not None else None,
                 ),
@@ -305,20 +307,71 @@ def _title_exists(title: str) -> bool:
     return db.session.query(ReportItemType.id).filter(func.lower(ReportItemType.title) == title.lower()).first() is not None
 
 
-def import_report_types(file: Any) -> ReportTypeImportResult:  # noqa: ANN401
+def _refuse_another_kind(report_types: list[ReportTypeExport], attribute_types: list[AttributeTypeExport]) -> None:
+    """Refuse an import in which a field would be built on another kind of attribute type than its file says.
+
+    Fields pair with attribute types by name, and an attribute type that exists is kept as it is.
+    One of the same name but another kind (free text here, a choice in the file) would give the
+    imported report type a field its file does not define, without a word. Only the report types
+    that would be imported count: one that exists already is skipped, whatever its fields are.
+
+    Raises:
+        ValueError: Naming each such attribute type, and both kinds.
+    """
+    described = {exported.name: exported for exported in reversed(attribute_types) if exported.name}
+    used = {
+        item.attribute_type_key
+        for report_type in report_types
+        if report_type.title and not _title_exists(report_type.title)
+        for group in report_type.attribute_groups
+        for item in group.attribute_group_items
+        if item.attribute_type_key in described
+    }
+    differing = []
+    for name in sorted(used):
+        existing = _find_attribute_by_name(name)
+        if existing is not None and existing.type != described[name].type:
+            differing.append(f"the attribute type '{name}' is {described[name].type.name} in the file and {existing.type.name} here")
+    if differing:
+        msg = (
+            f"The import would build fields on another kind of attribute type than the file defines: {'; '.join(differing)}. "
+            "Rename the attribute type on one side, or take its fields out of the file"
+        )
+        raise ValueError(msg)
+
+
+def _refuse_creating_attribute_types(attribute_types: list[AttributeTypeExport], user: User | None) -> None:
+    """Refuse an import that would create attribute types for a user who may not create them.
+
+    Creating a report type is one permission, creating an attribute type another, and the
+    import does both. No user (the tests, a command line) is never refused.
+
+    Raises:
+        ValueError: Naming the attribute types the file adds, and the permission they take.
+    """
+    added = sorted({exported.name for exported in attribute_types if exported.name and _find_attribute_by_name(exported.name) is None})
+    if added:
+        permission_ceiling.refuse_beyond(user, {"CONFIG_ATTRIBUTE_CREATE"}, f"create the attribute types this file adds ({', '.join(added)})")
+
+
+def import_report_types(file: Any, user: User | None = None) -> ReportTypeImportResult:  # noqa: ANN401
     """Create report types from an export document.
 
     Two passes, in this order, because the second depends on the first: attribute types are
     resolved and created, then the report types are written against the ids that produced.
+    Before either, what the import may not do is refused, so that nothing is half written.
 
     Args:
         file: The uploaded export document.
+        user: Who imports; they need CONFIG_ATTRIBUTE_CREATE when the file adds attribute types.
 
     Returns:
         ReportTypeImportResult: What was created and what was skipped.
 
     Raises:
-        ValueError: When the file is not JSON, is not a version this core reads, or is malformed.
+        ValueError: When the file is not JSON, is not a version this core reads, or is malformed;
+            when a field would be built on another kind of attribute type than its file defines;
+            when the file adds attribute types and the user may not create them.
     """
     result = ReportTypeImportResult()
 
@@ -344,6 +397,9 @@ def import_report_types(file: Any) -> ReportTypeImportResult:  # noqa: ANN401
     except ValidationError as ex:
         msg = f"The import file does not match the report type export format: {ex.messages}"
         raise ValueError(msg) from ex
+
+    _refuse_another_kind(import_data.report_types, import_data.attribute_types)
+    _refuse_creating_attribute_types(import_data.attribute_types, user)
 
     attributes = _resolve_attribute_types(import_data.attribute_types, result)
 

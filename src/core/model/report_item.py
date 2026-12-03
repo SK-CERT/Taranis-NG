@@ -9,6 +9,7 @@ The module also defines several schemas for creating and validating report items
 from __future__ import annotations
 
 import base64
+import math
 import re
 from typing import TYPE_CHECKING
 
@@ -50,7 +51,7 @@ from shared.schema.report_item import (
 from sqlalchemy import and_, func, or_, orm, text
 from sqlalchemy.sql.expression import cast
 
-# What a Number field may hold: a plain integer or decimal (the GUI's number input sends nothing else).
+# The plain form of a number: an integer or a decimal, with a point or a comma (see NUMBER_TEXT).
 NUMBER_VALUE = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
 
 
@@ -71,7 +72,7 @@ def number_value_problem(attribute_type: object, title: str | None, value: objec
     """
     if attribute_type != AttributeType.NUMBER or value is None or value == "":
         return None
-    if isinstance(value, str) and NUMBER_VALUE.fullmatch(value.strip()):
+    if _is_number(value):
         return None
     return f"{title or 'The field'}: the value must be a number"
 
@@ -81,6 +82,36 @@ def _group_item_number_problem(group_item: AttributeGroupItem | None, value: obj
     if group_item is None or group_item.attribute is None:
         return None
     return number_value_problem(group_item.attribute.type, group_item.title, value)
+
+
+# What a Number field may hold as text: the plain form, with an exponent when the number is very
+# small or very large - JavaScript writes 0.0000001 as "1e-7", and that is what the form's number
+# input then sends. ASCII digits only: these values are printed where a number is read.
+NUMBER_TEXT = re.compile(NUMBER_VALUE.pattern + r"(?:[eE][+-]?\d+)?", re.ASCII)
+
+
+def _is_number(value: object) -> bool:
+    """Whether a value is a finite number: a JSON number, or text that is one (see NUMBER_TEXT)."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return True
+    if isinstance(value, float):
+        return math.isfinite(value)
+    if not isinstance(value, str) or not NUMBER_TEXT.fullmatch(value.strip()):
+        return False
+    return math.isfinite(float(value.strip().replace(",", ".")))
+
+
+def _number_as_stored(group_item: AttributeGroupItem | None, value: object) -> object:
+    """What a Number field stores for a JSON number: its text, as the column holds text.
+
+    Any other value, and any value of another field type, is handed back as it is.
+    """
+    is_number_field = group_item is not None and group_item.attribute is not None and group_item.attribute.type == AttributeType.NUMBER
+    if is_number_field and isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    return value
 
 
 class ReportItemAttribute(db.Model):
@@ -1432,6 +1463,7 @@ class ReportItem(db.Model):
                         # Checked before anything is changed, so a refused value writes nothing.
                         data["error"] = reason
                         return False, data
+                    data["attribute_value"] = _number_as_stored(getattr(attribute, "attribute_group_item", None), data["attribute_value"])
 
                 if "title" in data and report_item.title != data["title"]:
                     modified = True
