@@ -110,8 +110,8 @@
                                 </div>
                             </v-col>
 
-                            <!-- Description/Subtitle -->
-                            <v-col v-if="card.subtitle || card.description || isOsintSource || isModulePreset">
+                            <!-- Description/Subtitle (not of products: Publish lists them by title) -->
+                            <v-col v-if="!isProductCard && (card.subtitle || card.description || isOsintSource || isModulePreset)">
                                 <div class="text-label-small text-grey">
                                     {{ t('card_item.description') }}
                                 </div>
@@ -443,6 +443,9 @@
     // optional on these records, and an empty one would otherwise drop the whole labelled column
     // and leave the card looking unlike its siblings.
     const isModulePreset = computed(() => props.card?.presenter_id != null || props.card?.publisher_id != null || props.card?.bot_id != null)
+
+    // A product in Publish: its description is not shown in the list.
+    const isProductCard = computed(() => props.card?.product_preset_name != null)
 
     const isReviewCard = computed(() => {
         return props.card?.report_type_name != null || props.card?.product_preset_name != null || Array.isArray(props.card?.news_items)

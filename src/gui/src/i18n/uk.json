@@ -940,7 +940,8 @@
             "option_search": "новинні матеріали з пошуку",
             "option_osint": "база даних OSINT"
         },
-        "source": "ДЖЕРЕЛО"
+        "source": "ДЖЕРЕЛО",
+        "all_reports": "Усі звіти"
     },
     "assess": {
         "source": "Джерело",
@@ -2830,6 +2831,48 @@
             "conformance": "Відомості про відповідність (JSON)",
             "conformance_hint": "Об’єкт JSON; його ключі об’єднуються з документом про відповідність (GCVE-BCP-06).",
             "conformance_invalid": "Введіть об’єкт JSON.",
+            "conformance_title": "Відомості про відповідність",
+            "conformance_intro": "Що документ про відповідність GNA декларує про те, як працює GNA. Питання без відповіді до документа не потрапляє.",
+            "conformance_computed": "Якість виділення, сумісність і синхронізація визначаються з опублікованих записів.",
+            "conformance_advanced": "Додаткові відомості (JSON)",
+            "conformance_url_invalid": "Введіть URL з http або https.",
+            "conformance_days_invalid": "Введіть ціле число днів, 0 або більше.",
+            "conformance_sections": {
+                "governance": "Управління",
+                "disclosure_process": "Процес розкриття"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Публічна політика розкриття",
+                "disclosure_policy_url": "URL політики розкриття",
+                "disclosure_policy_last_updated": "Останнє оновлення політики розкриття",
+                "has_security_contact": "Контакт з безпеки",
+                "security_contact_type": "Спосіб контакту з безпеки",
+                "security_contact_pgp_available": "Ключ PGP для контакту з безпеки",
+                "operator_publicly_identified": "Оператора публічно ідентифіковано",
+                "scope_defined": "Сферу виділення визначено",
+                "conflict_of_interest_statement": "Заява про конфлікт інтересів",
+                "disclosure_model": "Модель розкриття",
+                "supports_embargo_process": "Підтримує ембарго",
+                "embargo_policy_public": "Політика ембарго публічна",
+                "average_embargo_duration_days": "Середнє ембарго (дні)",
+                "human_review_required": "Перевірка людиною перед публікацією",
+                "review_sla_days": "Цільовий строк перевірки (дні)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "Електронна пошта",
+                    "webform": "Вебформа",
+                    "pgp": "PGP",
+                    "other": "Інше"
+                },
+                "disclosure_model": {
+                    "cvd": "Координоване розкриття (CVD)",
+                    "partial_cvd": "Частково координоване розкриття",
+                    "immediate_full_disclosure": "Негайне повне розкриття",
+                    "automated_publication": "Автоматична публікація",
+                    "private_publication": "Приватна публікація"
+                }
+            },
             "directory_confirmed": "Каталог gcve.eu містить GNA {id} під назвою",
             "directory_checked": "Перевірено {at}",
             "directory_unknown": "Каталог gcve.eu не містить GNA {id}, тому його записи не можна публікувати.",

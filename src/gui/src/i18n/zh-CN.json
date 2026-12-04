@@ -940,7 +940,8 @@
             "option_search": "搜索得到的新闻条目",
             "option_osint": "OSINT 数据库"
         },
-        "source": "来源"
+        "source": "来源",
+        "all_reports": "所有报告"
     },
     "assess": {
         "source": "来源",
@@ -2830,6 +2831,48 @@
             "conformance": "一致性详情 (JSON)",
             "conformance_hint": "一个 JSON 对象；其键会合并到一致性文档 (GCVE-BCP-06) 中。",
             "conformance_invalid": "请输入 JSON 对象。",
+            "conformance_title": "一致性详情",
+            "conformance_intro": "GNA 的一致性文档就其运作方式所作的声明。未回答的问题不会写入文档。",
+            "conformance_computed": "分配质量、互操作性和同步情况根据已发布的记录得出。",
+            "conformance_advanced": "更多详情 (JSON)",
+            "conformance_url_invalid": "请输入 http 或 https URL。",
+            "conformance_days_invalid": "请输入大于或等于 0 的整数天数。",
+            "conformance_sections": {
+                "governance": "治理",
+                "disclosure_process": "披露流程"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "公开的披露政策",
+                "disclosure_policy_url": "披露政策 URL",
+                "disclosure_policy_last_updated": "披露政策最近更新日期",
+                "has_security_contact": "安全联系人",
+                "security_contact_type": "安全联系方式",
+                "security_contact_pgp_available": "安全联系人的 PGP 密钥",
+                "operator_publicly_identified": "运营方身份公开",
+                "scope_defined": "已定义分配范围",
+                "conflict_of_interest_statement": "利益冲突声明",
+                "disclosure_model": "披露模式",
+                "supports_embargo_process": "支持保密期",
+                "embargo_policy_public": "保密期政策公开",
+                "average_embargo_duration_days": "平均保密期（天）",
+                "human_review_required": "发布前人工审核",
+                "review_sla_days": "审核目标时间（天）"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "电子邮件",
+                    "webform": "网页表单",
+                    "pgp": "PGP",
+                    "other": "其他"
+                },
+                "disclosure_model": {
+                    "cvd": "协调披露 (CVD)",
+                    "partial_cvd": "部分协调披露",
+                    "immediate_full_disclosure": "立即完全披露",
+                    "automated_publication": "自动发布",
+                    "private_publication": "非公开发布"
+                }
+            },
             "directory_confirmed": "gcve.eu 目录中 GNA {id} 的名称为",
             "directory_checked": "检查于 {at}",
             "directory_unknown": "gcve.eu 目录中没有 GNA {id}，因此无法发布其记录。",

@@ -83,8 +83,10 @@ describe('CardProduct locale-safe composition', () => {
             expect.arrayContaining(['ناشر', expectedDate])
         )
         expect(wrapper.findAll('bdi[dir="auto"]').map((node) => node.text())).toEqual(
-            expect.arrayContaining(['نشرة أمنية', 'ناشر', expectedDate, 'عنوان المنتج', 'وصف المنتج'])
+            expect.arrayContaining(['نشرة أمنية', 'ناشر', expectedDate, 'عنوان المنتج'])
         )
+        // The list shows a product by its title: its description is left out.
+        expect(wrapper.text()).not.toContain('وصف المنتج')
         expect(wrapper.get('[data-test="confirmation"] bdi[dir="auto"]').text()).toBe('عنوان المنتج')
         expect(wrapper.get('.product-card__state').attributes('title')).toBe('\u2068وصف الحالة\u2069')
     })

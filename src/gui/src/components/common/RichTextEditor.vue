@@ -142,7 +142,7 @@
     import StarterKit from '@tiptap/starter-kit'
     import { Placeholder } from '@tiptap/extensions'
     import { useSpellcheck } from '@/composables/useSpellcheck'
-    import { LINK_TOKEN_RE } from '@/utils/linkReferences'
+    import { LINK_TOKEN_MAX_LENGTH, LINK_TOKEN_RE, needsCitationSpacer } from '@/utils/linkReferences'
 
     type Tool = {
         name: string
@@ -369,16 +369,19 @@
 
     /**
      * Insert plain text at the cursor (or in place of the selection), separated from a preceding
-     * word by a space - as a citation follows the word it supports.
+     * word by a space - as a citation follows the word it supports - but not from a citation
+     * right before it (see needsCitationSpacer).
      */
     const insertText = (text: string): void => {
         const instance = editor.value
         if (!instance || props.readonly) {
             return
         }
-        const { from } = instance.state.selection
-        const before = from > 1 ? instance.state.doc.textBetween(from - 1, from, '\n', '\n') : ''
-        const spacer = before && !/\s/.test(before) ? ' ' : ''
+        // The end of the paragraph's text up to the cursor: long enough to hold a whole citation.
+        const { $from } = instance.state.selection
+        const offset = $from.parentOffset
+        const before = $from.parent.textBetween(Math.max(0, offset - LINK_TOKEN_MAX_LENGTH), offset, '\n', '\n')
+        const spacer = needsCitationSpacer(before) ? ' ' : ''
         instance
             .chain()
             .focus()

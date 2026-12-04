@@ -18,6 +18,10 @@ function buildFilterQueryString(filter_data) {
     if (filter_data.group) {
         filter += '&group=' + encodeURIComponent(filter_data.group)
     }
+    // Only reports of the report type picked in the Analyze sidebar.
+    if (filter_data.filter.report_item_type_id) {
+        filter += '&report_item_type_id=' + encodeURIComponent(filter_data.filter.report_item_type_id)
+    }
     // Only reports of a shipped type (e.g. 'cvd': the GCVE and CVE products take CVD Reports alone).
     if (filter_data.type) {
         filter += '&type=' + encodeURIComponent(filter_data.type)

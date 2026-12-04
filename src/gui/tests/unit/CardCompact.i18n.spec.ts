@@ -89,6 +89,13 @@ describe('CardCompact localized status and bidi content', () => {
         expect(count.get('.d-sr-only').text()).toBe('2 report items')
     })
 
+    it('leaves the description of a compact product card out', () => {
+        const wrapper = mountCard({ product_preset_name: 'Weekly bulletin', title: 'Advisory', subtitle: 'What it is about' })
+
+        expect(wrapper.text()).toContain('Advisory')
+        expect(wrapper.text()).not.toContain('What it is about')
+    })
+
     it('isolates dynamic provider, title, description, error, and workflow state labels', () => {
         const providerCard = mountCard({
             collector_id: 'collector-1',

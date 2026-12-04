@@ -940,7 +940,8 @@
             "option_search": "новостные материалы из поиска",
             "option_osint": "база данных OSINT"
         },
-        "source": "ИСТОЧНИК"
+        "source": "ИСТОЧНИК",
+        "all_reports": "Все отчеты"
     },
     "assess": {
         "source": "Источник",
@@ -2830,6 +2831,48 @@
             "conformance": "Сведения о соответствии (JSON)",
             "conformance_hint": "Объект JSON; его ключи объединяются с документом о соответствии (GCVE-BCP-06).",
             "conformance_invalid": "Введите объект JSON.",
+            "conformance_title": "Сведения о соответствии",
+            "conformance_intro": "Что документ о соответствии GNA заявляет о порядке её работы. Вопрос без ответа в документ не включается.",
+            "conformance_computed": "Качество выделения, совместимость и синхронизация определяются по опубликованным записям.",
+            "conformance_advanced": "Дополнительные сведения (JSON)",
+            "conformance_url_invalid": "Введите URL с http или https.",
+            "conformance_days_invalid": "Введите целое число дней, 0 или больше.",
+            "conformance_sections": {
+                "governance": "Управление",
+                "disclosure_process": "Процесс раскрытия"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Публичная политика раскрытия",
+                "disclosure_policy_url": "URL политики раскрытия",
+                "disclosure_policy_last_updated": "Последнее обновление политики раскрытия",
+                "has_security_contact": "Контакт по безопасности",
+                "security_contact_type": "Способ контакта по безопасности",
+                "security_contact_pgp_available": "Ключ PGP для контакта по безопасности",
+                "operator_publicly_identified": "Оператор публично указан",
+                "scope_defined": "Область выделения определена",
+                "conflict_of_interest_statement": "Заявление о конфликте интересов",
+                "disclosure_model": "Модель раскрытия",
+                "supports_embargo_process": "Поддержка эмбарго",
+                "embargo_policy_public": "Публичная политика эмбарго",
+                "average_embargo_duration_days": "Средний срок эмбарго (дни)",
+                "human_review_required": "Проверка человеком перед публикацией",
+                "review_sla_days": "Целевой срок проверки (дни)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "Электронная почта",
+                    "webform": "Веб-форма",
+                    "pgp": "PGP",
+                    "other": "Другой"
+                },
+                "disclosure_model": {
+                    "cvd": "Скоординированное раскрытие (CVD)",
+                    "partial_cvd": "Частично скоординированное раскрытие",
+                    "immediate_full_disclosure": "Немедленное полное раскрытие",
+                    "automated_publication": "Автоматическая публикация",
+                    "private_publication": "Закрытая публикация"
+                }
+            },
             "directory_confirmed": "Каталог gcve.eu указывает GNA {id} под названием",
             "directory_checked": "Проверено: {at}",
             "directory_unknown": "В каталоге gcve.eu нет GNA {id}, поэтому его записи нельзя публиковать.",

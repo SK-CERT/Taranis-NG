@@ -778,6 +778,9 @@ class ReportItem(db.Model):
                 ReportItem.report_item_type_id.in_(db.session.query(ReportItemType.id).filter(ReportItemType.system_key == filter["type"])),
             )
 
+        if filter.get("report_item_type_id"):
+            query = query.filter(ReportItem.report_item_type_id == filter["report_item_type_id"])
+
         if "completed" in filter:
             completed_state = StateDefinition.get_by_name(StateEnum.COMPLETED.value)
             if completed_state:

@@ -940,7 +940,8 @@
             "option_search": "검색 결과의 뉴스 항목",
             "option_osint": "OSINT 데이터베이스"
         },
-        "source": "소스"
+        "source": "소스",
+        "all_reports": "모든 보고서"
     },
     "assess": {
         "source": "소스",
@@ -2830,6 +2831,48 @@
             "conformance": "적합성 세부 정보 (JSON)",
             "conformance_hint": "JSON 객체입니다. 그 키는 적합성 문서 (GCVE-BCP-06)에 병합됩니다.",
             "conformance_invalid": "JSON 객체를 입력하세요.",
+            "conformance_title": "적합성 세부 정보",
+            "conformance_intro": "GNA의 적합성 문서에서 운영 방식에 대해 선언하는 내용입니다. 답하지 않은 질문은 문서에서 제외됩니다.",
+            "conformance_computed": "할당 품질, 상호 운용성, 동기화는 게시된 레코드를 바탕으로 산출됩니다.",
+            "conformance_advanced": "추가 세부 정보 (JSON)",
+            "conformance_url_invalid": "http 또는 https URL을 입력하세요.",
+            "conformance_days_invalid": "0 이상의 정수로 일수를 입력하세요.",
+            "conformance_sections": {
+                "governance": "거버넌스",
+                "disclosure_process": "공개 절차"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "공개된 취약점 공개 정책",
+                "disclosure_policy_url": "취약점 공개 정책 URL",
+                "disclosure_policy_last_updated": "취약점 공개 정책 최종 수정일",
+                "has_security_contact": "보안 연락처",
+                "security_contact_type": "보안 연락 수단",
+                "security_contact_pgp_available": "보안 연락처용 PGP 키",
+                "operator_publicly_identified": "운영자 신원 공개",
+                "scope_defined": "할당 범위 정의",
+                "conflict_of_interest_statement": "이해 상충 성명",
+                "disclosure_model": "공개 모델",
+                "supports_embargo_process": "엠바고 지원",
+                "embargo_policy_public": "엠바고 정책 공개",
+                "average_embargo_duration_days": "평균 엠바고 기간 (일)",
+                "human_review_required": "게시 전 사람의 검토",
+                "review_sla_days": "검토 목표 기간 (일)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "이메일",
+                    "webform": "웹 양식",
+                    "pgp": "PGP",
+                    "other": "기타"
+                },
+                "disclosure_model": {
+                    "cvd": "조율된 공개 (CVD)",
+                    "partial_cvd": "부분적으로 조율된 공개",
+                    "immediate_full_disclosure": "즉시 전면 공개",
+                    "automated_publication": "자동 게시",
+                    "private_publication": "비공개 게시"
+                }
+            },
             "directory_confirmed": "gcve.eu 디렉터리에 등재된 GNA {id}의 이름:",
             "directory_checked": "확인 시각: {at}",
             "directory_unknown": "gcve.eu 디렉터리에 GNA {id} 항목이 없으므로 해당 레코드를 게시할 수 없습니다.",

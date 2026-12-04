@@ -940,7 +940,8 @@
             "option_search": "aramadaki haber öğeleri",
             "option_osint": "OSINT veritabanı"
         },
-        "source": "KAYNAK"
+        "source": "KAYNAK",
+        "all_reports": "Tüm raporlar"
     },
     "assess": {
         "source": "Kaynak",
@@ -2830,6 +2831,48 @@
             "conformance": "Uyumluluk ayrıntıları (JSON)",
             "conformance_hint": "Bir JSON nesnesi; anahtarları uyumluluk belgesiyle (GCVE-BCP-06) birleştirilir.",
             "conformance_invalid": "Bir JSON nesnesi girin.",
+            "conformance_title": "Uyumluluk ayrıntıları",
+            "conformance_intro": "GNA’nın uyumluluk belgesinde, GNA’nın nasıl işletildiğine dair beyan edilenler. Yanıtlanmayan bir soru belgeye eklenmez.",
+            "conformance_computed": "Tahsis kalitesi, birlikte çalışabilirlik ve eşitleme, yayımlanan kayıtlardan hesaplanır.",
+            "conformance_advanced": "Ek ayrıntılar (JSON)",
+            "conformance_url_invalid": "Bir http veya https URL’si girin.",
+            "conformance_days_invalid": "0 veya daha fazla olan tam sayıda gün girin.",
+            "conformance_sections": {
+                "governance": "Yönetişim",
+                "disclosure_process": "İfşa süreci"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Herkese açık ifşa ilkesi",
+                "disclosure_policy_url": "İfşa ilkesinin URL’si",
+                "disclosure_policy_last_updated": "İfşa ilkesinin son güncellenme tarihi",
+                "has_security_contact": "Güvenlik iletişim bilgisi",
+                "security_contact_type": "Güvenlik iletişim yolu",
+                "security_contact_pgp_available": "Güvenlik iletişimi için PGP anahtarı",
+                "operator_publicly_identified": "İşletmecinin kimliği herkese açık",
+                "scope_defined": "Tahsis kapsamı tanımlı",
+                "conflict_of_interest_statement": "Çıkar çatışması beyanı",
+                "disclosure_model": "İfşa modeli",
+                "supports_embargo_process": "Ambargoları destekler",
+                "embargo_policy_public": "Ambargo ilkesi herkese açık",
+                "average_embargo_duration_days": "Ortalama ambargo (gün)",
+                "human_review_required": "Yayımlamadan önce insan incelemesi",
+                "review_sla_days": "İnceleme hedefi (gün)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "E-posta",
+                    "webform": "Web formu",
+                    "pgp": "PGP",
+                    "other": "Diğer"
+                },
+                "disclosure_model": {
+                    "cvd": "Koordineli ifşa (CVD)",
+                    "partial_cvd": "Kısmen koordineli ifşa",
+                    "immediate_full_disclosure": "Anında tam ifşa",
+                    "automated_publication": "Otomatik yayım",
+                    "private_publication": "Özel yayım"
+                }
+            },
             "directory_confirmed": "gcve.eu dizininde GNA {id} için kayıtlı ad:",
             "directory_checked": "Son kontrol: {at}",
             "directory_unknown": "gcve.eu dizininde GNA {id} yer almıyor; bu yüzden kayıtları yayımlanamaz.",

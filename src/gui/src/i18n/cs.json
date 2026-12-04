@@ -940,7 +940,8 @@
             "option_search": "novinek z hledání",
             "option_osint": "OSINT databází"
         },
-        "source": "ZDROJ"
+        "source": "ZDROJ",
+        "all_reports": "Všechny analýzy"
     },
     "assess": {
         "source": "Zdroj",
@@ -2830,6 +2831,48 @@
             "conformance": "Údaje o shodě (JSON)",
             "conformance_hint": "Objekt JSON; jeho klíče se sloučí do dokumentu o shodě (GCVE-BCP-06).",
             "conformance_invalid": "Zadejte objekt JSON.",
+            "conformance_title": "Údaje o shodě",
+            "conformance_intro": "Co dokument o shodě GNA uvádí o jejím provozu. Otázka bez odpovědi se do dokumentu nezahrne.",
+            "conformance_computed": "Kvalita přidělování, interoperabilita a synchronizace se odvozují ze zveřejněných záznamů.",
+            "conformance_advanced": "Další údaje (JSON)",
+            "conformance_url_invalid": "Zadejte URL s protokolem http nebo https.",
+            "conformance_days_invalid": "Zadejte celý počet dní, 0 nebo více.",
+            "conformance_sections": {
+                "governance": "Správa a řízení",
+                "disclosure_process": "Proces zveřejňování"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Veřejné zásady zveřejňování",
+                "disclosure_policy_url": "URL zásad zveřejňování",
+                "disclosure_policy_last_updated": "Poslední aktualizace zásad zveřejňování",
+                "has_security_contact": "Bezpečnostní kontakt",
+                "security_contact_type": "Způsob bezpečnostního kontaktu",
+                "security_contact_pgp_available": "Klíč PGP pro bezpečnostní kontakt",
+                "operator_publicly_identified": "Veřejně uvedený provozovatel",
+                "scope_defined": "Vymezený rozsah přidělování",
+                "conflict_of_interest_statement": "Prohlášení o střetu zájmů",
+                "disclosure_model": "Model zveřejňování",
+                "supports_embargo_process": "Podpora embarga",
+                "embargo_policy_public": "Veřejné zásady embarga",
+                "average_embargo_duration_days": "Průměrné embargo (dny)",
+                "human_review_required": "Lidská kontrola před zveřejněním",
+                "review_sla_days": "Cílová lhůta kontroly (dny)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "E-mail",
+                    "webform": "Webový formulář",
+                    "pgp": "PGP",
+                    "other": "Jiné"
+                },
+                "disclosure_model": {
+                    "cvd": "Koordinované zveřejňování (CVD)",
+                    "partial_cvd": "Částečně koordinované zveřejňování",
+                    "immediate_full_disclosure": "Okamžité úplné zveřejnění",
+                    "automated_publication": "Automatizovaná publikace",
+                    "private_publication": "Neveřejná publikace"
+                }
+            },
             "directory_confirmed": "Adresář gcve.eu uvádí GNA {id} jako",
             "directory_checked": "Ověřeno dne {at}",
             "directory_unknown": "Adresář gcve.eu neuvádí GNA {id}, proto nelze její záznamy zveřejnit.",

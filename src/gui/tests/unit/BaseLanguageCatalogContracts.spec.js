@@ -182,6 +182,8 @@ describe('Arabic production catalog contracts', () => {
             // The name of MITRE's service a CNA publishes CVE records through.
             'gna.organization.tab',
             'gna.organization.gna_column',
+            // The name of the OpenPGP standard, a security contact channel of GCVE-BCP-06.
+            'gna.organization.conformance_choices.security_contact_type.pgp',
             // Names of SMTP security protocols.
             'notification_channels.security_starttls',
             'notification_channels.security_ssl',

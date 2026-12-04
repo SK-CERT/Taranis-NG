@@ -940,7 +940,8 @@
             "option_search": "elementy wiadomości z wyszukiwania",
             "option_osint": "baza danych OSINT"
         },
-        "source": "ŹRÓDŁO"
+        "source": "ŹRÓDŁO",
+        "all_reports": "Wszystkie raporty"
     },
     "assess": {
         "source": "Źródło",
@@ -2830,6 +2831,48 @@
             "conformance": "Dane o zgodności (JSON)",
             "conformance_hint": "Obiekt JSON; jego klucze są scalane z dokumentem zgodności (GCVE-BCP-06).",
             "conformance_invalid": "Wpisz obiekt JSON.",
+            "conformance_title": "Dane o zgodności",
+            "conformance_intro": "Co dokument zgodności GNA deklaruje o sposobie jej działania. Pytanie bez odpowiedzi jest pomijane w dokumencie.",
+            "conformance_computed": "Jakość przydziałów, interoperacyjność i synchronizacja są wyliczane na podstawie opublikowanych rekordów.",
+            "conformance_advanced": "Więcej danych (JSON)",
+            "conformance_url_invalid": "Wpisz adres URL http lub https.",
+            "conformance_days_invalid": "Wpisz liczbę całkowitą dni, 0 lub więcej.",
+            "conformance_sections": {
+                "governance": "Zarządzanie",
+                "disclosure_process": "Proces ujawniania"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Publiczne zasady ujawniania",
+                "disclosure_policy_url": "Adres URL zasad ujawniania",
+                "disclosure_policy_last_updated": "Ostatnia aktualizacja zasad ujawniania",
+                "has_security_contact": "Kontakt w sprawach bezpieczeństwa",
+                "security_contact_type": "Kanał kontaktu w sprawach bezpieczeństwa",
+                "security_contact_pgp_available": "Klucz PGP do kontaktu w sprawach bezpieczeństwa",
+                "operator_publicly_identified": "Operator publicznie zidentyfikowany",
+                "scope_defined": "Określony zakres przydziałów",
+                "conflict_of_interest_statement": "Oświadczenie o konflikcie interesów",
+                "disclosure_model": "Model ujawniania",
+                "supports_embargo_process": "Obsługa embarga",
+                "embargo_policy_public": "Publiczne zasady embarga",
+                "average_embargo_duration_days": "Średnie embargo (dni)",
+                "human_review_required": "Przegląd przez człowieka przed publikacją",
+                "review_sla_days": "Docelowy czas przeglądu (dni)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "E-mail",
+                    "webform": "Formularz internetowy",
+                    "pgp": "PGP",
+                    "other": "Inny"
+                },
+                "disclosure_model": {
+                    "cvd": "Skoordynowane ujawnianie (CVD)",
+                    "partial_cvd": "Częściowo skoordynowane ujawnianie",
+                    "immediate_full_disclosure": "Natychmiastowe pełne ujawnienie",
+                    "automated_publication": "Automatyczna publikacja",
+                    "private_publication": "Publikacja prywatna"
+                }
+            },
             "directory_confirmed": "Katalog gcve.eu podaje GNA {id} pod nazwą",
             "directory_checked": "Sprawdzono: {at}",
             "directory_unknown": "Katalog gcve.eu nie zawiera GNA {id}, więc jego rekordów nie można publikować.",

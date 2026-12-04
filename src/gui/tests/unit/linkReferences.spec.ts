@@ -86,6 +86,13 @@ describe('insertAtCaret', () => {
         expect(insertAtCaret('', '[#aaaaaa]').text).toBe('[#aaaaaa]')
     })
 
+    it('puts a citation right after another one without a space', () => {
+        expect(insertAtCaret('See [#aaaaaa]', '[#bbbbbb]')).toEqual({ text: 'See [#aaaaaa][#bbbbbb]', caret: 22 })
+        expect(insertAtCaret('See [#aaaaaa].', '[#bbbbbb]', 13, 13).text).toBe('See [#aaaaaa][#bbbbbb].')
+        // A bracket that only looks like a citation is a word like any other.
+        expect(insertAtCaret('See [1]', '[#bbbbbb]').text).toBe('See [1] [#bbbbbb]')
+    })
+
     it('replaces a selection and appends when no caret is known', () => {
         expect(insertAtCaret('See X here', '[#aaaaaa]', 4, 5).text).toBe('See [#aaaaaa] here')
         expect(insertAtCaret('Text', '[#aaaaaa]').text).toBe('Text [#aaaaaa]')

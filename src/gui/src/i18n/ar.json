@@ -940,7 +940,8 @@
             "option_search": "العناصر الإخبارية من البحث",
             "option_osint": "قاعدة بيانات OSINT"
         },
-        "source": "المصدر"
+        "source": "المصدر",
+        "all_reports": "جميع التقارير"
     },
     "assess": {
         "source": "المصدر",
@@ -2830,6 +2831,48 @@
             "conformance": "تفاصيل المطابقة (JSON)",
             "conformance_hint": "كائن JSON؛ تُدمج مفاتيحه في وثيقة المطابقة (GCVE-BCP-06).",
             "conformance_invalid": "أدخل كائن JSON.",
+            "conformance_title": "تفاصيل المطابقة",
+            "conformance_intro": "ما تصرّح به وثيقة المطابقة الخاصة بـ GNA عن طريقة تشغيلها. يُحذف من الوثيقة أي سؤال يُترك دون إجابة.",
+            "conformance_computed": "تُستخلص جودة التخصيص وقابلية التشغيل البيني والمزامنة من السجلات المنشورة.",
+            "conformance_advanced": "تفاصيل إضافية (JSON)",
+            "conformance_url_invalid": "أدخل عنوان URL يبدأ بـ http أو https.",
+            "conformance_days_invalid": "أدخل عددًا صحيحًا من الأيام، 0 أو أكثر.",
+            "conformance_sections": {
+                "governance": "الحوكمة",
+                "disclosure_process": "عملية الإفصاح"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "سياسة إفصاح علنية",
+                "disclosure_policy_url": "عنوان URL لسياسة الإفصاح",
+                "disclosure_policy_last_updated": "آخر تحديث لسياسة الإفصاح",
+                "has_security_contact": "جهة الاتصال الأمنية",
+                "security_contact_type": "جهة الاتصال الأمنية عبر",
+                "security_contact_pgp_available": "مفتاح PGP لجهة الاتصال الأمنية",
+                "operator_publicly_identified": "هوية المشغّل معلنة",
+                "scope_defined": "نطاق التخصيص محدّد",
+                "conflict_of_interest_statement": "بيان تضارب المصالح",
+                "disclosure_model": "نموذج الإفصاح",
+                "supports_embargo_process": "يدعم حظر النشر",
+                "embargo_policy_public": "سياسة حظر النشر علنية",
+                "average_embargo_duration_days": "متوسط مدة حظر النشر (بالأيام)",
+                "human_review_required": "مراجعة بشرية قبل النشر",
+                "review_sla_days": "المدة المستهدفة للمراجعة (بالأيام)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "البريد الإلكتروني",
+                    "webform": "نموذج ويب",
+                    "pgp": "PGP",
+                    "other": "أخرى"
+                },
+                "disclosure_model": {
+                    "cvd": "الإفصاح المنسّق (CVD)",
+                    "partial_cvd": "الإفصاح المنسّق جزئيًا",
+                    "immediate_full_disclosure": "الإفصاح الكامل الفوري",
+                    "automated_publication": "النشر الآلي",
+                    "private_publication": "النشر الخاص"
+                }
+            },
             "directory_confirmed": "يُدرج دليل gcve.eu جهة GNA {id} باسم",
             "directory_checked": "تم التحقق في {at}",
             "directory_unknown": "لا يُدرج دليل gcve.eu جهة GNA {id}، لذلك لا يمكن نشر سجلاتها.",

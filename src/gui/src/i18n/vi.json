@@ -940,7 +940,8 @@
             "option_search": "tin từ kết quả tìm kiếm",
             "option_osint": "cơ sở dữ liệu OSINT"
         },
-        "source": "NGUỒN"
+        "source": "NGUỒN",
+        "all_reports": "Tất cả báo cáo"
     },
     "assess": {
         "source": "Nguồn",
@@ -2830,6 +2831,48 @@
             "conformance": "Chi tiết về sự phù hợp (JSON)",
             "conformance_hint": "Một đối tượng JSON; các khóa của nó được hợp nhất vào tài liệu về sự phù hợp (GCVE-BCP-06).",
             "conformance_invalid": "Nhập một đối tượng JSON.",
+            "conformance_title": "Chi tiết về sự phù hợp",
+            "conformance_intro": "Những gì tài liệu về sự phù hợp của GNA tuyên bố về cách GNA được vận hành. Câu hỏi không được trả lời sẽ bị bỏ khỏi tài liệu.",
+            "conformance_computed": "Chất lượng cấp số, khả năng tương tác và đồng bộ hóa được đánh giá dựa trên các bản ghi đã xuất bản.",
+            "conformance_advanced": "Thêm chi tiết (JSON)",
+            "conformance_url_invalid": "Nhập một URL http hoặc https.",
+            "conformance_days_invalid": "Nhập số ngày nguyên, từ 0 trở lên.",
+            "conformance_sections": {
+                "governance": "Quản trị",
+                "disclosure_process": "Quy trình công bố"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Chính sách công bố công khai",
+                "disclosure_policy_url": "URL chính sách công bố",
+                "disclosure_policy_last_updated": "Ngày cập nhật chính sách công bố gần nhất",
+                "has_security_contact": "Liên hệ bảo mật",
+                "security_contact_type": "Liên hệ bảo mật qua",
+                "security_contact_pgp_available": "Khóa PGP cho liên hệ bảo mật",
+                "operator_publicly_identified": "Bên vận hành được công khai danh tính",
+                "scope_defined": "Đã xác định phạm vi cấp số",
+                "conflict_of_interest_statement": "Tuyên bố về xung đột lợi ích",
+                "disclosure_model": "Mô hình công bố",
+                "supports_embargo_process": "Hỗ trợ thời gian cấm công bố",
+                "embargo_policy_public": "Chính sách cấm công bố được công khai",
+                "average_embargo_duration_days": "Thời gian cấm công bố trung bình (ngày)",
+                "human_review_required": "Con người xem xét trước khi xuất bản",
+                "review_sla_days": "Thời hạn xem xét mục tiêu (ngày)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "Email",
+                    "webform": "Biểu mẫu web",
+                    "pgp": "PGP",
+                    "other": "Khác"
+                },
+                "disclosure_model": {
+                    "cvd": "Công bố có phối hợp (CVD)",
+                    "partial_cvd": "Công bố phối hợp một phần",
+                    "immediate_full_disclosure": "Công bố toàn bộ ngay lập tức",
+                    "automated_publication": "Xuất bản tự động",
+                    "private_publication": "Xuất bản riêng tư"
+                }
+            },
             "directory_confirmed": "Danh mục gcve.eu liệt kê GNA {id} với tên",
             "directory_checked": "Đã kiểm tra lúc {at}",
             "directory_unknown": "Danh mục gcve.eu không có GNA {id} nên không thể xuất bản bản ghi của GNA này.",

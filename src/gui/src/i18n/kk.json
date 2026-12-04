@@ -940,7 +940,8 @@
             "option_search": "іздеу нәтижесіндегі жаңалықтарды",
             "option_osint": "OSINT дерекқорын"
         },
-        "source": "КӨЗІ"
+        "source": "КӨЗІ",
+        "all_reports": "Барлық есептер"
     },
     "assess": {
         "source": "Көзі",
@@ -2830,6 +2831,48 @@
             "conformance": "Сәйкестік мәліметтері (JSON)",
             "conformance_hint": "JSON нысаны; оның кілттері сәйкестік құжатына (GCVE-BCP-06) біріктіріледі.",
             "conformance_invalid": "JSON нысанын енгізіңіз.",
+            "conformance_title": "Сәйкестік мәліметтері",
+            "conformance_intro": "GNA сәйкестік құжатында оның қалай жұмыс істейтіні туралы мәлімдейтін мәліметтер. Жауапсыз қалған сұрақ құжатқа енгізілмейді.",
+            "conformance_computed": "Бөлу сапасы, өзара үйлесімділік және синхрондау жарияланған жазбалар бойынша есептеледі.",
+            "conformance_advanced": "Қосымша мәліметтер (JSON)",
+            "conformance_url_invalid": "http немесе https URL мекенжайын енгізіңіз.",
+            "conformance_days_invalid": "Күн санын 0-ден кем емес бүтін сан ретінде енгізіңіз.",
+            "conformance_sections": {
+                "governance": "Басқару",
+                "disclosure_process": "Ашып көрсету процесі"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Жария ашып көрсету саясаты",
+                "disclosure_policy_url": "Ашып көрсету саясатының URL мекенжайы",
+                "disclosure_policy_last_updated": "Ашып көрсету саясатының соңғы жаңартылуы",
+                "has_security_contact": "Қауіпсіздік байланысы",
+                "security_contact_type": "Қауіпсіздік байланысының тәсілі",
+                "security_contact_pgp_available": "Қауіпсіздік байланысының PGP кілті",
+                "operator_publicly_identified": "Оператор жария көрсетілген",
+                "scope_defined": "Бөлу аясы анықталған",
+                "conflict_of_interest_statement": "Мүдделер қақтығысы туралы мәлімдеме",
+                "disclosure_model": "Ашып көрсету моделі",
+                "supports_embargo_process": "Эмбаргоны қолдайды",
+                "embargo_policy_public": "Эмбарго саясаты жария",
+                "average_embargo_duration_days": "Орташа эмбарго (күн)",
+                "human_review_required": "Жарияламас бұрын адамның тексеруі",
+                "review_sla_days": "Тексерудің мақсатты мерзімі (күн)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "Электрондық пошта",
+                    "webform": "Веб-форма",
+                    "pgp": "PGP",
+                    "other": "Басқа"
+                },
+                "disclosure_model": {
+                    "cvd": "Үйлестірілген ашып көрсету (CVD)",
+                    "partial_cvd": "Ішінара үйлестірілген ашып көрсету",
+                    "immediate_full_disclosure": "Дереу толық ашып көрсету",
+                    "automated_publication": "Автоматты жариялау",
+                    "private_publication": "Жабық жариялау"
+                }
+            },
             "directory_confirmed": "gcve.eu каталогында GNA {id} мына атаумен көрсетілген:",
             "directory_checked": "Тексерілді: {at}",
             "directory_unknown": "gcve.eu каталогында GNA {id} көрсетілмеген, сондықтан оның жазбаларын жариялау мүмкін емес.",

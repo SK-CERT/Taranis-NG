@@ -142,20 +142,10 @@
                     {{ t('gna.organization.directory_unverified', { url: directory.url }) }}
                 </v-alert>
 
-                <v-textarea
+                <GnaConformance
                     v-model="form.conformance"
-                    :label="t('gna.organization.conformance')"
-                    :hint="t('gna.organization.conformance_hint')"
-                    persistent-hint
-                    :rules="[conformanceRule]"
                     :disabled="!hasNumber"
-                    variant="outlined"
-                    density="comfortable"
-                    class="mt-4 conformance"
-                    rows="4"
-                    auto-grow
-                    :spellcheck="false"
-                    data-test="organization-gna-conformance"
+                    class="mt-4"
                 />
             </section>
 
@@ -390,6 +380,8 @@
     import { useI18n } from 'vue-i18n'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
     import { checkOrganizationGcve, getOrganizationGcve, saveOrganizationGcve, testOrganizationCveServices } from '@/api/config'
+    import GnaConformance from './GnaConformance.vue'
+    import { joinConformance, splitConformance, type ConformanceForm } from './gnaConformance'
 
     /**
      * An organization's GCVE and CVE publishing: its GNA (the number gcve.eu allocated; its names
@@ -459,7 +451,8 @@
     type Form = {
         gna_id: string
         records_license: string
-        conformance: string
+        // The conformance details: the form's answers and the JSON of anything else.
+        conformance: ConformanceForm
         cve: { environment: Environment; short_name: string; username: string; api_key: string }
     }
 
@@ -480,7 +473,7 @@
     const formOf = (settings: Settings | null): Form => ({
         gna_id: settings?.gna ? String(settings.gna.gna_id) : '',
         records_license: settings?.gna?.records_license ?? '',
-        conformance: settings?.gna?.conformance ? JSON.stringify(settings.gna.conformance, null, 2) : '',
+        conformance: splitConformance(settings?.gna?.conformance),
         cve: {
             environment: settings?.cve_services?.environment ?? 'test',
             short_name: settings?.cve_services?.short_name ?? '',
@@ -512,17 +505,6 @@
         const text = (value ?? '').trim()
         if (!text) return true
         return (/^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= GNA_ID_MAX) || t('gna.organization.gna_id_invalid')
-    }
-
-    function conformanceRule(value: string): true | string {
-        const text = (value ?? '').trim()
-        if (!text) return true
-        try {
-            const parsed = JSON.parse(text)
-            return (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) || t('gna.organization.conformance_invalid')
-        } catch {
-            return t('gna.organization.conformance_invalid')
-        }
     }
 
     const cveRequired = (value: string): true | string => !cveFilled.value || !!(value ?? '').trim() || t('error.required')
@@ -575,12 +557,11 @@
         saving.value = true
         errorMessage.value = ''
         try {
-            const conformance = form.value.conformance.trim()
             const response = (await saveOrganizationGcve(props.organizationId, {
                 gna: {
                     gna_id: form.value.gna_id.trim() || null,
                     records_license: form.value.records_license.trim(),
-                    conformance: conformance ? JSON.parse(conformance) : null
+                    conformance: joinConformance(form.value.conformance.values, form.value.conformance.extra)
                 },
                 ...(cveFilled.value ? { cve_services: cvePayload() } : {})
             })) as { data: Settings }
@@ -648,9 +629,3 @@
 
     onMounted(load)
 </script>
-
-<style scoped>
-    .conformance :deep(textarea) {
-        font-family: monospace;
-    }
-</style>

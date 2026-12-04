@@ -940,7 +940,8 @@
             "option_search": "nieuwsitems uit de zoekopdracht",
             "option_osint": "OSINT-database"
         },
-        "source": "BRON"
+        "source": "BRON",
+        "all_reports": "Alle rapporten"
     },
     "assess": {
         "source": "Bron",
@@ -2830,6 +2831,48 @@
             "conformance": "Conformiteitsgegevens (JSON)",
             "conformance_hint": "Een JSON-object; de sleutels ervan worden samengevoegd in het conformiteitsdocument (GCVE-BCP-06).",
             "conformance_invalid": "Voer een JSON-object in.",
+            "conformance_title": "Conformiteitsgegevens",
+            "conformance_intro": "Wat het conformiteitsdocument van de GNA verklaart over de werkwijze ervan. Een onbeantwoorde vraag wordt uit het document weggelaten.",
+            "conformance_computed": "De kwaliteit van de toekenning, interoperabiliteit en synchronisatie worden afgeleid uit de gepubliceerde records.",
+            "conformance_advanced": "Meer gegevens (JSON)",
+            "conformance_url_invalid": "Voer een http- of https-URL in.",
+            "conformance_days_invalid": "Voer een geheel aantal dagen in, 0 of meer.",
+            "conformance_sections": {
+                "governance": "Bestuur",
+                "disclosure_process": "Openbaarmakingsproces"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Gepubliceerd openbaarmakingsbeleid",
+                "disclosure_policy_url": "URL van het openbaarmakingsbeleid",
+                "disclosure_policy_last_updated": "Openbaarmakingsbeleid laatst bijgewerkt",
+                "has_security_contact": "Beveiligingscontact",
+                "security_contact_type": "Beveiligingscontact via",
+                "security_contact_pgp_available": "PGP-sleutel voor het beveiligingscontact",
+                "operator_publicly_identified": "Beheerder openbaar bekendgemaakt",
+                "scope_defined": "Toekenningsbereik vastgelegd",
+                "conflict_of_interest_statement": "Verklaring over belangenconflicten",
+                "disclosure_model": "Openbaarmakingsmodel",
+                "supports_embargo_process": "Ondersteunt embargo's",
+                "embargo_policy_public": "Embargobeleid openbaar",
+                "average_embargo_duration_days": "Gemiddeld embargo (dagen)",
+                "human_review_required": "Menselijke beoordeling vóór publicatie",
+                "review_sla_days": "Streeftermijn beoordeling (dagen)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "E-mail",
+                    "webform": "Webformulier",
+                    "pgp": "PGP",
+                    "other": "Anders"
+                },
+                "disclosure_model": {
+                    "cvd": "Gecoördineerde openbaarmaking (CVD)",
+                    "partial_cvd": "Deels gecoördineerde openbaarmaking",
+                    "immediate_full_disclosure": "Onmiddellijke volledige openbaarmaking",
+                    "automated_publication": "Geautomatiseerde publicatie",
+                    "private_publication": "Besloten publicatie"
+                }
+            },
             "directory_confirmed": "De lijst van gcve.eu vermeldt GNA {id} als",
             "directory_checked": "Gecontroleerd: {at}",
             "directory_unknown": "De lijst van gcve.eu vermeldt GNA {id} niet, dus de records ervan kunnen niet worden gepubliceerd.",

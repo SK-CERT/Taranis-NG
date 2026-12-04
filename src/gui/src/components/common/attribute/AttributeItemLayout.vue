@@ -1,7 +1,7 @@
 <template>
-    <!-- One column: the sort chips (only with several values), the values, the add button.
-         Plain flex boxes rather than v-rows: Vuetify 4 puts a 24px gap between sibling rows,
-         which left most of every attribute empty. -->
+    <!-- One column: the sort chips (only with several values, centred), the values, the add
+         button (as wide as the attribute). Plain flex boxes rather than v-rows: Vuetify 4 puts a
+         24px gap between sibling rows, which left most of every attribute empty. -->
     <div class="attribute-item-layout">
         <slot name="header">
             <div
@@ -41,16 +41,7 @@
                 v-if="addButton"
                 class="attribute-item-layout__add"
             >
-                <v-btn
-                    variant="text"
-                    size="small"
-                    color="primary"
-                    :prepend-icon="ICONS.PLUS"
-                    :title="t('report_item.tooltip.add_value')"
-                    @click="handleAdd"
-                >
-                    {{ t('attribute.add_value') }}
-                </v-btn>
+                <AttributeAddButton @click="handleAdd" />
             </div>
         </slot>
     </div>
@@ -61,6 +52,7 @@
     import { useI18n } from 'vue-i18n'
     import { useUserStore } from '@/stores/user'
     import { ICONS } from '@/config/ui-constants'
+    import AttributeAddButton from '@/components/common/buttons/AttributeAddButton.vue'
 
     type ItemValue = {
         id?: number | string
@@ -148,7 +140,7 @@
 
     .attribute-item-layout__sort {
         display: flex;
-        justify-content: flex-end;
+        justify-content: center;
     }
 
     .attribute-item-layout__sort :deep(.v-chip-group) {
@@ -158,5 +150,9 @@
 
     .attribute-item-layout__add {
         display: flex;
+    }
+
+    .attribute-item-layout__add > .v-btn {
+        flex: 1 1 auto;
     }
 </style>

@@ -940,7 +940,8 @@
             "option_search": "notizie dalla ricerca",
             "option_osint": "database OSINT"
         },
-        "source": "FONTE"
+        "source": "FONTE",
+        "all_reports": "Tutti i rapporti"
     },
     "assess": {
         "source": "Fonte",
@@ -2830,6 +2831,48 @@
             "conformance": "Dettagli di conformità (JSON)",
             "conformance_hint": "Un oggetto JSON; le sue chiavi vengono unite al documento di conformità (GCVE-BCP-06).",
             "conformance_invalid": "Inserisci un oggetto JSON.",
+            "conformance_title": "Dettagli di conformità",
+            "conformance_intro": "Ciò che il documento di conformità della GNA dichiara sul suo funzionamento. Le domande senza risposta vengono omesse dal documento.",
+            "conformance_computed": "Qualità dell’assegnazione, interoperabilità e sincronizzazione vengono ricavate dai record pubblicati.",
+            "conformance_advanced": "Altri dettagli (JSON)",
+            "conformance_url_invalid": "Inserisci un URL http o https.",
+            "conformance_days_invalid": "Inserisci un numero intero di giorni, 0 o più.",
+            "conformance_sections": {
+                "governance": "Governance",
+                "disclosure_process": "Processo di divulgazione"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Politica di divulgazione pubblica",
+                "disclosure_policy_url": "URL della politica di divulgazione",
+                "disclosure_policy_last_updated": "Ultimo aggiornamento della politica di divulgazione",
+                "has_security_contact": "Contatto di sicurezza",
+                "security_contact_type": "Contatto di sicurezza tramite",
+                "security_contact_pgp_available": "Chiave PGP per il contatto di sicurezza",
+                "operator_publicly_identified": "Operatore identificato pubblicamente",
+                "scope_defined": "Ambito di assegnazione definito",
+                "conflict_of_interest_statement": "Dichiarazione sui conflitti di interesse",
+                "disclosure_model": "Modello di divulgazione",
+                "supports_embargo_process": "Supporta gli embarghi",
+                "embargo_policy_public": "Politica di embargo pubblica",
+                "average_embargo_duration_days": "Embargo medio (giorni)",
+                "human_review_required": "Revisione umana prima della pubblicazione",
+                "review_sla_days": "Tempo obiettivo di revisione (giorni)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "E-mail",
+                    "webform": "Modulo web",
+                    "pgp": "PGP",
+                    "other": "Altro"
+                },
+                "disclosure_model": {
+                    "cvd": "Divulgazione coordinata (CVD)",
+                    "partial_cvd": "Divulgazione parzialmente coordinata",
+                    "immediate_full_disclosure": "Divulgazione completa immediata",
+                    "automated_publication": "Pubblicazione automatizzata",
+                    "private_publication": "Pubblicazione privata"
+                }
+            },
             "directory_confirmed": "L’elenco di gcve.eu riporta la GNA {id} come",
             "directory_checked": "Verificato il {at}",
             "directory_unknown": "L’elenco di gcve.eu non riporta la GNA {id}, quindi i suoi record non possono essere pubblicati.",

@@ -940,7 +940,8 @@
             "option_search": "รายการข่าวจากการค้นหา",
             "option_osint": "ฐานข้อมูล OSINT"
         },
-        "source": "แหล่งที่มา"
+        "source": "แหล่งที่มา",
+        "all_reports": "รายงานทั้งหมด"
     },
     "assess": {
         "source": "แหล่งที่มา",
@@ -2830,6 +2831,48 @@
             "conformance": "รายละเอียดความสอดคล้อง (JSON)",
             "conformance_hint": "อ็อบเจกต์ JSON โดยคีย์ของอ็อบเจกต์จะถูกรวมเข้ากับเอกสารความสอดคล้อง (GCVE-BCP-06)",
             "conformance_invalid": "ป้อนอ็อบเจกต์ JSON",
+            "conformance_title": "รายละเอียดความสอดคล้อง",
+            "conformance_intro": "สิ่งที่เอกสารความสอดคล้องของ GNA ระบุไว้เกี่ยวกับวิธีดำเนินงานของ GNA คำถามที่ไม่ได้ตอบจะไม่ถูกใส่ไว้ในเอกสาร",
+            "conformance_computed": "คุณภาพการจัดสรร ความสามารถในการทำงานร่วมกัน และการซิงโครไนซ์ คำนวณจากระเบียนที่เผยแพร่แล้ว",
+            "conformance_advanced": "รายละเอียดเพิ่มเติม (JSON)",
+            "conformance_url_invalid": "ป้อน URL แบบ http หรือ https",
+            "conformance_days_invalid": "ป้อนจำนวนวันเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป",
+            "conformance_sections": {
+                "governance": "การกำกับดูแล",
+                "disclosure_process": "กระบวนการเปิดเผยข้อมูล"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "นโยบายการเปิดเผยข้อมูลที่เป็นสาธารณะ",
+                "disclosure_policy_url": "URL ของนโยบายการเปิดเผยข้อมูล",
+                "disclosure_policy_last_updated": "วันที่ปรับปรุงนโยบายการเปิดเผยข้อมูลล่าสุด",
+                "has_security_contact": "ผู้ติดต่อด้านความปลอดภัย",
+                "security_contact_type": "ช่องทางติดต่อด้านความปลอดภัย",
+                "security_contact_pgp_available": "คีย์ PGP ของผู้ติดต่อด้านความปลอดภัย",
+                "operator_publicly_identified": "ระบุตัวผู้ดำเนินการต่อสาธารณะ",
+                "scope_defined": "กำหนดขอบเขตการจัดสรรแล้ว",
+                "conflict_of_interest_statement": "คำแถลงเรื่องผลประโยชน์ทับซ้อน",
+                "disclosure_model": "รูปแบบการเปิดเผยข้อมูล",
+                "supports_embargo_process": "รองรับช่วงห้ามเปิดเผย",
+                "embargo_policy_public": "นโยบายช่วงห้ามเปิดเผยเป็นสาธารณะ",
+                "average_embargo_duration_days": "ช่วงห้ามเปิดเผยเฉลี่ย (วัน)",
+                "human_review_required": "ให้คนตรวจสอบก่อนเผยแพร่",
+                "review_sla_days": "เป้าหมายเวลาตรวจสอบ (วัน)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "อีเมล",
+                    "webform": "แบบฟอร์มบนเว็บ",
+                    "pgp": "PGP",
+                    "other": "อื่นๆ"
+                },
+                "disclosure_model": {
+                    "cvd": "การเปิดเผยแบบประสานงาน (CVD)",
+                    "partial_cvd": "การเปิดเผยแบบประสานงานบางส่วน",
+                    "immediate_full_disclosure": "การเปิดเผยทั้งหมดทันที",
+                    "automated_publication": "การเผยแพร่อัตโนมัติ",
+                    "private_publication": "การเผยแพร่แบบส่วนตัว"
+                }
+            },
             "directory_confirmed": "ไดเรกทอรีของ gcve.eu ระบุ GNA {id} ในชื่อ",
             "directory_checked": "ตรวจสอบเมื่อ {at}",
             "directory_unknown": "ไดเรกทอรีของ gcve.eu ไม่มี GNA {id} จึงเผยแพร่ระเบียนของ GNA นี้ไม่ได้",
