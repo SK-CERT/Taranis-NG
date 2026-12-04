@@ -174,6 +174,53 @@ describe('OrganizationGcve', () => {
         expect(saveOrganizationGcve).toHaveBeenCalledTimes(1)
     })
 
+    it('asks for the governance and the disclosure process, and keeps the rest as JSON', async () => {
+        const conformance = {
+            governance: { has_public_disclosure_policy: true, disclosure_policy_url: 'https://example.org/policy', policy: 'kept' },
+            disclosure_process: { disclosure_model: 'cvd', review_sla_days: 5 },
+            evaluation_metadata: { evaluation_version: '1.0' }
+        }
+        vi.mocked(saveOrganizationGcve).mockResolvedValue({ data: settings() })
+        const wrapper = await mountPanel(settings({ gna: { ...GNA, conformance } }))
+
+        const answer = (key) => wrapper.get(`[data-test="conformance-${key}"]`)
+        expect(answer('has_public_disclosure_policy').get('.v-btn--active').text()).toBe('Yes')
+        expect(answer('has_security_contact').find('.v-btn--active').exists()).toBe(false)
+        expect(input(wrapper, 'conformance-disclosure_policy_url').element.value).toBe('https://example.org/policy')
+        expect(answer('disclosure_model').text()).toContain('Coordinated disclosure (CVD)')
+        expect(input(wrapper, 'conformance-review_sla_days').element.value).toBe('5')
+        // Only what the form does not ask for is left in the JSON.
+        expect(JSON.parse(input(wrapper, 'organization-gna-conformance').element.value)).toEqual({
+            governance: { policy: 'kept' },
+            evaluation_metadata: { evaluation_version: '1.0' }
+        })
+        expect(wrapper.vm.dirty).toBe(false)
+
+        await answer('has_security_contact').findAll('button')[1].trigger('click')
+        await answer('has_public_disclosure_policy').findAll('button')[0].trigger('click')
+        await input(wrapper, 'conformance-review_sla_days').setValue('')
+        await input(wrapper, 'conformance-average_embargo_duration_days').setValue('30')
+        expect(await wrapper.vm.save()).toBe(true)
+
+        // Yes clicked again is no answer any more: it is left out, as the emptied day count is.
+        expect(vi.mocked(saveOrganizationGcve).mock.calls[0][1].gna.conformance).toEqual({
+            governance: { policy: 'kept', disclosure_policy_url: 'https://example.org/policy', has_security_contact: false },
+            disclosure_process: { disclosure_model: 'cvd', average_embargo_duration_days: 30 },
+            evaluation_metadata: { evaluation_version: '1.0' }
+        })
+    })
+
+    it('refuses a policy address that is no web address and a day count that is no whole number', async () => {
+        const wrapper = await mountPanel()
+
+        await input(wrapper, 'conformance-disclosure_policy_url').setValue('javascript:alert(1)')
+        expect(await wrapper.vm.save()).toBe(false)
+        await input(wrapper, 'conformance-disclosure_policy_url').setValue('')
+        await input(wrapper, 'conformance-review_sla_days').setValue('2.5')
+        expect(await wrapper.vm.save()).toBe(false)
+        expect(saveOrganizationGcve).not.toHaveBeenCalled()
+    })
+
     it('needs a key before one is stored, once the account is filled in', async () => {
         const wrapper = await mountPanel(
             settings({ gna: null, cve_services: { environment: 'test', short_name: '', username: '', has_secret: false } })

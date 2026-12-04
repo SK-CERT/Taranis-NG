@@ -101,6 +101,7 @@
         range: string
         completed: boolean | string
         sort: string
+        report_item_type_id?: number | null
         compact_mode?: boolean
     }
 
@@ -113,6 +114,8 @@
             cardItem?: string
             // Only reports of this shipped type (its system_key), e.g. 'cvd'; none: every report.
             reportTypeKey?: string | null
+            // Only reports of this report type (picked in the Analyze sidebar); null: every type.
+            reportItemTypeId?: number | null
         }>(),
         {
             showRemoveAction: false,
@@ -120,7 +123,8 @@
             remoteReports: false,
             selection: () => [],
             cardItem: '',
-            reportTypeKey: null
+            reportTypeKey: null,
+            reportItemTypeId: null
         }
     )
 
@@ -137,7 +141,9 @@
         search: '',
         range: 'ALL',
         completed: 'ALL',
-        sort: 'DATE_DESC'
+        sort: 'DATE_DESC',
+        // From the start, so the first load already lists only the sidebar's report type.
+        report_item_type_id: props.reportItemTypeId
     })
 
     const currentCard = computed(() => {
@@ -277,6 +283,7 @@
             oldFilter.range !== newFilter.range ||
             oldFilter.completed !== newFilter.completed ||
             oldFilter.sort !== newFilter.sort ||
+            (oldFilter.report_item_type_id ?? null) !== (newFilter.report_item_type_id ?? null) ||
             tagFilterQuery(oldFilter) !== tagFilterQuery(newFilter)
 
         filter.value = newFilter
@@ -295,6 +302,17 @@
     watch(
         () => props.reportTypeKey,
         () => {
+            updateData(false, false)
+        }
+    )
+
+    // A report type picked in the sidebar. The toolbar's filter brings it too: whichever arrives
+    // first reloads, the other finds the filter already narrowed.
+    watch(
+        () => props.reportItemTypeId,
+        (reportItemTypeId) => {
+            if ((filter.value.report_item_type_id ?? null) === (reportItemTypeId ?? null)) return
+            filter.value = { ...filter.value, report_item_type_id: reportItemTypeId }
             updateData(false, false)
         }
     )

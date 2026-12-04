@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import {
+    createAnalyzePath,
     createRemoteAnalyzePath,
     createRemoteAnalyzeScope,
     createLegacyAnalyzeRedirect,
     getAnalyzeGroupName,
     getLegacyAnalyzeGroupName,
-    isRemoteAnalyzeRoute
+    isRemoteAnalyzeRoute,
+    routeReportTypeId
 } from '@/utils/analyze-routing'
 
 describe('Analyze routing', () => {
@@ -52,5 +54,31 @@ describe('Analyze routing', () => {
         expect(router.currentRoute.value.params['scope']).toBe('group-upstream node')
         expect(router.currentRoute.value.query).toEqual({ search: 'urgent' })
         expect(router.currentRoute.value.hash).toBe('#results')
+    })
+
+    it('narrows a scope to one report type, and the legacy bookmarks still win over it', async () => {
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: [
+                { path: '/analyze/group/:groupName', redirect: createLegacyAnalyzeRedirect },
+                { path: '/analyze/:scope/:reportTypeId(\\d+)?', name: 'analyze', component: { template: '<div />' } }
+            ]
+        })
+
+        await router.push(createAnalyzePath('local', 4))
+        expect(router.currentRoute.value.path).toBe('/analyze/local/4')
+        expect(routeReportTypeId(router.currentRoute.value)).toBe(4)
+
+        await router.push(createRemoteAnalyzePath('Partner CERT', 7))
+        expect(getAnalyzeGroupName(router.currentRoute.value)).toBe('Partner CERT')
+        expect(routeReportTypeId(router.currentRoute.value)).toBe(7)
+
+        await router.push(createAnalyzePath('local'))
+        expect(routeReportTypeId(router.currentRoute.value)).toBeNull()
+
+        // A legacy bookmark of a group named with digits is still a group, not a report type.
+        await router.push('/analyze/group/5')
+        expect(router.currentRoute.value.params['scope']).toBe('group-5')
+        expect(routeReportTypeId(router.currentRoute.value)).toBeNull()
     })
 })

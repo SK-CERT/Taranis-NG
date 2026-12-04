@@ -86,6 +86,7 @@
         range: string
         completed: 'ALL' | boolean
         sort: string
+        report_item_type_id?: number | null
         compact_mode?: boolean
     }
 
@@ -97,6 +98,8 @@
             showGroupToolbar?: boolean
             showAddButton?: boolean
             addButtonLabel?: string
+            // Only reports of this report type (picked in the Analyze sidebar); null: every type.
+            reportItemTypeId?: number | null
         }>(),
         {
             title: 'nav_menu.report_items',
@@ -104,7 +107,8 @@
             multiSelect: false,
             showGroupToolbar: true,
             showAddButton: false,
-            addButtonLabel: 'common.add_btn'
+            addButtonLabel: 'common.add_btn',
+            reportItemTypeId: null
         }
     )
 
@@ -122,7 +126,8 @@
         search: '',
         range: 'ALL',
         completed: 'ALL',
-        sort: 'DATE_DESC'
+        sort: 'DATE_DESC',
+        report_item_type_id: props.reportItemTypeId
     })
 
     const compactMode = ref(false)
@@ -174,6 +179,14 @@
     const handleUpdateData = (): void => {
         emit('update-data')
     }
+
+    watch(
+        () => props.reportItemTypeId,
+        (reportItemTypeId) => {
+            filter.value.report_item_type_id = reportItemTypeId
+            emitFilter()
+        }
+    )
 
     watch(
         () => analyzeStore.getSelectionReport,

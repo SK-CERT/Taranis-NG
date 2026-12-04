@@ -940,7 +940,8 @@
             "option_search": "nejghachvo' De'mey chu'",
             "option_osint": "OSINT De' pa'"
         },
-        "source": "HAL"
+        "source": "HAL",
+        "all_reports": "ja'ghachmey Hoch"
     },
     "assess": {
         "source": "Hal",
@@ -2830,6 +2831,48 @@
             "conformance": "lughghach De' (JSON)",
             "conformance_hint": "JSON Doch; pongmeyDaj lughghach ta (GCVE-BCP-06) Daq muvlu'.",
             "conformance_invalid": "JSON Doch yIghItlh.",
+            "conformance_title": "lughghach De'",
+            "conformance_intro": "GNA vu'lu'meH mIw ja' GNA lughghach ta. ghel jangbe'lu'chugh, ta Daq ghItlhbe'lu'.",
+            "conformance_computed": "'anglu'pu'bogh De'mey vo' nobghach pov, tay'ghach, rapmoHghach je chovlu'.",
+            "conformance_advanced": "latlh De' le' (JSON)",
+            "conformance_url_invalid": "http pagh https URL yIghItlh.",
+            "conformance_days_invalid": "jajmey mI' naQ yIghItlh, pagh puS.",
+            "conformance_sections": {
+                "governance": "che'ghach",
+                "disclosure_process": "'angghach mIw"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "HochvaD 'angghach chut",
+                "disclosure_policy_url": "'angghach chut URL",
+                "disclosure_policy_last_updated": "'angghach chut choHlu' Qav",
+                "has_security_contact": "nugh jan jawwI'",
+                "security_contact_type": "nugh jan jawwI' mIw",
+                "security_contact_pgp_available": "nugh jan jawwI' PGP ngaQHa'moHwI'",
+                "operator_publicly_identified": "vu'wI' HochvaD ngu'lu'",
+                "scope_defined": "nobghach veH ngu'lu'",
+                "conflict_of_interest_statement": "ngoQmey ghoHghach ja'ghach",
+                "disclosure_model": "'angghach Hew",
+                "supports_embargo_process": "pegh poH lo'laH",
+                "embargo_policy_public": "pegh poH chut 'anglu'",
+                "average_embargo_duration_days": "pegh poH motlh (jajmey)",
+                "human_review_required": "'anglu'pa' Human noHghach",
+                "review_sla_days": "noHghach ngoQ (jajmey)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "De'wI' QIn",
+                    "webform": "Daq ghItlhmeH ta",
+                    "pgp": "PGP",
+                    "other": "latlh"
+                },
+                "disclosure_model": {
+                    "cvd": "'angghach tay'moHlu'bogh (CVD)",
+                    "partial_cvd": "'angghach tay'moHlu'chu'be'bogh",
+                    "immediate_full_disclosure": "SIbI' 'angghach naQ",
+                    "automated_publication": "De'wI' 'anghach",
+                    "private_publication": "pegh 'anghach"
+                }
+            },
             "directory_confirmed": "gcve.eu tetlh Daq, GNA {id} pong 'oH",
             "directory_checked": "{at} 'ollu'",
             "directory_unknown": "gcve.eu tetlh Daq GNA {id} tu'lu'be', vaj De'meyDaj 'anglaHbe'lu'.",

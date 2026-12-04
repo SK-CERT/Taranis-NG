@@ -175,6 +175,20 @@ describe('AttributeLink', () => {
         expect(inputs().map((input) => input.element.value)).toEqual(linkValues.map((value) => value.value))
     })
 
+    it('adds a link with the Add value button every attribute has, the link one beside it', async () => {
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa')], newsItemLinks: [NEWS] })
+
+        const add = wrapper.get('[data-test="link-add"]')
+        expect(add.text()).toBe('Add value')
+        expect(add.attributes('title')).toBe('Add link')
+        expect(add.classes()).toContain('attribute-add-button')
+        expect(add.element.parentElement?.querySelector('[data-test="link-from-news-items"]')).not.toBeNull()
+
+        await add.trigger('click')
+        await flushPromises()
+        expect(linkValues).toHaveLength(2)
+    })
+
     it('adds the links of attached news items, filling an empty row first', async () => {
         const { wrapper, linkValues } = mountForm({
             links: [linkValue(1, VENDOR, 'aaaaaa'), linkValue(2, '', 'bbbbbb')],

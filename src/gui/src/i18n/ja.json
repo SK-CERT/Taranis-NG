@@ -940,7 +940,8 @@
             "option_search": "検索結果のニュース項目",
             "option_osint": "OSINTデータベース"
         },
-        "source": "ソース"
+        "source": "ソース",
+        "all_reports": "すべてのレポート"
     },
     "assess": {
         "source": "ソース",
@@ -2830,6 +2831,48 @@
             "conformance": "適合性の詳細 (JSON)",
             "conformance_hint": "JSON オブジェクト。そのキーは適合性ドキュメント (GCVE-BCP-06) にマージされます。",
             "conformance_invalid": "JSON オブジェクトを入力してください。",
+            "conformance_title": "適合性の詳細",
+            "conformance_intro": "GNA の適合性ドキュメントで、その運営方法について宣言する内容です。回答しなかった質問はドキュメントに含まれません。",
+            "conformance_computed": "割り当ての品質、相互運用性、同期は、公開されたレコードから算出されます。",
+            "conformance_advanced": "その他の詳細 (JSON)",
+            "conformance_url_invalid": "http または https の URL を入力してください。",
+            "conformance_days_invalid": "日数を 0 以上の整数で入力してください。",
+            "conformance_sections": {
+                "governance": "ガバナンス",
+                "disclosure_process": "開示プロセス"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "公開された開示ポリシー",
+                "disclosure_policy_url": "開示ポリシーの URL",
+                "disclosure_policy_last_updated": "開示ポリシーの最終更新日",
+                "has_security_contact": "セキュリティ連絡先",
+                "security_contact_type": "セキュリティ連絡先の手段",
+                "security_contact_pgp_available": "セキュリティ連絡先の PGP 鍵",
+                "operator_publicly_identified": "運営者の公表",
+                "scope_defined": "割り当て範囲の定義",
+                "conflict_of_interest_statement": "利益相反に関する声明",
+                "disclosure_model": "開示モデル",
+                "supports_embargo_process": "エンバーゴへの対応",
+                "embargo_policy_public": "エンバーゴポリシーの公開",
+                "average_embargo_duration_days": "平均エンバーゴ期間 (日)",
+                "human_review_required": "公開前の人手によるレビュー",
+                "review_sla_days": "レビューの目標期間 (日)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "メール",
+                    "webform": "Web フォーム",
+                    "pgp": "PGP",
+                    "other": "その他"
+                },
+                "disclosure_model": {
+                    "cvd": "協調された開示 (CVD)",
+                    "partial_cvd": "部分的に協調された開示",
+                    "immediate_full_disclosure": "即時の完全開示",
+                    "automated_publication": "自動公開",
+                    "private_publication": "限定公開"
+                }
+            },
             "directory_confirmed": "gcve.eu のディレクトリに登録されている GNA {id} の名前:",
             "directory_checked": "確認日時: {at}",
             "directory_unknown": "gcve.eu のディレクトリに GNA {id} が掲載されていないため、そのレコードを公開できません。",

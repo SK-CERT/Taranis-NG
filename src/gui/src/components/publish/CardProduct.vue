@@ -92,13 +92,6 @@
                                 >
                                 <span aria-hidden="true">{{ formatNumber(reportItemsCount) }}</span>
                             </span>
-
-                            <span
-                                v-if="card.subtitle"
-                                class="product-card__subtitle"
-                            >
-                                <bdi dir="auto">{{ card.subtitle }}</bdi>
-                            </span>
                         </div>
                     </div>
 
@@ -344,15 +337,6 @@
         font-weight: 650;
     }
 
-    .product-card__subtitle {
-        overflow: hidden;
-        min-width: 0;
-        color: rgba(var(--v-theme-on-surface), 0.62);
-        font-size: 0.78rem;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
     .product-card__actions {
         padding-inline-start: 0.5rem;
         border-inline-start: 1px solid rgba(var(--v-theme-outline), 0.24);
@@ -363,8 +347,7 @@
     }
 
     @media (max-width: 760px) {
-        .product-card__updated,
-        .product-card__subtitle {
+        .product-card__updated {
             display: none;
         }
     }

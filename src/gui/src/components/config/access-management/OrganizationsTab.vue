@@ -54,18 +54,21 @@
                 </template>
 
                 <template #item.actions="{ item }">
-                    <ActionButton
-                        action="edit"
-                        :title="t('common.edit')"
-                        class="me-1"
-                        @click="handleEdit(asOrganizationItem(item))"
-                    />
-                    <ActionButton
-                        v-if="canDelete"
-                        action="delete"
-                        :title="t('common.delete')"
-                        @click="handleDelete(asOrganizationItem(item))"
-                    />
+                    <!-- One row: the description column leaves the actions too little width to keep them side by side. -->
+                    <div class="d-flex justify-end flex-nowrap">
+                        <ActionButton
+                            action="edit"
+                            :title="t('common.edit')"
+                            class="me-1"
+                            @click="handleEdit(asOrganizationItem(item))"
+                        />
+                        <ActionButton
+                            v-if="canDelete"
+                            action="delete"
+                            :title="t('common.delete')"
+                            @click="handleDelete(asOrganizationItem(item))"
+                        />
+                    </div>
                 </template>
             </v-data-table>
         </v-card>

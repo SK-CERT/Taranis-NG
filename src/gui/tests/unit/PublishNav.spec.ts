@@ -33,7 +33,9 @@ vi.mock('@/api/publish', async (importOriginal) => ({
 
 const productPresets = [
     { id: 3, name: 'Advisory', icon: 'mdi-shield-alert' },
-    { id: 5, name: 'Weekly bulletin', icon: null }
+    { id: 5, name: 'Weekly bulletin', icon: null, enabled: true },
+    // Switched off: no new products are made with it, so the sidebar leaves it out.
+    { id: 7, name: 'Retired digest', icon: null, enabled: false }
 ]
 
 type Wrapper = ReturnType<typeof mountWithPlugins>
@@ -86,6 +88,14 @@ describe('PublishNav', () => {
     it('lists all products when the route names a product preset the user cannot see', async () => {
         await mountNav({ productPresetId: '9' })
 
+        expect(router.replace).toHaveBeenCalledWith('/publish')
+    })
+
+    it('leaves a switched-off product preset out, and lists all products for a route to it', async () => {
+        const nav = await mountNav({ productPresetId: '7' })
+
+        expect(nav.find('[data-group-id="7"]').exists()).toBe(false)
+        expect(nav.text()).not.toContain('Retired digest')
         expect(router.replace).toHaveBeenCalledWith('/publish')
     })
 })

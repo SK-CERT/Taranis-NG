@@ -940,7 +940,8 @@
             "option_search": "खोज से मिले समाचार आइटम",
             "option_osint": "OSINT डेटाबेस"
         },
-        "source": "स्रोत"
+        "source": "स्रोत",
+        "all_reports": "सभी रिपोर्टें"
     },
     "assess": {
         "source": "स्रोत",
@@ -2830,6 +2831,48 @@
             "conformance": "अनुरूपता का विवरण (JSON)",
             "conformance_hint": "एक JSON ऑब्जेक्ट; इसकी कुंजियाँ अनुरूपता दस्तावेज़ (GCVE-BCP-06) में मिला दी जाती हैं।",
             "conformance_invalid": "JSON ऑब्जेक्ट दर्ज करें।",
+            "conformance_title": "अनुरूपता का विवरण",
+            "conformance_intro": "GNA का अनुरूपता दस्तावेज़ उसके संचालन के बारे में क्या घोषित करता है। जिस प्रश्न का उत्तर नहीं दिया गया है, उसे दस्तावेज़ में शामिल नहीं किया जाता।",
+            "conformance_computed": "आवंटन की गुणवत्ता, अंतरसंचालनीयता और सिंक्रनाइज़ेशन प्रकाशित रिकॉर्ड से निर्धारित किए जाते हैं।",
+            "conformance_advanced": "अधिक विवरण (JSON)",
+            "conformance_url_invalid": "http या https URL दर्ज करें।",
+            "conformance_days_invalid": "दिनों की पूर्ण संख्या दर्ज करें, 0 या अधिक।",
+            "conformance_sections": {
+                "governance": "शासन व्यवस्था",
+                "disclosure_process": "प्रकटीकरण प्रक्रिया"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "सार्वजनिक प्रकटीकरण नीति",
+                "disclosure_policy_url": "प्रकटीकरण नीति का URL",
+                "disclosure_policy_last_updated": "प्रकटीकरण नीति का अंतिम अद्यतन",
+                "has_security_contact": "सुरक्षा संपर्क",
+                "security_contact_type": "सुरक्षा संपर्क का माध्यम",
+                "security_contact_pgp_available": "सुरक्षा संपर्क के लिए PGP कुंजी",
+                "operator_publicly_identified": "संचालक की सार्वजनिक पहचान",
+                "scope_defined": "आवंटन का दायरा परिभाषित",
+                "conflict_of_interest_statement": "हितों के टकराव की घोषणा",
+                "disclosure_model": "प्रकटीकरण मॉडल",
+                "supports_embargo_process": "एम्बार्गो का समर्थन",
+                "embargo_policy_public": "एम्बार्गो नीति सार्वजनिक",
+                "average_embargo_duration_days": "औसत एम्बार्गो (दिन)",
+                "human_review_required": "प्रकाशन से पहले मानवीय समीक्षा",
+                "review_sla_days": "समीक्षा का लक्ष्य समय (दिन)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "ई-मेल",
+                    "webform": "वेब फ़ॉर्म",
+                    "pgp": "PGP",
+                    "other": "अन्य"
+                },
+                "disclosure_model": {
+                    "cvd": "समन्वित प्रकटीकरण (CVD)",
+                    "partial_cvd": "आंशिक रूप से समन्वित प्रकटीकरण",
+                    "immediate_full_disclosure": "तत्काल पूर्ण प्रकटीकरण",
+                    "automated_publication": "स्वचालित प्रकाशन",
+                    "private_publication": "निजी प्रकाशन"
+                }
+            },
             "directory_confirmed": "gcve.eu निर्देशिका में GNA {id} इस नाम से दर्ज है:",
             "directory_checked": "{at} को जाँचा गया",
             "directory_unknown": "gcve.eu निर्देशिका में GNA {id} दर्ज नहीं है, इसलिए इसके रिकॉर्ड प्रकाशित नहीं किए जा सकते।",

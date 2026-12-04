@@ -940,7 +940,8 @@
             "option_search": "news items from search",
             "option_osint": "OSINT database"
         },
-        "source": "SOURCE"
+        "source": "SOURCE",
+        "all_reports": "All Reports"
     },
     "assess": {
         "source": "Source",
@@ -2830,6 +2831,48 @@
             "conformance": "Conformance details (JSON)",
             "conformance_hint": "A JSON object; its keys are merged into the conformance document (GCVE-BCP-06).",
             "conformance_invalid": "Enter a JSON object.",
+            "conformance_title": "Conformance details",
+            "conformance_intro": "What the GNA's conformance document declares about how it is run. A question left unanswered is left out of the document.",
+            "conformance_computed": "Allocation quality, interoperability and synchronization are worked out from the published records.",
+            "conformance_advanced": "More details (JSON)",
+            "conformance_url_invalid": "Enter an http or https URL.",
+            "conformance_days_invalid": "Enter a whole number of days, 0 or more.",
+            "conformance_sections": {
+                "governance": "Governance",
+                "disclosure_process": "Disclosure process"
+            },
+            "conformance_fields": {
+                "has_public_disclosure_policy": "Public disclosure policy",
+                "disclosure_policy_url": "Disclosure policy URL",
+                "disclosure_policy_last_updated": "Disclosure policy last updated",
+                "has_security_contact": "Security contact",
+                "security_contact_type": "Security contact by",
+                "security_contact_pgp_available": "PGP key for the security contact",
+                "operator_publicly_identified": "Operator publicly identified",
+                "scope_defined": "Allocation scope defined",
+                "conflict_of_interest_statement": "Conflict-of-interest statement",
+                "disclosure_model": "Disclosure model",
+                "supports_embargo_process": "Supports embargoes",
+                "embargo_policy_public": "Embargo policy public",
+                "average_embargo_duration_days": "Average embargo (days)",
+                "human_review_required": "Human review before publication",
+                "review_sla_days": "Review target (days)"
+            },
+            "conformance_choices": {
+                "security_contact_type": {
+                    "email": "E-mail",
+                    "webform": "Web form",
+                    "pgp": "PGP",
+                    "other": "Other"
+                },
+                "disclosure_model": {
+                    "cvd": "Coordinated disclosure (CVD)",
+                    "partial_cvd": "Partly coordinated disclosure",
+                    "immediate_full_disclosure": "Immediate full disclosure",
+                    "automated_publication": "Automated publication",
+                    "private_publication": "Private publication"
+                }
+            },
             "directory_confirmed": "The gcve.eu directory lists GNA {id} as",
             "directory_checked": "Checked {at}",
             "directory_unknown": "The gcve.eu directory does not list GNA {id}, so its records cannot be published.",

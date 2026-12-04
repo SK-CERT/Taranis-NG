@@ -131,13 +131,25 @@ export const numberLinks = (links: Iterable<LinkValue>, texts: Iterable<unknown>
 export const citedKeys = (text: unknown): string[] =>
     typeof text === 'string' ? Array.from(text.matchAll(LINK_TOKEN_RE), (match) => match[1] as string) : []
 
+/** A citation token at the end of a text. */
+const TOKEN_AT_END_RE = new RegExp(`\\[#${LINK_KEY_PATTERN}\\]$`)
+
+/** The longest citation token: "[#", the longest key and "]". */
+export const LINK_TOKEN_MAX_LENGTH = 15
+
+/**
+ * Whether a citation inserted after `before` needs a space first: after a word it does, as in
+ * "Fixed upstream [#k3f9a2]"; at the start, after whitespace and right after another citation
+ * ("[#k3f9a2][#p0q1r2]", shown as [1][2]) it does not.
+ */
+export const needsCitationSpacer = (before: string): boolean => before !== '' && !/\s$/.test(before) && !TOKEN_AT_END_RE.test(before)
+
 /** Insert `token` in place of the selection `start`..`end` and return the text and the caret after it. */
 export const insertAtCaret = (text: string, token: string, start?: number | null, end?: number | null) => {
     const from = Math.min(Math.max(start ?? text.length, 0), text.length)
     const to = Math.min(Math.max(end ?? from, from), text.length)
     const before = text.slice(0, from)
-    // Separate the citation from a preceding word, as in "Fixed upstream [#k3f9a2]".
-    const spacer = before && !/\s$/.test(before) ? ' ' : ''
+    const spacer = needsCitationSpacer(before) ? ' ' : ''
     const inserted = `${spacer}${token}`
     return { text: `${before}${inserted}${text.slice(to)}`, caret: from + inserted.length }
 }

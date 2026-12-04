@@ -38,7 +38,10 @@
     onMounted(async () => {
         try {
             const response = await getAllUserProductPresets()
-            const productPresets = (response?.data?.items as ProductPreset[]) || []
+            // Only the presets products are made with: one switched off is left out (its products stay under All).
+            const productPresets = ((response?.data?.items as ProductPreset[]) || []).filter(
+                (productPreset) => productPreset.enabled !== false
+            )
             links.value = [
                 ALL_LINK,
                 ...productPresets.map((productPreset) => ({
@@ -49,7 +52,7 @@
                     route: `/publish/${productPreset.id}`
                 }))
             ]
-            // A product preset the user may no longer see (deleted, or its ACL changed): list them all.
+            // A product preset the user may no longer see (deleted, switched off, or its ACL changed): list them all.
             if (!links.value.some((link) => link.id === activeId.value)) {
                 router.replace('/publish')
             }

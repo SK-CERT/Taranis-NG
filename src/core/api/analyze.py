@@ -71,13 +71,17 @@ class ReportItems(Resource):
             if request.args.get("type"):
                 # Only reports of a shipped type (its system_key): the GCVE and CVE products take CVD Reports alone.
                 report_filter["type"] = request.args["type"]
+            if request.args.get("report_item_type_id"):
+                # Only reports of one report type: the one picked in the Analyze sidebar.
+                report_filter["report_item_type_id"] = int(request.args["report_item_type_id"])
             report_filter.update(tag.list_filter(request.args))
 
             group = request.args.get("group")
             offset = max(int(request.args.get("offset", 0)), 0)
             limit = min(max(int(request.args.get("limit", 50)), 1), 200)
         except ValueError:
-            return {"error": "Invalid list parameters: offset, limit and ids must be whole numbers"}, HTTPStatus.BAD_REQUEST
+            msg = "Invalid list parameters: offset, limit, ids and report_item_type_id must be whole numbers"
+            return {"error": msg}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Get ReportItems failed"
             logger.exception(f"{msg}: {ex}")

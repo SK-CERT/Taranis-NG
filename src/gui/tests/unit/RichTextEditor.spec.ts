@@ -117,6 +117,30 @@ describe('RichTextEditor', () => {
     })
 })
 
+describe('RichTextEditor citations', () => {
+    type Exposed = { insertText: (text: string) => void }
+
+    // Puts the cursor at the end of the text and inserts a citation there.
+    const citeAtEnd = (target: VueWrapper, token: string): string => {
+        const editor = editorOf(target)
+        editor.commands.setTextSelection(editor.state.doc.content.size - 1)
+        ;(target.vm as unknown as Exposed).insertText(token)
+        return editor.getHTML()
+    }
+
+    it('separates a citation from the word before it', async () => {
+        expect(citeAtEnd(await mountEditor({ modelValue: '<p>Fixed upstream</p>' }), '[#aaaaaa]')).toBe('<p>Fixed upstream [#aaaaaa]</p>')
+    })
+
+    it('adds no space after a space, at the start of a paragraph or right after another citation', async () => {
+        expect(citeAtEnd(await mountEditor({ modelValue: '<p>Fixed </p>' }), '[#aaaaaa]')).toBe('<p>Fixed [#aaaaaa]</p>')
+        wrapper?.unmount()
+        expect(citeAtEnd(await mountEditor({ modelValue: '<p>First</p><p></p>' }), '[#aaaaaa]')).toBe('<p>First</p><p>[#aaaaaa]</p>')
+        wrapper?.unmount()
+        expect(citeAtEnd(await mountEditor({ modelValue: '<p>See [#aaaaaa]</p>' }), '[#bbbbbb]')).toBe('<p>See [#aaaaaa][#bbbbbb]</p>')
+    })
+})
+
 describe('RichTextEditor links', () => {
     const LINKED = '<p>See <a href="https://example.com/advisory">the advisory</a></p>'
 

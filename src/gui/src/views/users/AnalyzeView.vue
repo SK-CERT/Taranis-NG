@@ -7,6 +7,7 @@
                 title="nav_menu.report_items"
                 total-count-title="toolbar_filter.total_count"
                 :show-add-button="canCreateReportItem"
+                :report-item-type-id="reportItemTypeId"
                 @update-filter="updateFilter"
                 @update-data="updateData"
                 @add-new="handleAddNew"
@@ -19,6 +20,7 @@
                 :remote-reports="false"
                 :selection="analyzeStore.getSelectionReport"
                 :disable-actions="isRemoteScope"
+                :report-item-type-id="reportItemTypeId"
                 @new-data-loaded="newDataLoaded"
                 @update-showing-count="updateShowingCount"
                 @show-report-item-detail="showReportItemDetail"
@@ -46,7 +48,7 @@
     import ContentDataAnalyze from '@/components/analyze/ContentDataAnalyze.vue'
     import NewReportItem from '@/components/analyze/NewReportItem.vue'
     import RemoteReportItem from '@/components/analyze/RemoteReportItem.vue'
-    import { isRemoteAnalyzeRoute } from '@/utils/analyze-routing'
+    import { isRemoteAnalyzeRoute, routeReportTypeId } from '@/utils/analyze-routing'
 
     // The arrow keys move through the cards, Enter opens one; the card under the mouse is the current one.
     useListKeyboard('.analyze-list')
@@ -60,6 +62,8 @@
     const remoteReportItemRef = ref<any>(null)
 
     const isRemoteScope = computed(() => isRemoteAnalyzeRoute(route))
+    // The report type picked in the sidebar (/analyze/:scope/:reportTypeId); null lists every type.
+    const reportItemTypeId = computed(() => routeReportTypeId(route))
 
     watch(
         isRemoteScope,

@@ -62,7 +62,8 @@ const routes: RouteRecordRaw[] = [
         redirect: createLegacyAnalyzeRedirect
     },
     {
-        path: '/analyze/:scope',
+        // A scope (local, or a remote group's reports), and optionally one report type.
+        path: '/analyze/:scope/:reportTypeId(\\d+)?',
         name: 'analyze',
         components: {
             default: () => import('./views/users/AnalyzeView.vue'),

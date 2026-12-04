@@ -151,19 +151,15 @@
                 </AttributeValueLayout>
             </div>
 
+            <!-- The Add value button every attribute has, as wide as the list leaves it. -->
             <div class="link-list__footer d-flex ga-2 mt-1">
-                <v-btn
+                <AttributeAddButton
                     v-if="canInsert"
-                    variant="flat"
-                    size="small"
                     class="flex-grow-1"
                     :title="t('links.add')"
-                    :aria-label="t('links.add')"
                     data-test="link-add"
                     @click="emit('insert', values.length)"
-                >
-                    <v-icon>{{ ICONS.PLUS }}</v-icon>
-                </v-btn>
+                />
                 <slot name="actions" />
             </div>
         </template>
@@ -181,6 +177,7 @@
     import { computed, ref, toRaw } from 'vue'
     import { useI18n } from 'vue-i18n'
     import AttributeValueLayout from '@/components/common/attribute/AttributeValueLayout.vue'
+    import AttributeAddButton from '@/components/common/buttons/AttributeAddButton.vue'
     import AttributeFieldDeleteButton from '@/components/common/buttons/AttributeFieldDeleteButton.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import { ICONS } from '@/config/ui-constants'
