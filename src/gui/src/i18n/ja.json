@@ -227,6 +227,7 @@
         "no_organization": "組織なし"
     },
     "main_menu": {
+        "resize_sidebar": "サイドバーの幅を変更",
         "enter": "入力",
         "assess": "評価",
         "analyze": "分析",

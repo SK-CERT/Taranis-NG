@@ -227,6 +227,7 @@
         "no_organization": "Brak organizacji"
     },
     "main_menu": {
+        "resize_sidebar": "Zmień szerokość panelu bocznego",
         "enter": "Wprowadź",
         "assess": "Oceń",
         "analyze": "Analizuj",

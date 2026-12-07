@@ -25,6 +25,7 @@ const sharedGlobals = {
     Element: 'readonly',
     Node: 'readonly',
     MouseEvent: 'readonly',
+    PointerEvent: 'readonly',
     MessageEvent: 'readonly',
     KeyboardEvent: 'readonly',
     DragEvent: 'readonly',

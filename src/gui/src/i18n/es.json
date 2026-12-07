@@ -227,6 +227,7 @@
         "no_organization": "Sin organización"
     },
     "main_menu": {
+        "resize_sidebar": "Cambiar el ancho de la barra lateral",
         "enter": "Introducir",
         "assess": "Evaluar",
         "analyze": "Analizar",

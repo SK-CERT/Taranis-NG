@@ -227,6 +227,7 @@
         "no_organization": "Geen organisatie"
     },
     "main_menu": {
+        "resize_sidebar": "Breedte van de zijbalk aanpassen",
         "enter": "Invoeren",
         "assess": "Beoordelen",
         "analyze": "Analyseren",

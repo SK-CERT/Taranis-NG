@@ -227,6 +227,7 @@
         "no_organization": "소속 조직 없음"
     },
     "main_menu": {
+        "resize_sidebar": "사이드바 너비 조절",
         "enter": "입력",
         "assess": "평가",
         "analyze": "분석",

@@ -227,6 +227,7 @@
         "no_organization": "لا توجد مؤسسة"
     },
     "main_menu": {
+        "resize_sidebar": "تغيير عرض الشريط الجانبي",
         "enter": "إدخال",
         "assess": "تقييم",
         "analyze": "تحليل",

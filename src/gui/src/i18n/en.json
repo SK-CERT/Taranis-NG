@@ -227,6 +227,7 @@
         "no_organization": "No organization"
     },
     "main_menu": {
+        "resize_sidebar": "Resize sidebar",
         "enter": "Enter",
         "assess": "Assess",
         "analyze": "Analyze",
