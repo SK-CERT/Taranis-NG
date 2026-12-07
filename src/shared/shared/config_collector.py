@@ -234,26 +234,6 @@ class ConfigCollector(ConfigBase):
         )
         self.modules.append(mod)
 
-        mod = ModuleType("TWITTER_COLLECTOR", "Twitter Collector", "Collector for gathering data from Twitter")
-        mod.parameters = self.add_default()
-        mod.parameters.extend(
-            [
-                ParamType("TWITTER_API_KEY", "Twitter API key", "API key of Twitter account", ParameterType.STRING),
-                ParamType("TWITTER_API_KEY_SECRET", "Twitter API key secret", "API key secret of Twitter account", ParameterType.STRING),
-                ParamType("TWITTER_ACCESS_TOKEN", "Twitter access token", "Twitter access token of Twitter account", ParameterType.STRING),
-                ParamType(
-                    "TWITTER_ACCESS_TOKEN_SECRET",
-                    "Twitter access token secret",
-                    "Twitter access token secret of Twitter account",
-                    ParameterType.STRING,
-                ),
-                ParamType("SEARCH_KEYWORDS", "Search by keywords", "Search tweets by keywords", ParameterType.STRING),
-                ParamType("SEARCH_HASHTAGS", "Search by hashtags", "Search tweets by hashtags", ParameterType.STRING),
-                ParamType("NUMBER_OF_TWEETS", "Number of tweets", "How many tweets will be provided", ParameterType.NUMBER),
-            ],
-        )
-        self.modules.append(mod)
-
         mod = ModuleType("WEB_COLLECTOR", "Web Collector", "Collector for gathering data from web page")
         mod.parameters = self.add_default()
         mod.parameters.extend(

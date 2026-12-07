@@ -14,7 +14,6 @@ from collectors.email_collector import EmailCollector
 from collectors.rss_collector import RSSCollector
 from collectors.scheduled_tasks_collector import ScheduledTasksCollector
 from collectors.slack_collector import SlackCollector
-from collectors.twitter_collector import TwitterCollector
 from collectors.web_collector import WebCollector
 
 collectors = {}
@@ -89,7 +88,6 @@ def initialize_after_core_is_ready() -> None:
     register_collector(RSSCollector())
     register_collector(CSAFCollector())
     register_collector(WebCollector())
-    register_collector(TwitterCollector())
     register_collector(EmailCollector())
     register_collector(SlackCollector())
     register_collector(ScheduledTasksCollector())

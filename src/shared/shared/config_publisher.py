@@ -86,20 +86,6 @@ class ConfigPublisher(ConfigBase):
         ]
         self.modules.append(mod)
 
-        mod = ModuleType("TWITTER_PUBLISHER", "Twitter Publisher", "Publisher for publishing to Twitter account")
-        mod.parameters = [
-            ParamType("TWITTER_API_KEY", "Twitter API key", "API key of Twitter account", ParameterType.STRING),
-            ParamType("TWITTER_API_KEY_SECRET", "Twitter API key secret", "API key secret of Twitter account", ParameterType.STRING),
-            ParamType("TWITTER_ACCESS_TOKEN", "Twitter access token", "Twitter access token of Twitter account", ParameterType.STRING),
-            ParamType(
-                "TWITTER_ACCESS_TOKEN_SECRET",
-                "Twitter access token secret",
-                "Twitter access token secret of Twitter account",
-                ParameterType.STRING,
-            ),
-        ]
-        self.modules.append(mod)
-
         mod = ModuleType("MASTODON_PUBLISHER", "Mastodon Publisher", "Publisher for posting to Mastodon account")
         mod.parameters = [
             ParamType("MASTODON_ACCESS_TOKEN", "Mastodon access token", "Mastodon access token of Mastodon account", ParameterType.STRING),

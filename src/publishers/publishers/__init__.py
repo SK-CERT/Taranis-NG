@@ -6,6 +6,5 @@ __all__ = [
     "ftp_publisher",
     "mastodon_publisher",
     "sftp_publisher",
-    "twitter_publisher",
     "wordpress_publisher",
 ]
