@@ -9,7 +9,6 @@ from publishers.ftp_publisher import FTPPublisher
 from publishers.mastodon_publisher import MASTODONPublisher
 from publishers.misp_publisher import MISPPublisher
 from publishers.sftp_publisher import SFTPPublisher
-from publishers.twitter_publisher import TWITTERPublisher
 from publishers.wordpress_publisher import WORDPRESSPublisher
 
 publishers = {}
@@ -21,7 +20,6 @@ def initialize() -> None:
     register_publisher(SFTPPublisher())
     register_publisher(EMAILPublisher())
     register_publisher(MASTODONPublisher())
-    register_publisher(TWITTERPublisher())
     register_publisher(WORDPRESSPublisher())
     register_publisher(MISPPublisher())
 

@@ -227,6 +227,7 @@
         "no_organization": "Aucune organisation"
     },
     "main_menu": {
+        "resize_sidebar": "Redimensionner la barre latérale",
         "enter": "Saisir",
         "assess": "Évaluer",
         "analyze": "Analyser",

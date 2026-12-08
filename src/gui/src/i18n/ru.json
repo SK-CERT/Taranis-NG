@@ -227,6 +227,7 @@
         "no_organization": "Нет организации"
     },
     "main_menu": {
+        "resize_sidebar": "Изменить ширину боковой панели",
         "enter": "Ввод",
         "assess": "Оценка",
         "analyze": "Анализ",

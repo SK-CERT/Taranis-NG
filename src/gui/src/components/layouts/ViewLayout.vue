@@ -1,9 +1,12 @@
 <template>
     <div
         class="view"
-        :class="{ 'view--integrated-toolbar': integratedToolbar }"
+        :class="{ 'view--integrated-toolbar': integratedToolbar, 'view--document-scroll': documentScroll }"
     >
-        <div class="view-panel">
+        <div
+            v-if="$slots['panel']"
+            class="view-panel"
+        >
             <slot name="panel" />
         </div>
         <div class="view-content">
@@ -16,9 +19,11 @@
     withDefaults(
         defineProps<{
             integratedToolbar?: boolean
+            documentScroll?: boolean
         }>(),
         {
-            integratedToolbar: false
+            integratedToolbar: false,
+            documentScroll: false
         }
     )
 </script>
@@ -30,7 +35,7 @@
         height: 100%;
         width: 100%;
         min-width: 0;
-        padding: clamp(0.4rem, 0.8vw, 0.75rem);
+        padding: var(--workspace-gutter);
         gap: 0.7rem;
         background-color: var(--review-workspace);
         background-image: var(--v-workspace-gradient, none);
@@ -62,16 +67,29 @@
         gap: 0;
     }
 
-    .view--integrated-toolbar .view-panel {
+    .view--document-scroll {
+        flex: 1 0 auto;
+        height: auto;
+    }
+
+    .view--document-scroll .view-content {
+        overflow: visible;
+        background: rgb(var(--v-theme-surface));
+    }
+
+    .view--integrated-toolbar .view-panel,
+    .view--document-scroll .view-content {
         border: 2px solid rgb(var(--v-theme-surface));
         border-inline-width: 5px;
-        border-radius: 4px 4px 0 0;
         box-shadow: 0 3px 10px rgba(18, 44, 70, 0.16);
+    }
+
+    .view--integrated-toolbar .view-panel {
+        border-radius: 4px 4px 0 0;
     }
 
     @media (max-width: 700px) {
         .view {
-            padding: 0.35rem;
             gap: 0.35rem;
         }
 

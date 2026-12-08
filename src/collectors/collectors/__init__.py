@@ -12,6 +12,5 @@ __all__ = [
     "email_collector",
     "rss_collector",
     "slack_collector",
-    "twitter_collector",
     "web_collector",
 ]

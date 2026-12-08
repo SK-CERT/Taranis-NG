@@ -227,6 +227,7 @@
         "no_organization": "Không có tổ chức"
     },
     "main_menu": {
+        "resize_sidebar": "Đổi chiều rộng thanh bên",
         "enter": "Nhập",
         "assess": "Đánh giá",
         "analyze": "Phân tích",

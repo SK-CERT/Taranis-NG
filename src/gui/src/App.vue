@@ -11,18 +11,25 @@
         />
 
         <!-- Side navigation drawer - only shown when authenticated -->
-        <v-navigation-drawer
+        <AppNavigation
             v-if="showNavigation"
             v-model="navVisible"
-            width="160"
-            class="app-navigation"
+            :resizable="!isConfigurationRoute"
         >
             <router-view name="nav" />
-        </v-navigation-drawer>
+        </AppNavigation>
 
         <v-main :class="{ 'configuration-view': isConfigurationRoute }">
             <!-- Never retain a protected view after local credentials disappear. -->
-            <router-view v-if="isAuth || route.path === '/login'" />
+            <ViewLayout
+                v-if="isAuth && isConfigurationRoute"
+                document-scroll
+            >
+                <template #content>
+                    <router-view />
+                </template>
+            </ViewLayout>
+            <router-view v-else-if="isAuth || route.path === '/login'" />
         </v-main>
 
         <!-- Notification component -->
@@ -43,8 +50,10 @@
     import { useAppTheme } from '@/composables/useAppTheme'
     import { useAuth } from '@/composables/useAuth'
     import { useSSE } from '@/composables/useSSE'
+    import AppNavigation from '@/components/AppNavigation.vue'
     import MainMenu from '@/components/MainMenu.vue'
     import NotificationSnackbar from '@/components/common/NotificationSnackbar.vue'
+    import ViewLayout from '@/components/layouts/ViewLayout.vue'
     import { resolveLocale, synchronizeLocalePresentation } from '@/i18n'
 
     const { locale } = useI18n()
@@ -329,6 +338,7 @@
 
     /* Global styles */
     .taranis {
+        --workspace-gutter: clamp(0.4rem, 0.8vw, 0.75rem);
         font-family:
             'Roboto',
             ui-sans-serif,
@@ -339,6 +349,12 @@
         height: 100vh;
         letter-spacing: 0.005em;
         background: rgb(var(--v-theme-background));
+    }
+
+    @media (max-width: 700px) {
+        .taranis {
+            --workspace-gutter: 0.35rem;
+        }
     }
 
     .v-main {
@@ -353,10 +369,6 @@
         display: flex;
         flex-direction: column;
         min-height: 0;
-    }
-
-    .app-navigation {
-        background-color: var(--color-drawer-bg) !important;
     }
 
     /* Filled (flat/elevated) colored buttons should use their themed on-color for the
@@ -404,12 +416,6 @@
         min-width: 90px;
     }
 
-    @media (max-width: 900px) {
-        .app-navigation {
-            width: 152px !important;
-        }
-    }
-
     /* Selected tab: primary text and icon. */
     .v-tab.v-tab--selected,
     .v-tab.v-tab--selected .v-icon {
@@ -440,7 +446,8 @@
         position: sticky;
         top: var(--v-layout-top, 0px);
         z-index: 10;
-        background-color: rgb(var(--v-theme-background)) !important;
+        background-color: rgb(var(--v-theme-surface)) !important;
+        box-shadow: 0 4px 8px -4px rgba(var(--v-shadow-color), 0.28);
     }
 
     .configuration-view .v-data-table .v-data-table__th {

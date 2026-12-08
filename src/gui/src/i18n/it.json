@@ -227,6 +227,7 @@
         "no_organization": "Nessuna organizzazione"
     },
     "main_menu": {
+        "resize_sidebar": "Ridimensiona la barra laterale",
         "enter": "Inserisci",
         "assess": "Valuta",
         "analyze": "Analizza",

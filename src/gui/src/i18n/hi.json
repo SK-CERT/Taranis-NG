@@ -227,6 +227,7 @@
         "no_organization": "कोई संगठन नहीं"
     },
     "main_menu": {
+        "resize_sidebar": "साइडबार की चौड़ाई बदलें",
         "enter": "प्रविष्टि",
         "assess": "आकलन",
         "analyze": "विश्लेषण",

@@ -227,6 +227,7 @@
         "no_organization": "Немає організації"
     },
     "main_menu": {
+        "resize_sidebar": "Змінити ширину бічної панелі",
         "enter": "Введення",
         "assess": "Оцінювання",
         "analyze": "Аналіз",

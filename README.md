@@ -41,7 +41,6 @@ Key capabilities include:
 |           | rss              | read RSS, Atom feeds                                |
 |           | scheduled tasks  | populate feed automatically                         |
 |           | slack            | read [Slack](https://slack.com/) messages           |
-|           | twitter          | receive tweets                                      |
 | Presenter | html             | create HTML from template                           |
 |           | json             | create a json file                                  |
 |           | message          | create a email message from template                |
@@ -52,7 +51,6 @@ Key capabilities include:
 |           | mastodon         | create Mastodon tweet                               |
 |           | misp             | create MISP event                                   |
 |           | ftp, sftp        | upload to FTP, SFTP                                 |
-|           | twitter          | create tweet                                        |
 |           | wordpress        | publish to [WordPress](https://wordpress.org/)      |
 | Bot       | analyst          | extract attributes from text by regular expressions |
 |           | grouping         | group similar items in the news feed                |

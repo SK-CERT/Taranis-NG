@@ -227,6 +227,7 @@
         "no_organization": "Ұйым жоқ"
     },
     "main_menu": {
+        "resize_sidebar": "Бүйірлік панельдің енін өзгерту",
         "enter": "Енгізу",
         "assess": "Бағалау",
         "analyze": "Талдау",

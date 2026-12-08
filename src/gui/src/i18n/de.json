@@ -227,6 +227,7 @@
         "no_organization": "Keine Organisation"
     },
     "main_menu": {
+        "resize_sidebar": "Breite der Seitenleiste ändern",
         "enter": "Erfassen",
         "assess": "Bewerten",
         "analyze": "Analysieren",

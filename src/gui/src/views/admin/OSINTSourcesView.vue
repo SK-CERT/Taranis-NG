@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-2"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
