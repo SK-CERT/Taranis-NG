@@ -227,6 +227,7 @@
         "no_organization": "Žiadna organizácia"
     },
     "main_menu": {
+        "resize_sidebar": "Zmeniť šírku bočného panela",
         "enter": "Vložiť",
         "assess": "Vyhodnotiť",
         "analyze": "Analyzovať",

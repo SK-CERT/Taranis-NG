@@ -227,6 +227,7 @@
         "no_organization": "Kuruluş yok"
     },
     "main_menu": {
+        "resize_sidebar": "Kenar çubuğunun genişliğini değiştir",
         "enter": "Giriş",
         "assess": "Değerlendir",
         "analyze": "Analiz et",

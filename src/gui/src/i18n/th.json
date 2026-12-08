@@ -227,6 +227,7 @@
         "no_organization": "ไม่มีองค์กร"
     },
     "main_menu": {
+        "resize_sidebar": "ปรับความกว้างของแถบด้านข้าง",
         "enter": "ป้อนข้อมูล",
         "assess": "ประเมิน",
         "analyze": "วิเคราะห์",

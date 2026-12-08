@@ -227,6 +227,7 @@
         "no_organization": "无所属组织"
     },
     "main_menu": {
+        "resize_sidebar": "调整侧栏宽度",
         "enter": "录入",
         "assess": "评估",
         "analyze": "分析",

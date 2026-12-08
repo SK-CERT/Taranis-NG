@@ -175,7 +175,7 @@
 <style scoped>
     .config-card-list {
         overflow: hidden;
-        margin: 0 0.7rem 0.7rem;
+        margin-block-end: 0.7rem;
         width: auto;
         border: 2px solid var(--review-panel-border);
         border-radius: 4px;
