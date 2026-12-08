@@ -22,7 +22,7 @@ dependencies = [
     "Jinja2==3.1.6",
     "jsonschema==4.26.0",
     "ldap3==2.10.2rc4",
-    "lxml==6.2.0",
+    "lxml==6.2.1",
     "minisaml==26.1",
     "marshmallow==4.4.0",
     "psycopg[binary]==3.3.9",
