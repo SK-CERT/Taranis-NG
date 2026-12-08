@@ -1563,6 +1563,7 @@
         "format": "Formát",
         "channels": "Kanály",
         "format_only": "Jen formát",
+        "default_checked": "Předvoleno",
         "add_format": "Přidat formát",
         "move_up": "Posunout nahoru",
         "move_down": "Posunout dolů",

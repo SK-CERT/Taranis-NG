@@ -7,6 +7,7 @@ export type ProductPresetDelivery = {
     language: string | null
     product_format_id: number
     publishing_channel_id: string | null
+    default_checked?: boolean
     product_format_title?: string
     publishing_channel_name?: string | null
     publisher_type?: string | null
@@ -56,6 +57,7 @@ export type ProductPresetFormatRow = {
     language: string
     product_format_id: number | null
     channel_ids: string[]
+    default_checked: Record<string, boolean>
 }
 
 let nextRowUid = 1
@@ -68,11 +70,12 @@ export function deliveriesToRows(deliveries: ProductPresetDelivery[]): ProductPr
         const key = JSON.stringify([language, delivery.product_format_id])
         let row = rows.get(key)
         if (!row) {
-            row = { uid: nextRowUid++, language, product_format_id: delivery.product_format_id, channel_ids: [] }
+            row = { uid: nextRowUid++, language, product_format_id: delivery.product_format_id, channel_ids: [], default_checked: {} }
             rows.set(key, row)
         }
         if (delivery.publishing_channel_id && !row.channel_ids.includes(delivery.publishing_channel_id)) {
             row.channel_ids.push(delivery.publishing_channel_id)
+            row.default_checked[delivery.publishing_channel_id] = delivery.default_checked !== false
         }
     }
     return [...rows.values()]
@@ -86,11 +89,18 @@ export function rowsToDeliveries(rows: ProductPresetFormatRow[]): ProductPresetD
             const language = row.language === OWN_LANGUAGE ? null : row.language
             const product_format_id = row.product_format_id as number
             return row.channel_ids.length > 0
-                ? row.channel_ids.map((channelId) => ({ language, product_format_id, publishing_channel_id: channelId }))
-                : [{ language, product_format_id, publishing_channel_id: null }]
+                ? row.channel_ids.map((channelId) => ({
+                      language,
+                      product_format_id,
+                      publishing_channel_id: channelId,
+                      default_checked: row.default_checked[channelId] !== false
+                  }))
+                : // Format only: nothing is sent, so there is no tick to store. Leaving the field out
+                  // keeps it meaning "as it has always been" rather than inventing a value.
+                  [{ language, product_format_id, publishing_channel_id: null }]
         })
 }
 
 export function newFormatRow(): ProductPresetFormatRow {
-    return { uid: nextRowUid++, language: OWN_LANGUAGE, product_format_id: null, channel_ids: [] }
+    return { uid: nextRowUid++, language: OWN_LANGUAGE, product_format_id: null, channel_ids: [], default_checked: {} }
 }

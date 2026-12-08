@@ -102,10 +102,9 @@ class _Bind:
         self.executed.append((str(statement), parameters))
 
 
-def test_the_provider_revision_follows_the_cna_one_and_is_the_head() -> None:
+def test_the_provider_revision_follows_the_cna_one() -> None:
     module = _load_provider()
     assert (module.revision, module.down_revision) == ("a3f8c6e1d5b9", "9e4b2d7c1a38")
-    assert _children("a3f8c6e1d5b9") == []
 
 
 def test_the_provider_is_seeded_once_with_shared_gcve_and_removed_on_downgrade() -> None:

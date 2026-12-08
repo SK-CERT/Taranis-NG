@@ -1563,6 +1563,7 @@
         "format": "格式",
         "channels": "渠道",
         "format_only": "仅格式",
+        "default_checked": "预选",
         "add_format": "添加格式",
         "move_up": "上移",
         "move_down": "下移",

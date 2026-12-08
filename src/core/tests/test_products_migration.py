@@ -122,7 +122,7 @@ class _Recorder:
 
 
 # Columns of the models that later revisions add (see test_gcve_migration).
-LATER_COLUMNS = {"product_preset": ("system_key", "enabled")}
+LATER_COLUMNS = {"product_preset": ("system_key", "enabled"), "product_preset_delivery": ("default_checked",)}
 
 
 def _shape(table: sa.Table) -> dict:

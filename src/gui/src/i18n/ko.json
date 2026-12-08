@@ -1563,6 +1563,7 @@
         "format": "형식",
         "channels": "채널",
         "format_only": "형식만",
+        "default_checked": "기본 선택",
         "add_format": "형식 추가",
         "move_up": "위로 이동",
         "move_down": "아래로 이동",

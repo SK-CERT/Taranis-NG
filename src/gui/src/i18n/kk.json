@@ -1563,6 +1563,7 @@
         "format": "Пішім",
         "channels": "Арналар",
         "format_only": "Тек пішім",
+        "default_checked": "Алдын таңдалған",
         "add_format": "Пішім қосу",
         "move_up": "Жоғары жылжыту",
         "move_down": "Төмен жылжыту",

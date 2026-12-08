@@ -86,11 +86,16 @@ def session(monkeypatch: pytest.MonkeyPatch) -> Callable[..., _FakeSession]:
 
 
 def _data(*deliveries: tuple, **fields: object) -> dict:
-    """Deliveries as ``(format, channel)`` or ``(format, channel, language)``."""
+    """Build test data from delivery tuples."""
     return {
         "name": "Advisory",
         "deliveries": [
-            {"product_format_id": delivery[0], "publishing_channel_id": delivery[1], "language": delivery[2] if len(delivery) > 2 else None}
+            {
+                "product_format_id": delivery[0],
+                "publishing_channel_id": delivery[1],
+                "language": delivery[2] if len(delivery) > 2 else None,
+                "default_checked": delivery[3] if len(delivery) > 3 else False,
+            }
             for delivery in deliveries
         ],
         **fields,
@@ -240,6 +245,59 @@ def test_the_languages_of_one_format_go_to_one_channel_each_on_its_own(session: 
         ("cs", 1, "mail-1"),
         (None, 1, "mail-2"),
     ]
+
+
+def test_the_default_of_a_delivery_says_whether_publishing_ticks_it(session: Callable[..., _FakeSession]) -> None:
+    """An admin can leave a channel unticked by default; one that stores nothing is ticked."""
+    session()
+
+    _fields, deliveries, _webs = ProductPreset._checked(_data((1, "mail-1", None, False), (1, "mail-2", None, True), (2, "sftp")))
+
+    assert [(delivery.publishing_channel_id, delivery.default_checked) for delivery in deliveries] == [
+        ("mail-1", False),
+        ("mail-2", True),
+        ("sftp", False),
+    ]
+
+
+def test_a_delivery_keeps_its_default_through_an_update(session: Callable[..., _FakeSession]) -> None:
+    """The stored row is kept when language, format and channel stay, so its default stays too."""
+    stored = ProductPreset("Cyberfeed")
+    czech = ProductPresetDelivery(1, "mail-1", 0, "cs", default_checked=False)
+    stored.deliveries = [czech]
+    session(extra={(ProductPreset, 5): stored})
+
+    updated = ProductPreset.update(5, _data((1, "mail-1", "cs")), "admin")
+
+    assert updated.deliveries[0] is czech
+    assert updated.deliveries[0].default_checked is False
+
+
+def test_an_update_sets_a_delivery_default_the_admin_unticked(session: Callable[..., _FakeSession]) -> None:
+    """The stored row is kept when language, format and channel stay, but takes the new default."""
+    stored = ProductPreset("Cyberfeed")
+    czech = ProductPresetDelivery(1, "mail-1", 0, "cs", default_checked=True)
+    stored.deliveries = [czech]
+    session(extra={(ProductPreset, 5): stored})
+
+    # The admin unticks the channel that was ticked: same language/format/channel, so the row stays.
+    updated = ProductPreset.update(5, _data((1, "mail-1", "cs", False)), "admin")
+
+    assert updated.deliveries[0] is czech
+    assert updated.deliveries[0].default_checked is False
+
+
+def test_a_delivery_whose_language_changed_starts_with_the_submitted_default(session: Callable[..., _FakeSession]) -> None:
+    """Another language is another delivery: the old row's default does not carry over."""
+    stored = ProductPreset("Cyberfeed")
+    czech = ProductPresetDelivery(1, "mail-1", 0, "cs", default_checked=False)
+    stored.deliveries = [czech]
+    session(extra={(ProductPreset, 5): stored})
+
+    updated = ProductPreset.update(5, _data((1, "mail-1", "sk")), "admin")
+
+    assert updated.deliveries[0] is not czech
+    assert updated.deliveries[0].default_checked is False
 
 
 def test_an_update_tells_deliveries_apart_by_language(session: Callable[..., _FakeSession]) -> None:

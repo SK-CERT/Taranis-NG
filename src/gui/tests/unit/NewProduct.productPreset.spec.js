@@ -55,12 +55,13 @@ const VMenuStub = {
     template: '<div class="menu-stub"><slot name="activator" :props="{}" /><slot /></div>'
 }
 
-const delivery = (id, formatId, formatTitle, channelId, channelName) => ({
+const delivery = (id, formatId, formatTitle, channelId, channelName, default_checked = true) => ({
     id,
     product_format_id: formatId,
     product_format_title: formatTitle,
     publishing_channel_id: channelId,
-    publishing_channel_name: channelName
+    publishing_channel_name: channelName,
+    default_checked
 })
 
 // JSON over SFTP, one e-mail to two addresses, a Mastodon post that is only previewed.
@@ -175,6 +176,37 @@ describe('NewProduct product presets', () => {
         expect(wrapper.text()).not.toContain('Mastodon post CZ →')
         expect(wrapper.vm.publicWebNote).toContain('Cyberfeed')
         expect(wrapper.vm.canPublish).toBe(true)
+    })
+
+    it('leaves unticked the channels the product preset does not send to by default', async () => {
+        const wrapper = mountNewProduct()
+        await flushPromises()
+
+        // The same product preset, with one of its two e-mail channels left out of publishing.
+        await chooseProductPreset(wrapper, {
+            ...ADVISORY,
+            deliveries: [
+                delivery(11, 2, 'JSON', 'sftp', 'va2am dev'),
+                delivery(12, 1, 'e-mail CZ', 'mail-1', 'VAMP', false),
+                delivery(13, 1, 'e-mail CZ', 'mail-2', 'jen JARA'),
+                delivery(14, 4, 'Mastodon post CZ', null, null)
+            ]
+        })
+
+        expect(wrapper.vm.tickedDeliveryIds).toEqual([11, 13])
+    })
+
+    it('ticks a channel of a product preset that stores no default', async () => {
+        const wrapper = mountNewProduct()
+        await flushPromises()
+
+        // Stored before the default existed: the deliveries carry no default_checked at all.
+        await chooseProductPreset(wrapper, {
+            ...ADVISORY,
+            deliveries: ADVISORY.deliveries.map(({ default_checked, ...stored }) => stored)
+        })
+
+        expect(wrapper.vm.tickedDeliveryIds).toEqual([11, 12, 13])
     })
 
     it('publishes to the ticked deliveries only', async () => {

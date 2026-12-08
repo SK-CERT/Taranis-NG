@@ -1563,6 +1563,7 @@
         "format": "รูปแบบ",
         "channels": "ช่องทาง",
         "format_only": "รูปแบบเท่านั้น",
+        "default_checked": "เลือกล่วง",
         "add_format": "เพิ่มรูปแบบ",
         "move_up": "เลื่อนขึ้น",
         "move_down": "เลื่อนลง",

@@ -27,6 +27,7 @@ class ProductPresetDeliverySchema(Schema):
     language = fields.Str(load_default=None, allow_none=True)
     product_format_id = fields.Int(required=True)
     publishing_channel_id = fields.Str(load_default=None, allow_none=True)
+    default_checked = fields.Bool(load_default=False)
     product_format_title = fields.Str(dump_only=True)
     publishing_channel_name = fields.Str(dump_only=True, allow_none=True)
     publisher_type = fields.Str(dump_only=True, allow_none=True)

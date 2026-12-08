@@ -1563,6 +1563,7 @@
         "format": "الصيغة",
         "channels": "القنوات",
         "format_only": "الصيغة فقط",
+        "default_checked": "محدد مسبقا",
         "add_format": "إضافة صيغة",
         "move_up": "نقل إلى الأعلى",
         "move_down": "نقل إلى الأسفل",

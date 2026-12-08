@@ -1563,6 +1563,7 @@
         "format": "Formaat",
         "channels": "Kanalen",
         "format_only": "Alleen formaat",
+        "default_checked": "Vooraf geselecteerd",
         "add_format": "Formaat toevoegen",
         "move_up": "Omhoog",
         "move_down": "Omlaag",

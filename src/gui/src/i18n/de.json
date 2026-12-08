@@ -1563,6 +1563,7 @@
         "format": "Format",
         "channels": "Kanäle",
         "format_only": "Nur Format",
+        "default_checked": "Vorausgewählt",
         "add_format": "Format hinzufügen",
         "move_up": "Nach oben",
         "move_down": "Nach unten",
