@@ -143,7 +143,7 @@ point CI uses.
   share.** It stubs `config` and `TARANIS_NG_CORE_URL` the way presenters does, since
   `remote/core_api.py` reads both at import time. The CSAF tests answer every request from
   a fake fetcher and sign their documents with a key generated for the run, so they never
-  reach the network. The RSS, web, Slack and Twitter collectors all reach the network in
+  reach the network. The RSS, web, and Slack collectors all reach the network in
   `collect()` and have no coverage.
 - **`src/publishers/tests` has to bind its own package before pytest does.** It stubs
   `config` like presenters, and works around a service-root/inner-package name clash on

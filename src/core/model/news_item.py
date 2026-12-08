@@ -207,7 +207,7 @@ class NewsItemData(db.Model):
 
     # An item a user typed in Assess has no OSINT source: it goes straight into the group they
     # chose. `entered_by` (their name when they entered it) marks it as such; the user row may
-    # go later. `source_label` keeps the name of the manual source an older item came from.
+    # go later. `source_label` keeps the name of a source that was removed by a migration.
     entered_by = db.Column(db.String(), nullable=True)
     entered_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
     source_label = db.Column(db.String(), nullable=True)
@@ -295,7 +295,7 @@ class NewsItemData(db.Model):
 
     @property
     def osint_source_name(self) -> str:
-        """Return OSINT source name; for an item entered by hand, the manual source it came from, if any."""
+        """Return the current source name or the saved name of a removed source."""
         if self.osint_source:
             return self.osint_source.name
         return self.source_label or ""
