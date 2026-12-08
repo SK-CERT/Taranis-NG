@@ -13,7 +13,7 @@ Core creates the schema from its models itself (``db.create_all()``), so the ste
 already there.
 
 Revision ID: c4d7e2a9b8f1
-Revises: a3f8c6e1d5b9
+Revises: f6c2b9e41a70
 Create Date: 2026-12-07 10:00:00.000000
 
 """
@@ -25,7 +25,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "c4d7e2a9b8f1"
-down_revision = "a3f8c6e1d5b9"
+down_revision = "f6c2b9e41a70"
 branch_labels = None
 depends_on = None
 
