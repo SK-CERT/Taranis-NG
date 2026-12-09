@@ -26,7 +26,9 @@
                 document-scroll
             >
                 <template #content>
-                    <router-view />
+                    <v-defaults-provider :defaults="configurationDefaults">
+                        <router-view />
+                    </v-defaults-provider>
                 </template>
             </ViewLayout>
             <router-view v-else-if="isAuth || route.path === '/login'" />
@@ -75,6 +77,7 @@
     const isAuth = computed(() => authStore.isAuthenticated)
     const showNavigation = computed(() => isAuth.value && route.value.name !== 'dashboard')
     const isConfigurationRoute = computed(() => route.value.path === '/config' || route.value.path.startsWith('/config/'))
+    const configurationDefaults = { VDialog: { transition: 'dialog-transition' } }
 
     // vue-i18n and Vuetify keep separate locale state. Keep both, as well as the
     // browser's language metadata and writing direction, aligned at runtime.

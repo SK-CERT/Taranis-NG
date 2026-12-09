@@ -28,6 +28,7 @@
             <template #addbutton>
                 <NodeDialog
                     type="collectors"
+                    transition="dialog-transition"
                     add-button-label="collectors.nodes.add_collector"
                     :edit-item="nodeEditItem"
                     @saved="handleNodeSaved"

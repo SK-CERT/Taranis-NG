@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { defineComponent, nextTick } from 'vue'
+import { defineComponent, nextTick, shallowRef } from 'vue'
 import { useLocale } from 'vuetify'
 import { mountWithPlugins } from '../helpers/mount-helpers'
 import App from '@/App.vue'
@@ -13,6 +13,7 @@ const mockOnResync = vi.fn()
 const mockIsAuthenticated = vi.fn()
 const mockNeedTokenRefresh = vi.fn()
 const mockRouterReplace = vi.fn()
+const mockCurrentRoute = shallowRef({ name: 'assess', path: '/assess' })
 
 const mockAuthStore = {
     jwt: '',
@@ -41,7 +42,7 @@ const mockSettingsStore = {
 }
 
 vi.mock('vue-router', () => ({
-    useRouter: () => ({ replace: mockRouterReplace }),
+    useRouter: () => ({ replace: mockRouterReplace, currentRoute: mockCurrentRoute }),
     useRoute: () => ({ name: 'assess', path: '/assess' })
 }))
 
@@ -89,6 +90,7 @@ describe('App SSE boot flow', () => {
     beforeEach(() => {
         vi.useFakeTimers()
         vi.clearAllMocks()
+        mockCurrentRoute.value = { name: 'assess', path: '/assess' }
 
         mockConnect.mockResolvedValue({})
         mockDisconnect.mockReturnValue(undefined)
@@ -130,6 +132,27 @@ describe('App SSE boot flow', () => {
         wrapper = null
         vi.useRealTimers()
         vi.unstubAllGlobals()
+    })
+
+    it('uses the centered dialog transition only for configuration content without an explicit transition', async () => {
+        const DialogProbe = {
+            template: '<div><v-dialog /><v-dialog transition="fade-transition" /></div>'
+        }
+        mockCurrentRoute.value = { name: 'presenters', path: '/config/presenters' }
+
+        wrapper = mountWithPlugins(App, {
+            global: {
+                stubs: { 'AppNavigation': true, 'MainMenu': true, 'NotificationSnackbar': true, 'router-view': DialogProbe }
+            }
+        })
+
+        const transitions = () => wrapper.findAllComponents({ name: 'VOverlay' }).map((dialog) => dialog.props('transition'))
+        expect(transitions()).toEqual(['dialog-transition', 'fade-transition'])
+
+        mockCurrentRoute.value = { name: 'assess', path: '/assess' }
+        await nextTick()
+
+        expect(transitions()).toEqual([expect.objectContaining({ component: expect.any(Object) }), 'fade-transition'])
     })
 
     it('should initialize settings and register SSE listeners on authenticated mount', async () => {
