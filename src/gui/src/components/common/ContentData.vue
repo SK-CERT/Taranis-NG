@@ -97,7 +97,7 @@
                             <template #activator="{ props: tooltipProps }">
                                 <span
                                     v-bind="tooltipProps"
-                                    class="d-inline-flex"
+                                    class="d-inline-flex px-1"
                                 >
                                     <v-switch
                                         :model-value="item.enabled !== false"

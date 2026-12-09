@@ -68,6 +68,30 @@ describe('Remote Nodes Enabled switch', () => {
         wrapper.unmount()
     })
 
+    it('enables a switched-off node without changing the last editor draft', async () => {
+        vi.mocked(getAllRemoteNodes).mockResolvedValue(nodeList(false))
+        const wrapper = await mountView()
+        const editor = wrapper.getComponent({ name: 'NewRemoteNode' })
+        await wrapper.get('tbody button[aria-label="Edit"]').trigger('click')
+        const draft = editor.props('editItem')
+        expect(draft.enabled).toBe(false)
+        const input = wrapper.get('tbody input[aria-label="Peer"]')
+        const { promise: save, resolve: finishSave } = Promise.withResolvers()
+        vi.mocked(setRemoteNodeEnabled).mockReturnValueOnce(save)
+        vi.mocked(getAllRemoteNodes).mockResolvedValue(nodeList(true))
+
+        input.element.checked = true
+        await input.trigger('input')
+
+        expect(setRemoteNodeEnabled).toHaveBeenCalledExactlyOnceWith({ id: 7 }, true)
+        expect(editor.props('editItem')).toBe(draft)
+        expect(draft.enabled).toBe(false)
+        finishSave()
+        await flushPromises()
+        expect(input.element.checked).toBe(true)
+        wrapper.unmount()
+    })
+
     it('requires update permission to toggle a node', async () => {
         permissions.update = false
         const wrapper = await mountView()
