@@ -35,13 +35,15 @@ describe('NewsItemAttribute direction-safe rendering', () => {
         const wrapper = mountAttribute({ binary_mime_type: null })
 
         expect(wrapper.findAll('bdi[dir="auto"]').map((value) => value.text())).toEqual(['مفتاح attribute', 'قيمة value'])
-        expect(wrapper.find('button').exists()).toBe(false)
+        expect(wrapper.find('.mdi-cloud-download').exists()).toBe(false)
+        expect(wrapper.find('[data-test="news-item-attribute-copy"]').exists()).toBe(true)
     })
 
     it('preserves the binary download target and isolates its displayed value', async () => {
         const wrapper = mountAttribute({ binary_mime_type: 'application/pdf', value: 'تقرير report.pdf' })
 
         expect(wrapper.findAll('bdi[dir="auto"]').map((value) => value.text())).toEqual(['مفتاح attribute', 'تقرير report.pdf'])
+        expect(wrapper.find('.mdi-cloud-download').exists()).toBe(true)
         await wrapper.find('button').trigger('click')
 
         expect(apiMocks.downloadAttachment).toHaveBeenCalledOnce()

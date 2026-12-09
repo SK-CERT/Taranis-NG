@@ -146,4 +146,25 @@ describe('NewProduct links', () => {
         expect(chips).toEqual(['[#prod01]blog.example/post', '[#rep1bb]nvd.nist.gov/vuln/detail/CVE-2026-0001'])
         expect(wrapper.find('[data-test="reference-missing"]').exists()).toBe(false)
     })
+
+    it('gives every link of a pasted list a row with a key of its own, and saves once', async () => {
+        const wrapper = await openProduct(productDetail())
+        await wrapper.find('[data-test="link-add"]').trigger('click')
+        await flushPromises()
+        vi.mocked(updateProduct).mockClear()
+
+        const input = wrapper.findAll('[data-test="link-row"] input')[1].element
+        const event = new Event('paste', { bubbles: true, cancelable: true })
+        event.clipboardData = { getData: () => `- ${VENDOR}\n- ${NVD}\n- ${BLOG}\n- https://extra.example/note` }
+        input.dispatchEvent(event)
+        await flushPromises()
+
+        expect(event.defaultPrevented).toBe(true)
+        expect(updateProduct).toHaveBeenCalledOnce()
+        const links = lastSaved().links
+        expect(links.map((link) => link.url)).toEqual([BLOG, VENDOR, NVD, 'https://extra.example/note'])
+        expect(links[0].key).toBe('prod01')
+        expect(new Set(links.map((link) => link.key)).size).toBe(4)
+        expect(links.every((link) => /^[a-z0-9]{6}$/.test(link.key))).toBe(true)
+    })
 })

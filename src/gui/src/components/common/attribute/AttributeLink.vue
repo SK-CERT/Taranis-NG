@@ -13,6 +13,7 @@
             @focus="onFocus"
             @blur="onBlur"
             @keyup="onKeyUp"
+            @paste="pasteLinks"
         >
             <template #actions>
                 <v-menu
@@ -63,7 +64,8 @@
     import LinkListEditor from '@/components/common/links/LinkListEditor.vue'
     import { useLinkReferences } from '@/composables/useLinkReferences'
     import { ICONS } from '@/config/ui-constants'
-    import { useAttributes } from './useAttributes'
+    import type { LinkPaste } from '@/utils/linkReferences'
+    import { useAttributes, type ValuePayload } from './useAttributes'
 
     type AttributeValueItem = {
         index?: string | number
@@ -99,7 +101,7 @@
     const { t } = useI18n()
     const references = useLinkReferences()
 
-    const { canModify, addInitialValues, add, del, onFocus, onBlur, onKeyUp, onEdit, move } = useAttributes(props)
+    const { canModify, addInitialValues, add, del, onFocus, onBlur, onKeyUp, onEdit, move, applyPayloads } = useAttributes(props)
 
     const canAdd = computed(() => props.values.length < (props.attributeGroup.max_occurrence ?? Infinity))
 
@@ -136,6 +138,54 @@
             value.value = url
             await onEdit(index)
         }
+    }
+
+    /** Set `url` on the value and save it, wherever the value is in the list by now. */
+    const setLink = async (value: AttributeValueItem, url: string): Promise<void> => {
+        value.value = url
+        const at = props.values.indexOf(value)
+        if (at !== -1) {
+            await onEdit(at)
+        }
+    }
+
+    /**
+     * Paste several links (see LinkListEditor): the rows in `fill` take the first ones, the rest
+     * get new rows at `insertAt`. The backend only appends values, so the new rows are added at
+     * the end and the list is rotated once to put them in place - unless someone else holds a
+     * row on the way, in which case they stay at the end.
+     */
+    const pasteLinks = async ({ fill, insertAt, urls }: LinkPaste): Promise<void> => {
+        const filled = fill.map((index) => props.values[index]).filter((value): value is AttributeValueItem => value !== undefined)
+        const rest = urls.slice(filled.length)
+        for (const [n, value] of filled.entries()) {
+            await setLink(value, urls[n] as string)
+        }
+
+        const added: AttributeValueItem[] = []
+        for (let n = 0; n < rest.length && canAdd.value; n++) {
+            const before = props.values.length
+            await add()
+            const value = props.values[props.values.length - 1]
+            if (props.values.length === before || !value) break
+            added.push(value)
+        }
+        if (added.length === 0) return
+
+        const firstAdded = props.values.indexOf(added[0] as AttributeValueItem)
+        const inPlace = insertAt >= firstAdded || props.values.slice(insertAt).some((value) => value.locked === true)
+        if (inPlace) {
+            for (const [n, value] of added.entries()) {
+                await setLink(value, rest[n] as string)
+            }
+            return
+        }
+
+        const payloads: ValuePayload[] = props.values
+            .filter((value) => !added.includes(value))
+            .map((value) => ({ value: value.value, value_description: value.value_description }))
+        payloads.splice(insertAt, 0, ...added.map((value, n) => ({ value: rest[n], value_description: value.value_description })))
+        await applyPayloads(payloads)
     }
 
     onMounted(addInitialValues)

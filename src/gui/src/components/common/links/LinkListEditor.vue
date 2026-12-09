@@ -109,11 +109,13 @@
                             variant="outlined"
                             hide-details="auto"
                             :label="t('links.url')"
+                            :placeholder="t('links.paste_placeholder')"
                             :class="{ 'locked-style': link.locked === true }"
                             :disabled="disabled || link.locked === true"
                             @focus="emit('focus', index)"
                             @blur="emit('blur', index)"
                             @keyup="emit('keyup', index)"
+                            @paste="onPaste(index, $event)"
                         >
                             <template #append-inner>
                                 <v-chip
@@ -181,7 +183,7 @@
     import AttributeFieldDeleteButton from '@/components/common/buttons/AttributeFieldDeleteButton.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import { ICONS } from '@/config/ui-constants'
-    import { isHttpUrl, type LinkValue } from '@/utils/linkReferences'
+    import { isHttpUrl, parseLinkList, type LinkPaste, type LinkValue } from '@/utils/linkReferences'
 
     /**
      * An ordered list of citable links: rows that can be reordered, inserted between
@@ -215,6 +217,7 @@
         (e: 'focus', index: number): void
         (e: 'blur', index: number): void
         (e: 'keyup', index: number): void
+        (e: 'paste', paste: LinkPaste): void
     }>()
 
     const { t } = useI18n()
@@ -237,6 +240,55 @@
             rowIds.set(raw, id)
         }
         return id
+    }
+
+    const isBlank = (link: LinkValue | undefined): boolean => !String(link?.value ?? '').trim()
+
+    /**
+     * A paste of several links into a row: the row takes the first when it is empty (or wholly
+     * selected), the empty rows right below take the next ones, and the rest get new rows after
+     * them. Links already listed are left out, and so are those beyond max_occurrence. A paste of
+     * a single link is the browser's own.
+     */
+    const onPaste = (index: number, event: Event & { clipboardData?: { getData: (format: string) => string } | null }): void => {
+        const pasted = parseLinkList(event.clipboardData?.getData('text/plain') ?? '')
+        const row = props.values[index]
+        if (pasted.length < 2 || !row) return
+        event.preventDefault()
+
+        const input = event.target as { selectionStart?: number | null; selectionEnd?: number | null } | null
+        const text = String(row.value ?? '')
+        const replaceRow = isBlank(row) || (input?.selectionStart === 0 && input?.selectionEnd === text.length)
+
+        const fill: number[] = replaceRow ? [index] : []
+        for (let next = index + 1; next < props.values.length; next++) {
+            const below = props.values[next]
+            if (!isBlank(below) || below?.locked === true) break
+            fill.push(next)
+        }
+
+        const listed = new Set(props.values.filter((link) => !(replaceRow && link === row)).map((link) => String(link.value ?? '').trim()))
+        const fresh = pasted.filter((url) => !listed.has(url))
+        const room = fill.length + Math.max((props.maxOccurrence ?? Infinity) - props.values.length, 0)
+        const urls = fresh.slice(0, room)
+
+        const notes: string[] = []
+        if (pasted.length > fresh.length) {
+            const count = pasted.length - fresh.length
+            notes.push(t('links.paste_present', { count }))
+        }
+        if (fresh.length > urls.length) {
+            const count = fresh.length - urls.length
+            notes.push(t('links.paste_over_limit', { count, max: props.maxOccurrence ?? 0 }))
+        }
+        if (notes.length > 0) {
+            window.dispatchEvent(new CustomEvent('notification', { detail: { type: 'info', message: notes.join(' ') } }))
+        }
+        if (urls.length === 0) return
+
+        const used = fill.slice(0, urls.length)
+        const insertAt = (fill.length > 0 ? (fill[fill.length - 1] as number) : index) + 1
+        emit('paste', { fill: used, insertAt, urls })
     }
 
     // Removing a cited link asks first: its citations would be left out of the output.
