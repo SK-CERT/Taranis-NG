@@ -29,7 +29,6 @@
                     <v-btn
                         v-if="tool.name !== 'link'"
                         :icon="tool.icon"
-                        :title="t(tool.label)"
                         :aria-label="t(tool.label)"
                         :active="isActive(tool)"
                         :disabled="!isEnabled(tool)"
@@ -38,7 +37,14 @@
                         variant="text"
                         density="comfortable"
                         @click="tool.run?.()"
-                    />
+                    >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t(tool.label)"
+                            :disabled="!t(tool.label)"
+                            :open-delay="150"
+                        />
+                    </v-btn>
                     <v-menu
                         v-else
                         v-model="linkMenu"
@@ -49,14 +55,20 @@
                             <v-btn
                                 v-bind="menuProps"
                                 :icon="tool.icon"
-                                :title="t(tool.label)"
                                 :aria-label="t(tool.label)"
                                 :active="isActive(tool)"
                                 :data-test="`rich-text-${tool.name}`"
                                 size="small"
                                 variant="text"
                                 density="comfortable"
-                            />
+                            >
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="t(tool.label)"
+                                    :disabled="!t(tool.label)"
+                                    :open-delay="150"
+                                />
+                            </v-btn>
                         </template>
                         <v-card min-width="320">
                             <v-card-text class="pb-0">
@@ -76,14 +88,20 @@
                                     <template #append-inner>
                                         <v-btn
                                             icon="mdi-open-in-new"
-                                            :title="t('rich_text_editor.open_link')"
                                             :aria-label="t('rich_text_editor.open_link')"
                                             :disabled="!normalizeLink(linkUrl)"
                                             size="x-small"
                                             variant="text"
                                             data-test="rich-text-link-open"
                                             @click="openLink(normalizeLink(linkUrl))"
-                                        />
+                                        >
+                                            <v-tooltip
+                                                activator="parent"
+                                                :text="t('rich_text_editor.open_link')"
+                                                :disabled="!t('rich_text_editor.open_link')"
+                                                :open-delay="150"
+                                            />
+                                        </v-btn>
                                     </template>
                                 </v-text-field>
                             </v-card-text>

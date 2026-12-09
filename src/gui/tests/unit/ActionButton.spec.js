@@ -59,7 +59,8 @@ describe('ActionButton', () => {
         ])('action="%s" translates its default title', (action, expectedTitle) => {
             const wrapper = mountWithPlugins(ActionButton, { props: { action } })
 
-            expect(wrapper.findComponent({ name: 'VBtn' }).attributes('title')).toBe(expectedTitle)
+            expect(wrapper.findComponent({ name: 'VBtn' }).attributes('aria-label')).toBe(expectedTitle)
+            expect(wrapper.findComponent({ name: 'VTooltip' }).props('text')).toBe(expectedTitle)
         })
 
         it('reacts to locale changes while an explicit title continues to win', async () => {
@@ -75,24 +76,24 @@ describe('ActionButton', () => {
                     plugins: [i18n],
                     stubs: {
                         VBtn: {
-                            props: ['title'],
-                            template: '<button :title="title"><slot /></button>'
+                            template: '<button><slot /></button>'
                         },
+                        VTooltip: true,
                         VIcon: true
                     }
                 }
             })
 
-            expect(wrapper.get('button').attributes('title')).toBe('Delete')
+            expect(wrapper.get('button').attributes('aria-label')).toBe('Delete')
 
             i18n.global.locale.value = 'cs'
             await nextTick()
-            expect(wrapper.get('button').attributes('title')).toBe('Smazat')
+            expect(wrapper.get('button').attributes('aria-label')).toBe('Smazat')
 
             await wrapper.setProps({ title: 'Remove this row' })
             i18n.global.locale.value = 'en'
             await nextTick()
-            expect(wrapper.get('button').attributes('title')).toBe('Remove this row')
+            expect(wrapper.get('button').attributes('aria-label')).toBe('Remove this row')
         })
     })
 
@@ -125,13 +126,14 @@ describe('ActionButton', () => {
             expect(btn.props('size')).toBe('x-large')
         })
 
-        it('should pass title to v-btn', () => {
+        it('uses the explicit title for its accessible name and tooltip', () => {
             const wrapper = mountWithPlugins(ActionButton, {
                 props: { action: 'delete', title: 'Remove item' }
             })
 
             const btn = wrapper.findComponent({ name: 'VBtn' })
-            expect(btn.attributes('title')).toBe('Remove item')
+            expect(btn.attributes('aria-label')).toBe('Remove item')
+            expect(wrapper.findComponent({ name: 'VTooltip' }).props('text')).toBe('Remove item')
         })
     })
 
@@ -153,6 +155,8 @@ describe('ActionButton', () => {
 
             const btn = wrapper.findComponent({ name: 'VBtn' })
             expect(btn.props('disabled')).toBe(true)
+            expect(wrapper.find('.action-button__inactive').exists()).toBe(true)
+            expect(wrapper.findComponent({ name: 'VTooltip' }).props('activator')).toBe('parent')
         })
 
         it('should not emit click when disabled', async () => {

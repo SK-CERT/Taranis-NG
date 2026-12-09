@@ -95,7 +95,7 @@ describe('CardAnalyze locale-safe composition', () => {
             'عنوان التقرير',
             'عنوان التقرير'
         ])
-        expect(wrapper.get('.report-card__state').attributes('title')).toBe('\u2068وصف الحالة\u2069')
+        expect(wrapper.get('.report-card__state').findComponent({ name: 'VTooltip' }).props('text')).toBe('\u2068وصف الحالة\u2069')
     })
 
     it('uses the no-user metadata variant and preserves an invalid raw timestamp', () => {
@@ -115,7 +115,7 @@ describe('CardAnalyze locale-safe composition', () => {
         const sourceCount = wrapper.get('.report-card__source-count')
 
         expect(sourceCount.get('.d-sr-only').text()).toBe(expected)
-        expect(sourceCount.attributes('title')).toBe(expected)
+        expect(sourceCount.findComponent({ name: 'VTooltip' }).props('text')).toBe(expected)
         expect(sourceCount.text()).toContain(new Intl.NumberFormat('de').format(count))
         expect(sourceCount.get('[aria-hidden="true"] + [aria-hidden="true"]').text()).toBe(new Intl.NumberFormat('de').format(count))
     })

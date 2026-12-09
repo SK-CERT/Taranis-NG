@@ -87,9 +87,15 @@
                     v-if="delButtonVisible"
                     variant="text"
                     size="small"
-                    :title="t('report_item.tooltip.delete_value')"
+                    :aria-label="t('report_item.tooltip.delete_value')"
                     @click="handleDelete"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('report_item.tooltip.delete_value')"
+                        :disabled="!t('report_item.tooltip.delete_value')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.CLOSE }}</v-icon>
                 </v-btn>
             </slot>

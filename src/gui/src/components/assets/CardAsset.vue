@@ -32,7 +32,6 @@
         <div
             v-if="asset.asset_cpes?.length"
             class="asset-card__cpes"
-            :title="cpeCountMessage"
         >
             <span class="d-sr-only">{{ cpeCountMessage }}</span>
             <v-icon
@@ -42,6 +41,11 @@
                 mdi-tag-multiple-outline
             </v-icon>
             <strong aria-hidden="true">{{ formatNumber(cpeCount) }}</strong>
+            <v-tooltip
+                activator="parent"
+                :text="cpeCountMessage"
+                :open-delay="150"
+            />
         </div>
 
         <v-chip

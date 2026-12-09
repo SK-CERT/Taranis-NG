@@ -118,7 +118,7 @@ describe('NewsItemSelector locale-safe composition', () => {
         if (!aggregateButton) throw new Error('Aggregate button was not rendered')
         expect(aggregateButton.html()).toContain('mdi-arrow-right-drop-circle')
 
-        const removeButton = wrapper.findAllComponents({ name: 'VBtn' }).find((button) => button.attributes('title') === 'Remove')
+        const removeButton = wrapper.findAllComponents({ name: 'VBtn' }).find((button) => button.attributes('aria-label') === 'Remove')
         if (!removeButton) throw new Error('Remove button was not rendered')
         await removeButton.trigger('click')
         expect(wrapper.get('[data-test="remove-confirmation"] bdi[dir="auto"]').text()).toBe('عنوان الخبر')

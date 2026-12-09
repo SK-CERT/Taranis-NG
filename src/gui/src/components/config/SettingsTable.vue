@@ -84,13 +84,20 @@
                         >
                             <v-icon size="20">{{ getSettingIcon(item.key) }}</v-icon>
                         </span>
-                        <span
-                            class="setting-label__text"
-                            style="cursor: help"
-                            :title="formatDefaultValue(item.default_val)"
+                        <v-tooltip
+                            :text="formatDefaultValue(item.default_val)"
+                            :open-delay="150"
                         >
-                            {{ te('settings_enum.' + item.key) ? t('settings_enum.' + item.key) : item.description }}
-                        </span>
+                            <template #activator="{ props: tooltipProps }">
+                                <span
+                                    v-bind="tooltipProps"
+                                    class="setting-label__text"
+                                    style="cursor: help"
+                                >
+                                    {{ settingDescription(item) }}
+                                </span>
+                            </template>
+                        </v-tooltip>
                     </div>
                 </template>
 
@@ -206,6 +213,10 @@
     const isolateLtr = (value: unknown): string => `${LEFT_TO_RIGHT_ISOLATE}${String(value ?? '')}${POP_DIRECTIONAL_ISOLATE}`
 
     const formatDefaultValue = (value?: string): string => t('settings.default_value_with_value', { value: isolateAuto(value) })
+    const settingDescription = (item: SettingsRecord): string | undefined => {
+        const key = `settings_enum.${item.key}`
+        return te(key) ? t(key) : item.description
+    }
 
     const maxCharsRule = (value: string | null | undefined): true | string =>
         !value ||

@@ -86,17 +86,20 @@
                                 :color="cveColor"
                                 size="small"
                                 class="report-card__gcve"
-                                :title="card.cve_status.last_error || card.cve_status.rejected_reason || t('gna.cve.state.' + cveStateKey)"
                                 data-test="card-cve-id"
                                 ><bdi dir="ltr">{{ card.cve_status.cve_id }}</bdi
-                                >&nbsp;·&nbsp;{{ t('gna.cve.state.' + cveStateKey) }}</v-chip
-                            >
+                                >&nbsp;·&nbsp;{{ t('gna.cve.state.' + cveStateKey) }}
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="card.cve_status.last_error || card.cve_status.rejected_reason || t('gna.cve.state.' + cveStateKey)"
+                                    :open-delay="150"
+                                />
+                            </v-chip>
                             <v-chip
                                 v-if="card.state"
                                 :color="card.state.color"
                                 variant="tonal"
                                 size="small"
-                                :title="isolateBidi(card.state.description)"
                                 class="report-card__state"
                             >
                                 <v-icon
@@ -111,6 +114,11 @@
                                             : card.state.display_name
                                     }}
                                 </bdi>
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="isolateBidi(card.state.description)"
+                                    :open-delay="150"
+                                />
                             </v-chip>
 
                             <TagChips
@@ -122,7 +130,6 @@
                             <span
                                 v-if="card.news_items_count"
                                 class="report-card__source-count"
-                                :title="newsItemsCountMessage"
                             >
                                 <span class="d-sr-only">{{ newsItemsCountMessage }}</span>
                                 <v-icon
@@ -131,6 +138,11 @@
                                     >mdi-newspaper-variant-outline</v-icon
                                 >
                                 <span aria-hidden="true">{{ formatNumber(newsItemsCount) }}</span>
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="newsItemsCountMessage"
+                                    :open-delay="150"
+                                />
                             </span>
                         </div>
                     </div>

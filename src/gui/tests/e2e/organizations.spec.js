@@ -61,14 +61,14 @@ test.describe('Organization Management', () => {
     test('should edit organization', async ({ page }) => {
         // Edit action should be available on existing rows.
         const row = page.locator('tbody tr').first()
-        await row.locator('button[title="Edit"]').click()
+        await row.locator('button[aria-label="Edit"]').click()
         await expect(page.locator('.v-data-table.elevation-1')).toBeVisible()
     })
 
     test('should delete organization', async ({ page }) => {
         // Delete now opens an in-app confirmation dialog (no browser confirm).
         const row = page.locator('tbody tr').first()
-        await row.locator('button[title="Delete"]').click()
+        await row.locator('button[aria-label="Delete"]').click()
 
         const confirmDialog = page.locator('.v-dialog:visible')
         await expect(confirmDialog).toBeVisible()

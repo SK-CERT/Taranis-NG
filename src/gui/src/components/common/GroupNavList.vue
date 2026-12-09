@@ -4,38 +4,45 @@
         class="group-navigation ms-1"
     >
         <v-list-subheader>{{ $t(titleKey) }}</v-list-subheader>
-        <v-list-item
+        <v-tooltip
             v-for="group in groups"
             :key="group.id"
-            :active="String(group.id) === String(activeId)"
-            :data-group-id="group.id"
-            class="group-navigation__item"
-            @click="emit('select', group)"
+            :text="accessibleLabel(group)"
+            :open-delay="150"
         >
-            <div class="group-navigation__content ma-1">
-                <v-icon
-                    :color="group.color || undefined"
-                    size="22"
+            <template #activator="{ props: tooltipProps }">
+                <v-list-item
+                    v-bind="tooltipProps"
+                    :active="String(group.id) === String(activeId)"
+                    :aria-label="accessibleLabel(group)"
+                    :data-group-id="group.id"
+                    class="group-navigation__item"
+                    @click="emit('select', group)"
                 >
-                    {{ group.icon }}
-                </v-icon>
-                <bdi
-                    dir="auto"
-                    class="group-navigation__label"
-                    :title="group.translate ? $t(group.title) : group.title"
-                >
-                    {{ group.translate ? $t(group.title) : group.title }}
-                </bdi>
-                <span
-                    v-if="unreadCount(group) > 0"
-                    class="group-navigation__count"
-                    data-test="group-unread-count"
-                    :title="$t('assess.unread_count', { count: formatNumber(unreadCount(group)) })"
-                >
-                    {{ formatCount(unreadCount(group)) }}
-                </span>
-            </div>
-        </v-list-item>
+                    <div class="group-navigation__content ma-1">
+                        <v-icon
+                            :color="group.color || undefined"
+                            size="22"
+                        >
+                            {{ group.icon }}
+                        </v-icon>
+                        <bdi
+                            dir="auto"
+                            class="group-navigation__label"
+                        >
+                            {{ groupTitle(group) }}
+                        </bdi>
+                        <span
+                            v-if="unreadCount(group) > 0"
+                            class="group-navigation__count"
+                            data-test="group-unread-count"
+                        >
+                            {{ formatCount(unreadCount(group)) }}
+                        </span>
+                    </div>
+                </v-list-item>
+            </template>
+        </v-tooltip>
     </v-list>
 </template>
 
@@ -52,6 +59,7 @@
      */
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
     import { type GroupNavItem } from '@/types/routing'
+    import { useI18n } from 'vue-i18n'
 
     const props = withDefaults(
         defineProps<{
@@ -68,8 +76,13 @@
     }>()
 
     const { formatNumber } = useLocaleFormatters()
+    const { t } = useI18n()
 
     const unreadCount = (group: GroupNavItem): number => props.unreadCounts?.[String(group.id)] ?? 0
+    const groupTitle = (group: GroupNavItem): string => (group.translate ? t(group.title) : group.title)
+    const unreadLabel = (group: GroupNavItem): string => t('assess.unread_count', { count: formatNumber(unreadCount(group)) })
+    const accessibleLabel = (group: GroupNavItem): string =>
+        unreadCount(group) > 0 ? `${groupTitle(group)}. ${unreadLabel(group)}` : groupTitle(group)
 
     // The rail is narrow and a group often holds thousands of unread items, so from a thousand
     // on the count is given in thousands with the SI "k" (7.6k, 12k); the tooltip keeps the

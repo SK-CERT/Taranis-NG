@@ -50,14 +50,14 @@ test.describe('Attribute extraction rules', () => {
         await expect(dialog).toHaveCount(0, { timeout: 5000 })
 
         // Deleting asks first, and cancelling keeps the rule.
-        await rowFor(page, name).locator('button[title="Delete"]').click()
+        await rowFor(page, name).locator('button[aria-label="Delete"]').click()
         await expect(dialog).toContainText(name, { timeout: 5000 })
         await dialog.getByRole('button', { name: 'Cancel' }).click()
         await expect(dialog).toHaveCount(0, { timeout: 5000 })
         await expect(rowFor(page, name)).toBeVisible()
 
         // Confirming deletes it.
-        await rowFor(page, name).locator('button[title="Delete"]').click()
+        await rowFor(page, name).locator('button[aria-label="Delete"]').click()
         await dialog.getByRole('button', { name: 'Delete' }).click()
         await expect(rowFor(page, name)).toHaveCount(0, { timeout: 10000 })
     })

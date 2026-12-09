@@ -19,14 +19,22 @@
                         <bdi :dir="latestCollectionDisplay.direction">{{ latestCollectionDisplay.text }}</bdi>
                     </strong>
                 </div>
-                <v-btn
-                    icon="mdi-refresh"
-                    size="small"
-                    variant="text"
-                    :loading="refreshing"
-                    :title="t('dashboard.refresh')"
-                    @click="refreshDashboard"
-                />
+                <v-tooltip
+                    :text="t('dashboard.refresh')"
+                    :open-delay="150"
+                >
+                    <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                            v-bind="tooltipProps"
+                            icon="mdi-refresh"
+                            size="small"
+                            variant="text"
+                            :loading="refreshing"
+                            :aria-label="t('dashboard.refresh')"
+                            @click="refreshDashboard"
+                        />
+                    </template>
+                </v-tooltip>
             </div>
         </header>
 
@@ -68,15 +76,23 @@
                             v-for="point in ingestionData"
                             :key="point.date"
                             class="news-ingestion__column"
-                            :title="
-                                t('dashboard.assess.ingestion_point', { date: point.fullDate, count: formatNumber(point.value) }, point.value)
-                            "
                         >
                             <strong>{{ formatNumber(point.value) }}</strong>
                             <span class="news-ingestion__track">
                                 <i :style="{ height: `${point.height}%` }" />
                             </span>
                             <small>{{ point.label }}</small>
+                            <v-tooltip
+                                activator="parent"
+                                :text="
+                                    t(
+                                        'dashboard.assess.ingestion_point',
+                                        { date: point.fullDate, count: formatNumber(point.value) },
+                                        point.value
+                                    )
+                                "
+                                :open-delay="150"
+                            />
                         </div>
                     </div>
                 </div>
@@ -157,14 +173,22 @@
                             </v-btn-toggle>
                         </div>
 
-                        <v-btn
-                            to="/assess"
-                            :icon="forwardIcon"
-                            size="small"
-                            variant="tonal"
-                            color="primary"
-                            :title="t('main_menu.assess')"
-                        />
+                        <v-tooltip
+                            :text="t('main_menu.assess')"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <v-btn
+                                    v-bind="tooltipProps"
+                                    to="/assess"
+                                    :icon="forwardIcon"
+                                    size="small"
+                                    variant="tonal"
+                                    color="primary"
+                                    :aria-label="t('main_menu.assess')"
+                                />
+                            </template>
+                        </v-tooltip>
                     </div>
                 </header>
 
@@ -261,13 +285,21 @@
                                     <strong>{{ t('nav_menu.report_items') }}</strong>
                                 </div>
                             </div>
-                            <v-btn
-                                to="/analyze/local"
-                                :icon="forwardIcon"
-                                size="x-small"
-                                variant="text"
-                                :title="t('main_menu.analyze')"
-                            />
+                            <v-tooltip
+                                :text="t('main_menu.analyze')"
+                                :open-delay="150"
+                            >
+                                <template #activator="{ props: tooltipProps }">
+                                    <v-btn
+                                        v-bind="tooltipProps"
+                                        to="/analyze/local"
+                                        :icon="forwardIcon"
+                                        size="x-small"
+                                        variant="text"
+                                        :aria-label="t('main_menu.analyze')"
+                                    />
+                                </template>
+                            </v-tooltip>
                         </header>
                         <div class="state-list">
                             <div
@@ -300,13 +332,21 @@
                                     <strong>{{ t('nav_menu.products') }}</strong>
                                 </div>
                             </div>
-                            <v-btn
-                                to="/publish"
-                                :icon="forwardIcon"
-                                size="x-small"
-                                variant="text"
-                                :title="t('main_menu.publish')"
-                            />
+                            <v-tooltip
+                                :text="t('main_menu.publish')"
+                                :open-delay="150"
+                            >
+                                <template #activator="{ props: tooltipProps }">
+                                    <v-btn
+                                        v-bind="tooltipProps"
+                                        to="/publish"
+                                        :icon="forwardIcon"
+                                        size="x-small"
+                                        variant="text"
+                                        :aria-label="t('main_menu.publish')"
+                                    />
+                                </template>
+                            </v-tooltip>
                         </header>
                         <div class="state-list">
                             <div

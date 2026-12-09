@@ -51,13 +51,19 @@
                         <v-btn
                             :icon="copied ? 'mdi-check' : 'mdi-content-copy'"
                             :color="copied ? 'success' : undefined"
-                            :title="t('api_keys.copy')"
                             :aria-label="t('api_keys.copy')"
                             variant="text"
                             size="small"
                             data-test="api-key-copy"
                             @click="copy"
-                        />
+                        >
+                            <v-tooltip
+                                activator="parent"
+                                :text="t('api_keys.copy')"
+                                :disabled="!t('api_keys.copy')"
+                                :open-delay="150"
+                            />
+                        </v-btn>
                     </template>
                 </v-text-field>
                 <div

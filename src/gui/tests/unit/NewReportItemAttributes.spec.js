@@ -218,17 +218,21 @@ describe('NewReportItem — label-only attributes (max_occurrence 0)', () => {
 
         const describedPanel = panelFor(wrapper, EDITABLE_TITLE)
         const undescribedPanel = panelFor(wrapper, LABEL_ONLY_TITLE)
-        const tooltip = describedPanel.findComponent({ name: 'VTooltip' })
+        const descriptionTooltip = (panel) =>
+            panel.findAllComponents({ name: 'VTooltip' }).find((tooltip) => typeof tooltip.vm.$slots.activator === 'function')
+        const tooltip = descriptionTooltip(describedPanel)
 
-        expect(tooltip.exists()).toBe(true)
+        expect(tooltip).toBeDefined()
         expect(tooltip.get('bdi[dir="auto"]').text()).toBe(EDITABLE_DESCRIPTION)
-        expect(undescribedPanel.findComponent({ name: 'VTooltip' }).exists()).toBe(false)
+        expect(descriptionTooltip(undescribedPanel)).toBeUndefined()
     })
 
     it('uses logical field/help spacing and isolates attribute names', async () => {
         const wrapper = await mountOpenedEditor()
         const describedPanel = panelFor(wrapper, EDITABLE_TITLE)
-        const tooltip = describedPanel.findComponent({ name: 'VTooltip' })
+        const tooltip = describedPanel
+            .findAllComponents({ name: 'VTooltip' })
+            .find((candidate) => typeof candidate.vm.$slots.activator === 'function')
         const activator = tooltip.vm.$slots.activator({ props: {} })
 
         expect(wrapper.findAll('.pe-3')).toHaveLength(3)
@@ -247,7 +251,9 @@ describe('NewReportItem — label-only attributes (max_occurrence 0)', () => {
     it('uses the translated server-error fallback when AI generation rejects without an Error', async () => {
         vi.mocked(analyzeApi.aiGenerate).mockRejectedValue({})
         const wrapper = await mountOpenedEditor()
-        const generateButton = wrapper.findAllComponents({ name: 'VBtn' }).find((button) => button.attributes('title') === 'Auto generate')
+        const generateButton = wrapper
+            .findAllComponents({ name: 'VBtn' })
+            .find((button) => button.attributes('aria-label') === 'Auto generate')
 
         expect(generateButton).toBeDefined()
         await generateButton.trigger('click')

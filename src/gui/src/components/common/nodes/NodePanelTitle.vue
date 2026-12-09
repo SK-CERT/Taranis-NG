@@ -1,14 +1,22 @@
 <template>
     <v-expansion-panel-title>
-        <v-icon
-            :icon="disabled ? 'mdi-pause-circle-outline' : node.status === 'green' ? 'mdi-circle' : 'mdi-circle-outline'"
-            :color="disabled ? undefined : statusColor"
-            size="x-small"
-            class="me-2"
-            :class="{ 'text-medium-emphasis': disabled }"
-            :title="statusTitle"
-            data-test="node-status"
-        />
+        <v-tooltip
+            :text="statusTitle"
+            :open-delay="150"
+        >
+            <template #activator="{ props: tooltipProps }">
+                <v-icon
+                    v-bind="tooltipProps"
+                    :icon="disabled ? 'mdi-pause-circle-outline' : node.status === 'green' ? 'mdi-circle' : 'mdi-circle-outline'"
+                    :color="disabled ? undefined : statusColor"
+                    size="x-small"
+                    class="me-2"
+                    :class="{ 'text-medium-emphasis': disabled }"
+                    :aria-label="statusTitle"
+                    data-test="node-status"
+                />
+            </template>
+        </v-tooltip>
         <span
             class="font-weight-medium"
             :class="{ 'text-medium-emphasis': disabled }"

@@ -62,19 +62,27 @@
                             :reviewable="canModify && !titleLocks[field] && !reviewing"
                             @review="review([field])"
                         />
-                        <v-btn
+                        <v-tooltip
                             v-if="canTranslate && sourceTitle(field)"
-                            icon="mdi-translate"
-                            variant="text"
-                            density="compact"
-                            size="small"
-                            tabindex="-1"
-                            :disabled="busy || titleLocks[field]"
-                            :loading="translatingKey === field"
-                            :title="t('report_item.translation.translate_field')"
-                            @mousedown.stop
-                            @click.stop="translateField(field, titleTranslations[field])"
-                        />
+                            :text="t('report_item.translation.translate_field')"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <v-btn
+                                    v-bind="tooltipProps"
+                                    icon="mdi-translate"
+                                    variant="text"
+                                    density="compact"
+                                    size="small"
+                                    tabindex="-1"
+                                    :disabled="busy || titleLocks[field]"
+                                    :loading="translatingKey === field"
+                                    :aria-label="t('report_item.translation.translate_field')"
+                                    @mousedown.stop
+                                    @click.stop="translateField(field, titleTranslations[field])"
+                                />
+                            </template>
+                        </v-tooltip>
                     </template>
                 </v-text-field>
             </v-col>
@@ -134,17 +142,25 @@
                                     :reviewable="canModify && value.locked !== true && !reviewing"
                                     @review="review([String(value.id)])"
                                 />
-                                <v-btn
+                                <v-tooltip
                                     v-if="canTranslate && value.source?.value"
-                                    icon="mdi-translate"
-                                    variant="text"
-                                    density="compact"
-                                    size="small"
-                                    :disabled="busy || value.locked === true"
-                                    :loading="translatingKey === String(value.id)"
-                                    :title="t('report_item.translation.translate_field')"
-                                    @click="translateField(String(value.id), value.state)"
-                                />
+                                    :text="t('report_item.translation.translate_field')"
+                                    :open-delay="150"
+                                >
+                                    <template #activator="{ props: tooltipProps }">
+                                        <v-btn
+                                            v-bind="tooltipProps"
+                                            icon="mdi-translate"
+                                            variant="text"
+                                            density="compact"
+                                            size="small"
+                                            :disabled="busy || value.locked === true"
+                                            :loading="translatingKey === String(value.id)"
+                                            :aria-label="t('report_item.translation.translate_field')"
+                                            @click="translateField(String(value.id), value.state)"
+                                        />
+                                    </template>
+                                </v-tooltip>
                             </div>
                             <AttributeContainer
                                 :attribute-item="item.attributeItem"

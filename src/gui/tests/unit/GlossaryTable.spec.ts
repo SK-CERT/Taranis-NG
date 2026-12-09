@@ -33,6 +33,7 @@ async function editFirstEntry() {
     await wrapper
         .findAllComponents({ name: 'ActionButton' })
         .find((button) => button.props('action') === 'edit')!
+        .get('button')
         .trigger('click')
     await flushPromises()
     return wrapper

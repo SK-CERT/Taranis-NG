@@ -18,9 +18,14 @@
                 :href="isHttpUrl(entry.link.url) ? entry.link.url : undefined"
                 target="_blank"
                 rel="noopener noreferrer"
-                :title="entry.link.url"
                 data-test="reference-chip"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="entry.link.url"
+                    :disabled="!entry.link.url"
+                    :open-delay="150"
+                />
                 <bdi
                     dir="ltr"
                     class="reference-preview__token"
@@ -35,9 +40,14 @@
                 variant="tonal"
                 color="error"
                 :prepend-icon="ICONS.LINK_OFF"
-                :title="t('links.missing_hint')"
                 data-test="reference-missing"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="t('links.missing_hint')"
+                    :disabled="!t('links.missing_hint')"
+                    :open-delay="150"
+                />
                 <bdi
                     dir="ltr"
                     class="reference-preview__token"

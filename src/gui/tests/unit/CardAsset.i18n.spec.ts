@@ -69,7 +69,7 @@ describe('CardAsset locale-safe messages', () => {
         const count = wrapper.get('.asset-card__cpes')
 
         expect(count.text()).toContain('12.000')
-        expect(count.attributes('title')).toBe('12.000 CPE codes')
+        expect(count.findComponent({ name: 'VTooltip' }).props('text')).toBe('12.000 CPE codes')
         expect(count.attributes('aria-label')).toBeUndefined()
         expect(count.get('.d-sr-only').text()).toBe('12.000 CPE codes')
         expect(count.get('strong').attributes('aria-hidden')).toBe('true')

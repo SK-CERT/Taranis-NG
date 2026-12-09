@@ -127,7 +127,7 @@ describe('AttributeLink', () => {
     it('moves a link together with its key', async () => {
         const { wrapper, linkValues } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa'), linkValue(2, NVD, 'bbbbbb')] })
 
-        await wrapper.find('[data-test="link-row"] [title="Move down"]').trigger('click')
+        await wrapper.find('[data-test="link-row"] [aria-label="Move down"]').trigger('click')
         await flushPromises()
 
         expect(pairs(linkValues)).toEqual([
@@ -143,7 +143,7 @@ describe('AttributeLink', () => {
         })
         expect(wrapper.find('[data-test="link-citations"]').text()).toBe('Cited 1×')
 
-        const deleteButtons = () => wrapper.findAll('[data-test="link-row"] [title="Delete value from this attribute"]')
+        const deleteButtons = () => wrapper.findAll('[data-test="link-row"] [aria-label="Delete value from this attribute"]')
         await deleteButtons()[1].trigger('click')
         expect(wrapper.findComponent(ConfirmationDialog).props('modelValue')).toBe(true)
         expect(linkValues).toHaveLength(2)
@@ -180,7 +180,7 @@ describe('AttributeLink', () => {
 
         const add = wrapper.get('[data-test="link-add"]')
         expect(add.text()).toBe('Add value')
-        expect(add.attributes('title')).toBe('Add link')
+        expect(add.attributes('aria-label')).toBe('Add link')
         expect(add.classes()).toContain('attribute-add-button')
         expect(add.element.parentElement?.querySelector('[data-test="link-from-news-items"]')).not.toBeNull()
 

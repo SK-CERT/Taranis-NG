@@ -5,9 +5,15 @@
         variant="text"
         density="compact"
         :disabled="disabled"
-        :title="$t('report_item.tooltip.cvss_detail')"
+        :aria-label="$t('report_item.tooltip.cvss_detail')"
         @click.prevent="openDialog"
     >
+        <v-tooltip
+            activator="parent"
+            :text="$t('report_item.tooltip.cvss_detail')"
+            :disabled="!$t('report_item.tooltip.cvss_detail')"
+            :open-delay="150"
+        />
         <v-icon>{{ ICONS.CALCULATOR }}</v-icon>
     </v-btn>
 
@@ -114,14 +120,22 @@
                 >
                     <v-card-title class="text-uppercase text-body-1 font-weight-bold pa-3">
                         {{ group.label }}
-                        <v-icon
+                        <v-tooltip
                             v-if="showTooltips && group.tooltipKey"
-                            size="x-small"
-                            class="ms-1"
-                            :title="$t(group.tooltipKey)"
+                            :text="$t(group.tooltipKey)"
+                            :open-delay="150"
                         >
-                            {{ ICONS.INFORMATION_OUTLINE }}
-                        </v-icon>
+                            <template #activator="{ props: tooltipProps }">
+                                <v-icon
+                                    v-bind="tooltipProps"
+                                    size="x-small"
+                                    class="ms-1"
+                                    :aria-label="$t(group.tooltipKey)"
+                                >
+                                    {{ ICONS.INFORMATION_OUTLINE }}
+                                </v-icon>
+                            </template>
+                        </v-tooltip>
                     </v-card-title>
 
                     <v-card-text class="pt-0">
@@ -132,14 +146,22 @@
                         >
                             <div class="d-flex align-center mb-1">
                                 <span class="text-primary text-body-2">{{ metric.label }}</span>
-                                <v-icon
+                                <v-tooltip
                                     v-if="showTooltips && metric.tooltipKey"
-                                    size="x-small"
-                                    class="ms-1"
-                                    :title="$t(metric.tooltipKey)"
+                                    :text="$t(metric.tooltipKey)"
+                                    :open-delay="150"
                                 >
-                                    {{ ICONS.INFORMATION_OUTLINE }}
-                                </v-icon>
+                                    <template #activator="{ props: tooltipProps }">
+                                        <v-icon
+                                            v-bind="tooltipProps"
+                                            size="x-small"
+                                            class="ms-1"
+                                            :aria-label="$t(metric.tooltipKey)"
+                                        >
+                                            {{ ICONS.INFORMATION_OUTLINE }}
+                                        </v-icon>
+                                    </template>
+                                </v-tooltip>
                             </div>
                             <v-btn-toggle
                                 :model-value="getSelectedValueIndex(metric)"
@@ -152,8 +174,14 @@
                                     :key="val.shortName"
                                     size="small"
                                     :value="valIdx"
-                                    :title="showTooltips && val.tooltipKey ? $t(val.tooltipKey) : undefined"
+                                    :aria-label="showTooltips && val.tooltipKey ? $t(val.tooltipKey) : undefined"
                                 >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="showTooltips && val.tooltipKey ? $t(val.tooltipKey) : undefined"
+                                        :disabled="!(showTooltips && val.tooltipKey ? $t(val.tooltipKey) : undefined)"
+                                        :open-delay="150"
+                                    />
                                     <span>{{ val.label }}</span>
                                     <v-icon
                                         size="small"
