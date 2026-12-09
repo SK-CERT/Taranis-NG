@@ -3146,7 +3146,7 @@ class RemoteNodeEnabledResource(Resource):
         if enabled is None:
             return _not_a_switch()
         try:
-            if not remote.RemoteNode.set_enabled(remote_node_id, enabled=enabled):
+            if not remote_manager.set_node_enabled(remote_node_id, enabled=enabled):
                 return {"error": "Remote node not found"}, HTTPStatus.NOT_FOUND
             if not enabled:
                 remote_manager.disconnect_from_node(remote_node_id)

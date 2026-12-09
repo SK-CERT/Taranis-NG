@@ -527,26 +527,6 @@ class RemoteNode(db.Model):
         db.session.commit()
         return remote_node.enabled
 
-    @classmethod
-    def set_enabled(cls, remote_node_id: int, *, enabled: bool) -> bool:
-        """Switch a remote node without rewriting its connection and sync settings.
-
-        Args:
-            remote_node_id (int): ID of the remote node to switch.
-            enabled (bool): Whether the remote node is enabled.
-
-        Returns:
-            (bool): False when the node does not exist.
-        """
-        remote_node = cls.find(remote_node_id)
-        if remote_node is None:
-            return False
-        remote_node.enabled = enabled
-        if not enabled:
-            remote_node.event_id = None
-        db.session.commit()
-        return True
-
     def connect(self, access_info):
         """Connect to a Remote Node.
 

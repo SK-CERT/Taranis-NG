@@ -36,14 +36,14 @@ def switched(monkeypatch: pytest.MonkeyPatch) -> list:
         made.append(("OSINT source", source_id, enabled))
         return {}, HTTPStatus.OK
 
-    def remote_node(_cls: type, node_id: int, *, enabled: bool) -> bool:
+    def remote_node(node_id: int, *, enabled: bool) -> bool:
         made.append(("remote node", node_id, enabled))
         return True
 
     monkeypatch.setattr(config_api.report_item_type.ReportItemType, "set_enabled", classmethod(report_type))
     monkeypatch.setattr(config_api.product_preset.ProductPreset, "set_enabled", classmethod(product_preset))
     monkeypatch.setattr(config_api.collectors_manager, "set_osint_source_enabled", osint_source)
-    monkeypatch.setattr(config_api.remote.RemoteNode, "set_enabled", classmethod(remote_node))
+    monkeypatch.setattr(config_api.remote_manager, "set_node_enabled", remote_node)
     monkeypatch.setattr(config_api.remote_manager, "disconnect_from_node", lambda _node_id: None)
     monkeypatch.setattr(config_api, "get_user_from_jwt", lambda: ADMIN)
     return made
@@ -85,11 +85,11 @@ def test_remote_node_switch_keeps_its_configuration(monkeypatch: pytest.MonkeyPa
     settings = {"remote_url": "https://peer.example", "api_key": "test-key", "sync_news_items": True}
     node = SimpleNamespace(enabled=True, event_id="connection", **settings)
     monkeypatch.setattr(remote.RemoteNode, "find", lambda _node_id: node)
-    monkeypatch.setattr(remote.db, "session", SimpleNamespace(commit=lambda: None))
+    monkeypatch.setattr(config_api.remote_manager.db, "session", SimpleNamespace(commit=lambda: None))
 
-    assert remote.RemoteNode.set_enabled(7, enabled=False)
+    assert config_api.remote_manager.set_node_enabled(7, enabled=False)
     assert vars(node) == {"enabled": False, "event_id": None, **settings}
-    assert remote.RemoteNode.set_enabled(7, enabled=True)
+    assert config_api.remote_manager.set_node_enabled(7, enabled=True)
     assert vars(node) == {"enabled": True, "event_id": None, **settings}
 
 
