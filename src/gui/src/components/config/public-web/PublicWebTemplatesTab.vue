@@ -38,7 +38,9 @@
                     <tr
                         v-for="template in templates"
                         :key="template.id ?? template.name"
+                        :class="{ 'cursor-pointer': canUpdate }"
                         data-test="template-row"
+                        @click="canUpdate && shouldOpenOnRowClick($event) && edit(template)"
                     >
                         <td>
                             <bdi dir="auto">{{ template.name }}</bdi>
@@ -129,7 +131,7 @@
                             :key="builtin.id"
                             class="cursor-pointer"
                             data-test="builtin-row"
-                            @click="viewBuiltin(builtin)"
+                            @click="shouldOpenOnRowClick($event) && viewBuiltin(builtin)"
                         >
                             <td>
                                 <v-switch
@@ -236,6 +238,7 @@
     import NewPublicWebTemplate from '@/components/config/public-web/NewPublicWebTemplate.vue'
     import type { PublicWebBuiltinTemplate, PublicWebTemplate } from '@/types/public-web-template'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type BuiltinRow = PublicWebBuiltinTemplate & { id: string }
 

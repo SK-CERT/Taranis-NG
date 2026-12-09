@@ -49,7 +49,7 @@
                         v-for="group in groupItems"
                         :key="group.id"
                         class="cursor-pointer"
-                        @click="openGroup(group)"
+                        @click="shouldOpenOnRowClick($event) && openGroup(group)"
                     >
                         <td class="text-break">
                             <bdi dir="auto">{{ group.name }}</bdi>
@@ -112,6 +112,7 @@
     import NewOSINTSourceGroup from '@/components/config/collectors/NewOSINTSourceGroup.vue'
     import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     const { t } = useI18n()
     const configStore = useConfigStore()

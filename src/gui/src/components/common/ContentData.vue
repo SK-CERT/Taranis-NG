@@ -55,7 +55,7 @@
                     :key="item.id ?? undefined"
                     class="cursor-pointer"
                     :class="{ 'config-list-row--off': togglePermission && item.enabled === false }"
-                    @click="emit('edit', item)"
+                    @click="shouldOpenOnRowClick($event) && emit('edit', item)"
                 >
                     <td
                         v-if="multiSelectActive"
@@ -217,6 +217,7 @@
     import { useAuth } from '@/composables/useAuth'
     import { ICONS } from '@/config/ui-constants'
     import type { PermissionKey } from '@/types/permissions'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import ActionButton from './buttons/ActionButton.vue'
     import ConfirmationDialog from './dialogs/ConfirmationDialog.vue'
 

@@ -30,6 +30,7 @@
                 :headers="headers"
                 :items="records"
                 :search="search"
+                :row-props="settingsRowProps"
                 :items-per-page="-1"
                 item-key="id"
                 :sort-by="globalSetting ? [{ key: 'description', order: 'asc' }] : []"
@@ -201,6 +202,7 @@
     import { nextCreature, type CreatureId } from '@/components/celebration/creatures'
     import SearchField from '@/components/common/SearchField.vue'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import { format } from 'date-fns'
 
     type SettingOption = {
@@ -249,6 +251,15 @@
 
     const hasOptions = (item: SettingsRecord): boolean =>
         item.key === Settings.UI_LANGUAGE || item.key === Settings.UI_THEME || Boolean(item.options)
+
+    function settingsRowProps({ item }: { item: SettingsRecord }): Record<string, unknown> {
+        if (!props.globalSetting || !canEditSettings.value || item.type === 'B' || hasOptions(item)) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) openEditDialog(item)
+            }
+        }
+    }
 
     const MAX_SETTING_VALUE_LENGTH = 150
     const FIRST_STRONG_ISOLATE = '\u2068'

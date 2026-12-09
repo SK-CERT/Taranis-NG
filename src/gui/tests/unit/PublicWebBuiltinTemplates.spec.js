@@ -153,6 +153,18 @@ describe('PublicWebTemplatesTab built-in templates', () => {
         expect(source.attributes('aria-readonly')).toBe('true')
     })
 
+    it('opens the read-only viewer from a built-in row without opening it from the switch', async () => {
+        const wrapper = await mountTab()
+        const builtin = row(wrapper, 'builtin/item_generic.html')
+        const dialog = wrapper.findComponent(BuiltinTemplateDialog)
+
+        await builtin.get('input[type="checkbox"]').trigger('click')
+        expect(dialog.props('modelValue')).toBe(false)
+
+        await builtin.get('code').trigger('click')
+        expect(dialog.props('modelValue')).toBe(true)
+    })
+
     it('says which webs each custom template is for, and hands the dialog the webs', async () => {
         const webs = [
             { id: 5, name: 'Cyberfeed' },
@@ -171,7 +183,11 @@ describe('PublicWebTemplatesTab built-in templates', () => {
         const wrapper = await mountTab()
 
         expect(wrapper.findAll('[data-test="template-webs-cell"]').map((cell) => cell.text())).toEqual(['Every web', 'Cyberfeed, Partners'])
-        expect(wrapper.findComponent({ name: 'NewPublicWebTemplate' }).props('publicWebs')).toEqual(webs)
+        const editor = wrapper.findComponent({ name: 'NewPublicWebTemplate' })
+        expect(editor.props('publicWebs')).toEqual(webs)
+
+        await wrapper.findAll('[data-test="template-row"]')[1].get('td').trigger('click')
+        expect(editor.props('editItem')).toMatchObject({ name: 'Cyberfeed bulletin' })
     })
 
     it('narrows the built-ins with the search', async () => {

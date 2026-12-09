@@ -27,6 +27,7 @@
                 :items-per-page="-1"
                 :search="search"
                 item-key="id"
+                v-on="canUpdate ? { 'click:row': handleRowEdit } : {}"
             >
                 <template
                     v-if="loading"
@@ -95,6 +96,7 @@
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type HeaderEntry = {
         title: string
@@ -114,6 +116,7 @@
     const { t } = useI18n()
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
+    const canUpdate = computed(() => checkPermission('CONFIG_ACL_UPDATE'))
     const canDelete = computed(() => checkPermission('CONFIG_ACL_DELETE'))
 
     const search = ref('')
@@ -144,6 +147,10 @@
             pendingLoads--
             loading.value = pendingLoads > 0
         }
+    }
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: ACLItem }): void => {
+        if (shouldOpenOnRowClick(event)) handleEdit(item)
     }
 
     const handleEdit = (item: ACLItem): void => {

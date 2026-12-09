@@ -75,6 +75,22 @@ describe('Tags configuration', () => {
         expect(rows(wrapper, 'tags-table').map((row) => row.text())).toEqual([expect.stringContaining('Translation outdated')])
     })
 
+    it('opens the tag editor from a data cell and leaves delete to its own button', async () => {
+        const wrapper = mountWithPlugins(TagsTab, { global: { stubs: { VDialog: VDialogStub } } })
+        await flushPromises()
+        const admin = rows(wrapper, 'tags-table').find((row) => row.text().includes('Urgent'))!
+        const state = wrapper.vm.$.setupState
+
+        await admin.get('button[aria-label="Delete"]').trigger('click')
+        expect(state['dialogDelete']).toBe(true)
+        expect(state['dialogEdit']).toBe(false)
+
+        state['dialogDelete'] = false
+        await admin.get('td').trigger('click')
+        expect(state['dialogEdit']).toBe(true)
+        expect(state['editedItem']).toMatchObject({ id: urgent.id })
+    })
+
     it('creates an admin tag without sending an id or a key', async () => {
         const wrapper = mountWithPlugins(TagsTab, { global: { stubs: { VDialog: VDialogStub } } })
         await flushPromises()

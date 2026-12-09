@@ -41,6 +41,7 @@
                 item-key="id"
                 density="compact"
                 class="config-table"
+                v-on="canUpdate ? { 'click:row': handleRowEdit } : {}"
             >
                 <template
                     v-if="loading"
@@ -227,6 +228,7 @@
     import { useAuth } from '@/composables/useAuth'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import type { PasskeySummary } from '@/types/auth'
 
     type HeaderEntry = {
@@ -273,6 +275,7 @@
     const { t } = useI18n()
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
+    const canUpdate = computed(() => checkPermission('CONFIG_USER_UPDATE'))
     const { formatDateTime } = useLocaleFormatters()
     const canDelete = computed(() => checkPermission('CONFIG_USER_DELETE'))
 
@@ -339,6 +342,10 @@
             console.error('Error changing user status:', error)
             window.dispatchEvent(new CustomEvent('notification', { detail: { type: 'error', loc: 'access_management.users.status_error' } }))
         }
+    }
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: UserItem }): void => {
+        if (shouldOpenOnRowClick(event)) handleEdit(item)
     }
 
     const handleEdit = (item: UserItem): void => {

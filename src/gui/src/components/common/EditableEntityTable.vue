@@ -147,6 +147,7 @@
     import AddNewButton from '@/components/common/buttons/AddNewButton.vue'
     import SearchField from '@/components/common/SearchField.vue'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type TableHeader = {
         title: string
@@ -259,7 +260,8 @@
                   )
                 : props.headers,
             items: rows.value,
-            loading: props.loading
+            loading: props.loading,
+            rowProps: canEdit.value ? editRowProps : undefined
         }
         if (props.server) {
             base['itemsLength'] = props.itemsLength
@@ -277,6 +279,14 @@
         }
         return base
     })
+
+    function editRowProps({ item }: { item: Row }): Record<string, unknown> {
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) openDialog(item)
+            }
+        }
+    }
 
     const openDialog = (item?: Row): void => {
         if (item ? !canEdit.value : !canAdd.value) return

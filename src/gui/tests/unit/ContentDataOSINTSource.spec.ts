@@ -55,6 +55,18 @@ const badgeText = (wrapper: Table) => wrapper.findComponent({ name: 'VChip' }).t
 const nextRunCell = (wrapper: Table) => wrapper.findAll('tbody td')[5]!
 
 describe('ContentDataOSINTSource', () => {
+    it('opens the source editor from the row and keeps the delete action separate', async () => {
+        const item = source()
+        const wrapper = await mountTable([item])
+
+        await wrapper.get('.source-name').trigger('click')
+        expect(wrapper.emitted('edit')).toEqual([[item]])
+
+        await wrapper.get('tbody button[aria-label="Delete"]').trigger('click')
+        expect(wrapper.emitted('edit')).toHaveLength(1)
+        expect(wrapper.getComponent({ name: 'ConfirmationDialog' }).props('modelValue')).toBe(true)
+    })
+
     describe('opening animation', () => {
         /**
          * The panels have to be drawn closed once before they open, or Vuetify's expand transition

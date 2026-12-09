@@ -22,6 +22,7 @@
                 :items="configStore.attributes.items"
                 :items-per-page="-1"
                 :search="search"
+                :row-props="editRowProps"
                 :loading="loading"
                 item-key="id"
                 density="compact"
@@ -66,6 +67,7 @@
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     // Representative icon per attribute type.
     const TYPE_ICONS: Record<string, string> = {
@@ -107,6 +109,7 @@
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
     const canDelete = computed(() => checkPermission('CONFIG_ATTRIBUTE_DELETE'))
+    const canUpdate = computed(() => checkPermission('CONFIG_ATTRIBUTE_UPDATE'))
 
     const search = ref('')
     const loading = ref(false)
@@ -143,6 +146,15 @@
         editItem.value = null
         await nextTick()
         editItem.value = item
+    }
+
+    function editRowProps({ item }: { item: unknown }) {
+        if (!canUpdate.value) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) handleEdit(asAttributeItem(item))
+            }
+        }
     }
 
     const handleDelete = async (item: AttributeItem): Promise<void> => {
