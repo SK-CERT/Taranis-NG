@@ -9,6 +9,7 @@
         <template #activator="{ props: activatorProps }">
             <AddNewButton
                 :show="canCreate"
+                label="collectors.groups.add_group"
                 v-bind="activatorProps"
             />
         </template>
