@@ -64,6 +64,55 @@ const mountDialog = (data: Record<string, unknown>) =>
     })
 
 describe('NewsItemDetailDialog locale-safe metadata', () => {
+    it('offers the full title on focus only while the toolbar title is truncated', async () => {
+        const observers: Array<{ target: Element | null; trigger: () => void }> = []
+        class ResizeObserverMock {
+            target: Element | null = null
+            constructor(private readonly callback: () => void) {
+                observers.push(this)
+            }
+            observe(target: Element) {
+                this.target = target
+            }
+            unobserve() {}
+            disconnect() {}
+            trigger() {
+                this.callback()
+            }
+        }
+        vi.stubGlobal('ResizeObserver', ResizeObserverMock)
+        const wrapper = mountDialog({})
+        try {
+            await flushPromises()
+            const titleText = wrapper.get('.detail-title__text').element as HTMLElement
+            const tooltip = wrapper.findComponent({ name: 'VTooltip' })
+            const titleObserver = observers.find((observer) => observer.target === titleText)
+            expect(titleObserver).toBeDefined()
+            let scrollWidth = 180
+            Object.defineProperties(titleText, {
+                clientWidth: { configurable: true, value: 200 },
+                scrollWidth: { configurable: true, get: () => scrollWidth }
+            })
+
+            titleObserver?.trigger()
+            await flushPromises()
+            expect(tooltip.props('disabled')).toBe(true)
+            expect(wrapper.get('.detail-title').attributes('tabindex')).toBeUndefined()
+
+            scrollWidth = 300
+            titleObserver?.trigger()
+            await flushPromises()
+            expect(tooltip.props('disabled')).toBe(false)
+            expect(tooltip.props('text')).toBe('عنوان الخبر')
+            expect(tooltip.props('openDelay')).toBe(150)
+            expect(wrapper.get('.detail-title').attributes('tabindex')).toBe('0')
+            expect(wrapper.get('.detail-title').attributes('aria-label')).toBe('عنوان الخبر')
+        } finally {
+            wrapper.unmount()
+            vi.unstubAllGlobals()
+        }
+    })
+
     it('renders complete reorderable metadata messages with localized and isolated values', () => {
         const collected = '2026-08-09T10:00:00Z'
         const published = '2026-08-08T09:00:00Z'
