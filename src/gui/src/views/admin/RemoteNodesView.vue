@@ -22,24 +22,26 @@
             :items="configStore.remoteNodes.items as RemoteNodeItem[]"
             update-permission="CONFIG_REMOTE_NODE_UPDATE"
             delete-permission="CONFIG_REMOTE_NODE_DELETE"
+            toggle-permission="CONFIG_REMOTE_NODE_UPDATE"
+            :toggling-id="togglingId"
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
+            @toggle-enabled="handleToggleEnabled"
         />
     </v-container>
 </template>
 
 <script setup lang="ts">
     import { ref, onMounted, nextTick } from 'vue'
-    import { useI18n } from 'vue-i18n'
     import { useConfigStore } from '@/stores/config'
-    import { deleteRemoteNode } from '@/api/config'
+    import { deleteRemoteNode, setRemoteNodeEnabled } from '@/api/config'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import ContentData from '@/components/common/ContentData.vue'
     import NewRemoteNode from '@/components/config/remote/NewRemoteNode.vue'
+    import { useOptimisticToggle } from '@/composables/useOptimisticToggle'
     import { notifyDeleteError } from '@/utils/deleteError'
 
-    const { t } = useI18n()
     const configStore = useConfigStore()
 
     type RemoteFilter = {
@@ -58,16 +60,27 @@
     const loading = ref(false)
     const filter = ref<RemoteFilter>({ search: '' })
     const editItem = ref<RemoteNodeItem | null>(null)
+    const { busyId: togglingId, toggle } = useOptimisticToggle()
 
-    const loadData = async (): Promise<void> => {
-        loading.value = true
+    const loadData = async ({ quiet = false }: { quiet?: boolean } = {}): Promise<void> => {
+        if (!quiet) loading.value = true
         try {
             await configStore.loadRemoteNodes(filter.value)
         } catch (error) {
             console.error('Error loading remote nodes:', error)
         } finally {
-            loading.value = false
+            if (!quiet) loading.value = false
         }
+    }
+
+    const handleToggleEnabled = async (node: RemoteNodeItem, enabled: boolean): Promise<void> => {
+        const { id } = node
+        if (id == null) return
+        await toggle(node as RemoteNodeItem & { id: string | number }, enabled, {
+            save: (value) => setRemoteNodeEnabled({ id }, value),
+            reload: () => loadData({ quiet: true }),
+            onError: () => window.dispatchEvent(new CustomEvent('notification', { detail: { type: 'error', loc: 'common.error_saving' } }))
+        })
     }
 
     const handleFilterUpdate = (newFilter: RemoteFilter): void => {
