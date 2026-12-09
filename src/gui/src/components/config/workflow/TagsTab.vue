@@ -22,6 +22,7 @@
                 :items-per-page="-1"
                 :search="search"
                 :loading="loading"
+                :row-props="editRowProps"
                 item-key="id"
                 density="compact"
                 class="config-table"
@@ -181,6 +182,7 @@
     import { useAuth } from '@/composables/useAuth'
     import { useSpellcheck } from '@/composables/useSpellcheck'
     import { useTagLabels } from '@/composables/useTagLabels'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
     import { useTagsStore } from '@/stores/tags'
 
@@ -274,6 +276,15 @@
     function editItem(item: Tag): void {
         editedItem.value = { ...item, description: item.description ?? '', color: item.color ?? '', icon: item.icon ?? '' }
         dialogEdit.value = true
+    }
+
+    function editRowProps({ item }: { item: Tag }) {
+        if (!canUpdate.value) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) editItem(item)
+            }
+        }
     }
 
     function deleteItem(item: Tag): void {

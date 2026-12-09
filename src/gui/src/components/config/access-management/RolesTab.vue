@@ -27,6 +27,7 @@
                 item-key="id"
                 density="compact"
                 class="config-table"
+                v-on="canUpdate ? { 'click:row': handleRowEdit } : {}"
             >
                 <template
                     v-if="loading"
@@ -85,6 +86,7 @@
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type HeaderEntry = {
         title: string
@@ -104,6 +106,7 @@
     const { t } = useI18n()
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
+    const canUpdate = computed(() => checkPermission('CONFIG_ROLE_UPDATE'))
     const canDelete = computed(() => checkPermission('CONFIG_ROLE_DELETE'))
 
     const search = ref('')
@@ -137,6 +140,10 @@
             pendingLoads--
             loading.value = pendingLoads > 0
         }
+    }
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: RoleItem }): void => {
+        if (shouldOpenOnRowClick(event)) handleEdit(item)
     }
 
     const handleEdit = (item: RoleItem): void => {

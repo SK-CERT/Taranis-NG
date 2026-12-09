@@ -118,7 +118,8 @@
                             <tr
                                 v-for="web in websByNode[node.id] || []"
                                 :key="web.id"
-                                :class="{ 'text-medium-emphasis': web.enabled === false }"
+                                :class="{ 'text-medium-emphasis': web.enabled === false, 'cursor-pointer': canUpdate }"
+                                @click="canUpdate && shouldOpenOnRowClick($event) && editWeb(node.id, web)"
                             >
                                 <td>
                                     <v-switch
@@ -193,6 +194,7 @@
     import { useOptimisticToggle } from '@/composables/useOptimisticToggle'
     import NewPublicWeb from '@/components/config/public-web/NewPublicWeb.vue'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type NodeItem = {
         id: number

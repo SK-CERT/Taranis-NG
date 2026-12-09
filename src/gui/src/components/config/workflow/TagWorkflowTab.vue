@@ -34,6 +34,7 @@
                 :items="shownLinks"
                 :items-per-page="-1"
                 :loading="loading"
+                :row-props="editRowProps"
                 item-key="id"
                 density="compact"
                 class="config-table"
@@ -155,6 +156,7 @@
     import { createTagEntityType, deleteTagEntityType, getAllTagEntityTypes, getAllTags, updateTagEntityType } from '@/api/config'
     import { useAuth } from '@/composables/useAuth'
     import { useTagLabels } from '@/composables/useTagLabels'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import { useTagsStore, type OfferedTag } from '@/stores/tags'
 
     /**
@@ -244,6 +246,15 @@
     function editItem(item: Link): void {
         editedItem.value = { ...item }
         dialogEdit.value = true
+    }
+
+    function editRowProps({ item }: { item: Link }) {
+        if (!canUpdate.value) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) editItem(item)
+            }
+        }
     }
 
     function deleteItem(item: Link): void {

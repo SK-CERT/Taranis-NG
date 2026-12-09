@@ -88,7 +88,8 @@
                             <tr
                                 v-for="source in visibleSources(node)"
                                 :key="source.id"
-                                :class="{ 'source-disabled': source.enabled === false }"
+                                :class="{ 'source-disabled': source.enabled === false, 'cursor-pointer': canUpdate }"
+                                @click="canUpdate && shouldOpenOnRowClick($event) && emit('edit', source)"
                             >
                                 <td v-if="selectionEnabled">
                                     <v-checkbox
@@ -179,6 +180,7 @@
                                         size="small"
                                         variant="flat"
                                         :class="{ 'cursor-pointer': stateOf(source).key === 'error' }"
+                                        :data-no-row-edit="stateOf(source).key === 'error' ? '' : undefined"
                                         @click="stateOf(source).key === 'error' ? showError(source) : undefined"
                                     >
                                         {{ t(stateOf(source).label) }}
@@ -286,6 +288,7 @@
     import NodePanelTitle from '@/components/common/nodes/NodePanelTitle.vue'
     import type { CollectorsNodeItem, OSINTSourceItem } from '@/types/collectors'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     const props = withDefaults(
         defineProps<{

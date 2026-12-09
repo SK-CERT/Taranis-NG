@@ -27,6 +27,7 @@
                 :items-per-page="-1"
                 :search="search"
                 item-key="id"
+                v-on="canUpdate ? { 'click:row': handleRowEdit } : {}"
             >
                 <template
                     v-if="loading"
@@ -130,6 +131,7 @@
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import NewAuthProvider from '@/components/config/auth-providers/NewAuthProvider.vue'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     const { t, n } = useI18n()
     const { checkPermission } = useAuth()
@@ -201,6 +203,10 @@
         } finally {
             loading.value = false
         }
+    }
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: AuthProviderItem }): void => {
+        if (shouldOpenOnRowClick(event)) handleEdit(item)
     }
 
     const handleEdit = (item: AuthProviderItem): void => {

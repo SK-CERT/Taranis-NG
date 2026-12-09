@@ -22,6 +22,7 @@
                 :items="configStore.aiProviders.items"
                 :items-per-page="-1"
                 :search="search"
+                :row-props="editRowProps"
                 item-key="id"
                 density="compact"
                 class="config-table"
@@ -87,6 +88,7 @@
     import { useAuth } from '@/composables/useAuth'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type HeaderEntry = {
         title: string
@@ -112,6 +114,7 @@
     const { formatDateTime } = useLocaleFormatters()
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
+    const canUpdate = computed(() => checkPermission('CONFIG_AI_UPDATE'))
     const canDelete = computed(() => checkPermission('CONFIG_AI_DELETE'))
 
     const search = ref('')
@@ -148,6 +151,15 @@
     const handleEdit = (item: AiProviderItem): void => {
         // Setting editItem triggers NewAiProvider's watcher to open its dialog in edit mode.
         editItem.value = item
+    }
+
+    function editRowProps({ item }: { item: unknown }) {
+        if (!canUpdate.value) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) handleEdit(asAiProviderItem(item))
+            }
+        }
     }
 
     const handleDelete = (item: AiProviderItem): void => {

@@ -33,6 +33,7 @@
                 :headers="headers"
                 :items="filteredRecords"
                 :items-per-page="-1"
+                :row-props="editRowProps"
                 item-key="id"
                 density="compact"
                 class="config-table"
@@ -212,6 +213,7 @@
     import { useConfigStore } from '@/stores/config'
     import { useAuth } from '@/composables/useAuth'
     import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import { createNewStateEntityType, updateStateEntityType, deleteStateEntityType } from '@/api/config'
     import { notifyDeleteError } from '@/utils/deleteError'
 
@@ -348,6 +350,15 @@
         editedIndex.value = records.indexOf(item)
         editedItem.value = { ...item }
         dialogEdit.value = true
+    }
+
+    function editRowProps({ item }: { item: StateEntityTypeRecord }) {
+        if (!canUpdate.value || !item.editable) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) editItem(item)
+            }
+        }
     }
 
     function deleteItem(item: StateEntityTypeRecord): void {

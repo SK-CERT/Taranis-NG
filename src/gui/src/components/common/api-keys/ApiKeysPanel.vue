@@ -84,6 +84,7 @@
                 :compact="mode === 'self'"
                 :can-update="canUpdate"
                 :can-delete="canDelete"
+                :edit-on-row-click="mode === 'admin'"
                 :busy-id="togglingId"
                 @edit="openEdit"
                 @toggle="toggle"

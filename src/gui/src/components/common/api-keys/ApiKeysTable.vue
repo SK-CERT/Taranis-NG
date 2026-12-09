@@ -9,6 +9,7 @@
         item-value="id"
         class="api-keys-table"
         data-test="api-keys-table"
+        v-on="editOnRowClick && canUpdate ? { 'click:row': handleRowEdit } : {}"
     >
         <template
             v-if="loading"
@@ -238,6 +239,7 @@
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import TableSkeletonRows from '@/components/common/TableSkeletonRows.vue'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import { apiKeyStatus, expiresSoon, type ApiKeyItem } from './apiKeys'
 
     const props = withDefaults(
@@ -251,6 +253,7 @@
             busyId?: string | number | null
             canUpdate?: boolean
             canDelete?: boolean
+            editOnRowClick?: boolean
         }>(),
         {
             loading: false,
@@ -270,6 +273,10 @@
 
     const { t } = useI18n()
     const { formatDate, formatDateTime } = useLocaleFormatters()
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: ApiKeyItem }): void => {
+        if (shouldOpenOnRowClick(event)) emit('edit', item)
+    }
 
     const headers = computed(() => [
         { title: t('api_keys.name'), key: 'name' },
