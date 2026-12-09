@@ -18,15 +18,18 @@ function mountDialog(props = {}) {
 }
 
 const buttons = (wrapper) => wrapper.findAllComponents({ name: 'VBtn' })
-const buttonByColor = (wrapper, color) => buttons(wrapper).find((b) => b.props('color') === color)
+const buttonByText = (wrapper, label) => buttons(wrapper).find((button) => button.text() === label)
 
 describe('UnsavedChangesDialog', () => {
     // ── Rendering ─────────────────────────────────
     describe('rendering', () => {
         it('renders the title and the default message', () => {
             const wrapper = mountDialog()
-            expect(wrapper.text()).toContain('Unsaved Changes')
-            expect(wrapper.text()).toContain('You have unsaved changes')
+            const dialog = wrapper.get('.v-dialog-stub')
+            const heading = wrapper.get('h2')
+            expect(heading.text()).toBe('Unsaved Changes')
+            expect(dialog.attributes('aria-labelledby')).toBe(heading.attributes('id'))
+            expect(wrapper.get(`#${dialog.attributes('aria-describedby')}`).text()).toContain('You have unsaved changes')
         })
 
         it('renders the three action buttons', () => {
@@ -47,19 +50,19 @@ describe('UnsavedChangesDialog', () => {
     describe('events', () => {
         it('emits continue when "Continue editing" is clicked', async () => {
             const wrapper = mountDialog()
-            await buttonByColor(wrapper, 'primary').trigger('click')
+            await buttonByText(wrapper, 'Continue editing').trigger('click')
             expect(wrapper.emitted('continue')).toHaveLength(1)
         })
 
         it('emits save when "Save and Close" is clicked', async () => {
             const wrapper = mountDialog()
-            await buttonByColor(wrapper, 'success').trigger('click')
+            await buttonByText(wrapper, 'Save and Close').trigger('click')
             expect(wrapper.emitted('save')).toHaveLength(1)
         })
 
         it('emits discard when "Close without saving" is clicked', async () => {
             const wrapper = mountDialog()
-            await buttonByColor(wrapper, 'error').trigger('click')
+            await buttonByText(wrapper, 'Close without saving').trigger('click')
             expect(wrapper.emitted('discard')).toHaveLength(1)
         })
     })
