@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <ToolbarFilter
             :total-count="configStore.publicWebTemplates.total_count"
@@ -18,184 +18,194 @@
             </template>
         </ToolbarFilter>
 
-        <v-table
-            density="compact"
-            class="mt-2"
-        >
-            <thead>
-                <tr>
-                    <th>{{ t('public_web.templates.name') }}</th>
-                    <th>{{ t('public_web.templates.kind') }}</th>
-                    <th>{{ t('public_web.templates.target') }}</th>
-                    <th>{{ t('public_web.templates.webs') }}</th>
-                    <th>{{ t('public_web.templates.require_tlp_clear') }}</th>
-                    <th>{{ t('public_web.templates.updated') }}</th>
-                    <th class="text-end">{{ t('public_web.webs.actions') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr
-                    v-for="template in templates"
-                    :key="template.id ?? template.name"
-                    data-test="template-row"
-                >
-                    <td>
-                        <bdi dir="auto">{{ template.name }}</bdi>
-                    </td>
-                    <td>
-                        {{
-                            template.product_preset_id != null ? t('public_web.templates.kind_product') : t('public_web.templates.kind_item')
-                        }}
-                    </td>
-                    <td>
-                        <bdi dir="auto">{{ template.target_title }}</bdi>
-                    </td>
-                    <td data-test="template-webs-cell">
-                        <bdi
-                            v-if="template.web_names && template.web_names.length"
-                            dir="auto"
-                            >{{ template.web_names.join(', ') }}</bdi
-                        >
-                        <span
-                            v-else
-                            class="text-medium-emphasis"
-                            >{{ t('public_web.templates.every_web') }}</span
-                        >
-                    </td>
-                    <td>
-                        <v-icon
-                            v-if="template.product_preset_id != null"
-                            :icon="template.require_tlp_clear ? 'mdi-check' : 'mdi-minus'"
-                            size="small"
-                        />
-                    </td>
-                    <td class="text-medium-emphasis">
-                        {{ template.updated_at }}
-                        <span v-if="template.updated_by"
-                            >· <bdi dir="auto">{{ template.updated_by }}</bdi></span
-                        >
-                    </td>
-                    <td class="text-end">
-                        <v-btn
-                            v-if="canUpdate"
-                            icon="mdi-pencil"
-                            size="x-small"
-                            variant="text"
-                            :title="t('common.edit')"
-                            @click="edit(template)"
-                        />
-                        <v-btn
-                            v-if="canUpdate"
-                            icon="mdi-delete"
-                            size="x-small"
-                            variant="text"
-                            color="error"
-                            :title="t('common.delete')"
-                            @click="askDelete(template)"
-                        />
-                    </td>
-                </tr>
-                <tr v-if="!templates.length">
-                    <td
-                        colspan="7"
-                        class="text-medium-emphasis"
+        <v-card class="config-table-card">
+            <v-table
+                density="compact"
+                class="config-table"
+            >
+                <thead>
+                    <tr>
+                        <th>{{ t('public_web.templates.name') }}</th>
+                        <th>{{ t('public_web.templates.kind') }}</th>
+                        <th>{{ t('public_web.templates.target') }}</th>
+                        <th>{{ t('public_web.templates.webs') }}</th>
+                        <th>{{ t('public_web.templates.require_tlp_clear') }}</th>
+                        <th>{{ t('public_web.templates.updated') }}</th>
+                        <th class="config-table__actions">{{ t('public_web.webs.actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="template in templates"
+                        :key="template.id ?? template.name"
+                        data-test="template-row"
                     >
-                        {{ t('public_web.templates.none') }}
-                    </td>
-                </tr>
-            </tbody>
-        </v-table>
+                        <td>
+                            <bdi dir="auto">{{ template.name }}</bdi>
+                        </td>
+                        <td>
+                            {{
+                                template.product_preset_id != null
+                                    ? t('public_web.templates.kind_product')
+                                    : t('public_web.templates.kind_item')
+                            }}
+                        </td>
+                        <td>
+                            <bdi dir="auto">{{ template.target_title }}</bdi>
+                        </td>
+                        <td data-test="template-webs-cell">
+                            <bdi
+                                v-if="template.web_names && template.web_names.length"
+                                dir="auto"
+                                >{{ template.web_names.join(', ') }}</bdi
+                            >
+                            <span
+                                v-else
+                                class="text-medium-emphasis"
+                                >{{ t('public_web.templates.every_web') }}</span
+                            >
+                        </td>
+                        <td>
+                            <v-icon
+                                v-if="template.product_preset_id != null"
+                                :icon="template.require_tlp_clear ? 'mdi-check' : 'mdi-minus'"
+                                size="small"
+                            />
+                        </td>
+                        <td class="text-medium-emphasis">
+                            {{ template.updated_at }}
+                            <span v-if="template.updated_by"
+                                >· <bdi dir="auto">{{ template.updated_by }}</bdi></span
+                            >
+                        </td>
+                        <td class="config-table__actions">
+                            <ActionButton
+                                v-if="canUpdate"
+                                action="edit"
+                                @click="edit(template)"
+                            />
+                            <ActionButton
+                                v-if="canUpdate"
+                                action="delete"
+                                @click="askDelete(template)"
+                            />
+                        </td>
+                    </tr>
+                    <tr v-if="!templates.length">
+                        <td
+                            colspan="7"
+                            class="text-medium-emphasis"
+                        >
+                            {{ t('public_web.templates.none') }}
+                        </td>
+                    </tr>
+                </tbody>
+            </v-table>
+        </v-card>
 
         <section
             class="mt-8"
             data-test="builtin-templates"
         >
-            <h3 class="text-title-medium px-4 mb-1">{{ t('public_web.templates.builtin_title') }}</h3>
-            <p class="text-body-medium text-medium-emphasis px-4 mb-2">{{ t('public_web.templates.builtin_intro') }}</p>
-            <v-table density="compact">
-                <thead>
-                    <tr>
-                        <th class="text-no-wrap">{{ t('public_web.templates.builtin_in_use') }}</th>
-                        <th>{{ t('public_web.templates.name') }}</th>
-                        <th>{{ t('public_web.templates.builtin_used_for') }}</th>
-                        <th>{{ t('public_web.templates.updated') }}</th>
-                        <th class="text-end">{{ t('public_web.webs.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="builtin in shownBuiltins"
-                        :key="builtin.id"
-                        data-test="builtin-row"
-                    >
-                        <td>
-                            <v-switch
-                                v-if="builtin.can_disable"
-                                :model-value="builtin.enabled"
-                                color="primary"
-                                density="compact"
-                                hide-details
-                                :disabled="!canUpdate || togglingBuiltin === builtin.id"
-                                :loading="togglingBuiltin === builtin.id"
-                                :aria-label="builtin.name"
-                                data-test="builtin-switch"
-                                @update:model-value="(value) => toggleBuiltin(builtin, value)"
-                            />
-                            <v-icon
-                                v-else
-                                icon="mdi-lock-outline"
-                                size="small"
-                                class="ms-2"
-                                :title="t('public_web.templates.builtin_always_on')"
-                                data-test="builtin-always-on"
-                            />
-                        </td>
-                        <td>
-                            <code :class="{ 'text-disabled': !builtin.enabled }">{{ builtin.name }}</code>
-                        </td>
-                        <td class="builtin-used-for">
-                            <div :class="{ 'text-disabled': !builtin.enabled }">{{ usedFor(builtin) }}</div>
-                            <div
-                                v-if="!builtin.can_disable"
-                                class="text-body-small text-medium-emphasis"
-                            >
-                                {{ t('public_web.templates.builtin_always_on') }}
-                            </div>
-                            <div
-                                v-else-if="!builtin.enabled && offEffect(builtin)"
-                                class="text-body-small text-warning"
-                                data-test="builtin-off-effect"
-                            >
-                                {{ offEffect(builtin) }}
-                            </div>
-                        </td>
-                        <td class="text-medium-emphasis">
-                            {{ builtin.updated_at }}
-                            <span v-if="builtin.updated_by"
-                                >· <bdi dir="auto">{{ builtin.updated_by }}</bdi></span
-                            >
-                        </td>
-                        <td class="text-end">
-                            <v-btn
-                                icon="mdi-eye-outline"
-                                size="x-small"
-                                variant="text"
-                                :title="t('public_web.templates.builtin_view')"
-                                data-test="builtin-view"
-                                @click="viewBuiltin(builtin)"
-                            />
-                        </td>
-                    </tr>
-                    <tr v-if="!shownBuiltins.length">
-                        <td
-                            colspan="5"
-                            class="text-medium-emphasis"
+            <h3 class="text-title-medium px-3 mb-1">{{ t('public_web.templates.builtin_title') }}</h3>
+            <p class="text-body-medium text-medium-emphasis px-3 mb-2">{{ t('public_web.templates.builtin_intro') }}</p>
+            <v-card class="config-table-card">
+                <v-table
+                    density="compact"
+                    class="config-table"
+                >
+                    <thead>
+                        <tr>
+                            <th class="text-no-wrap">{{ t('public_web.templates.builtin_in_use') }}</th>
+                            <th>{{ t('public_web.templates.name') }}</th>
+                            <th>{{ t('public_web.templates.builtin_used_for') }}</th>
+                            <th>{{ t('public_web.templates.updated') }}</th>
+                            <th class="config-table__actions">{{ t('public_web.webs.actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="builtin in shownBuiltins"
+                            :key="builtin.id"
+                            class="cursor-pointer"
+                            data-test="builtin-row"
+                            @click="viewBuiltin(builtin)"
                         >
-                            {{ builtinsLoaded ? t('public_web.templates.builtin_none') : '' }}
-                        </td>
-                    </tr>
-                </tbody>
-            </v-table>
+                            <td>
+                                <v-switch
+                                    v-if="builtin.can_disable"
+                                    :model-value="builtin.enabled"
+                                    color="primary"
+                                    density="compact"
+                                    hide-details
+                                    :disabled="!canUpdate || togglingBuiltin === builtin.id"
+                                    :loading="togglingBuiltin === builtin.id"
+                                    :aria-label="builtin.name"
+                                    data-test="builtin-switch"
+                                    @update:model-value="(value) => toggleBuiltin(builtin, value)"
+                                />
+                                <v-tooltip
+                                    v-else
+                                    :text="t('public_web.templates.builtin_always_on')"
+                                    :open-delay="150"
+                                >
+                                    <template #activator="{ props: tooltipProps }">
+                                        <v-icon
+                                            v-bind="tooltipProps"
+                                            :aria-label="t('public_web.templates.builtin_always_on')"
+                                            icon="mdi-lock-outline"
+                                            size="small"
+                                            class="ms-2"
+                                            data-test="builtin-always-on"
+                                        />
+                                    </template>
+                                </v-tooltip>
+                            </td>
+                            <td>
+                                <code :class="{ 'text-disabled': !builtin.enabled }">{{ builtin.name }}</code>
+                            </td>
+                            <td class="builtin-used-for">
+                                <div :class="{ 'text-disabled': !builtin.enabled }">{{ usedFor(builtin) }}</div>
+                                <div
+                                    v-if="!builtin.can_disable"
+                                    class="text-body-small text-medium-emphasis"
+                                >
+                                    {{ t('public_web.templates.builtin_always_on') }}
+                                </div>
+                                <div
+                                    v-else-if="!builtin.enabled && offEffect(builtin)"
+                                    class="text-body-small text-warning"
+                                    data-test="builtin-off-effect"
+                                >
+                                    {{ offEffect(builtin) }}
+                                </div>
+                            </td>
+                            <td class="text-medium-emphasis">
+                                {{ builtin.updated_at }}
+                                <span v-if="builtin.updated_by"
+                                    >· <bdi dir="auto">{{ builtin.updated_by }}</bdi></span
+                                >
+                            </td>
+                            <td class="config-table__actions">
+                                <ActionButton
+                                    :title="t('public_web.templates.builtin_view')"
+                                    icon="mdi-eye-outline"
+                                    data-test="builtin-view"
+                                    @click="viewBuiltin(builtin)"
+                                />
+                            </td>
+                        </tr>
+                        <tr v-if="!shownBuiltins.length">
+                            <td
+                                colspan="5"
+                                class="text-medium-emphasis"
+                            >
+                                {{ builtinsLoaded ? t('public_web.templates.builtin_none') : '' }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </v-table>
+            </v-card>
         </section>
 
         <BuiltinTemplateDialog
@@ -220,6 +230,7 @@
     import { deletePublicWebTemplate, getBuiltinPublicWebTemplates, setBuiltinPublicWebTemplateEnabled } from '@/api/config'
     import { useOptimisticToggle } from '@/composables/useOptimisticToggle'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
+    import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import BuiltinTemplateDialog from '@/components/config/public-web/BuiltinTemplateDialog.vue'
     import NewPublicWebTemplate from '@/components/config/public-web/NewPublicWebTemplate.vue'

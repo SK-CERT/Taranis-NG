@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
@@ -17,17 +17,88 @@
             </template>
         </ToolbarFilter>
 
-        <!-- Content -->
-        <ContentData
-            :items="groupItems"
-            card-item="CardCompact"
-            delete-permission="CONFIG_OSINT_SOURCE_GROUP_DELETE"
-            lock-default
-            :loading="loading"
-            @delete="handleDelete"
-            @edit="handleEdit"
-            @refresh="loadData"
-        />
+        <v-card class="config-table-card">
+            <v-table
+                class="config-table"
+                density="compact"
+                :aria-label="t('nav_menu.osint_source_groups')"
+                :aria-busy="loading"
+            >
+                <thead>
+                    <tr>
+                        <th scope="col">{{ t('collectors.groups.name') }}</th>
+                        <th scope="col">{{ t('collectors.groups.description') }}</th>
+                        <th
+                            scope="col"
+                            class="config-table__actions"
+                        >
+                            {{ t('common.actions') }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-if="loading">
+                        <td colspan="3">
+                            <v-progress-linear
+                                color="primary"
+                                indeterminate
+                            />
+                        </td>
+                    </tr>
+                    <tr
+                        v-for="group in groupItems"
+                        :key="group.id"
+                        class="cursor-pointer"
+                        @click="openGroup(group)"
+                    >
+                        <td class="text-break">
+                            <bdi dir="auto">{{ group.name }}</bdi>
+                        </td>
+                        <td class="text-break">
+                            <bdi dir="auto">{{ group.description || '—' }}</bdi>
+                        </td>
+                        <td
+                            class="config-table__actions"
+                            @click.stop
+                        >
+                            <ActionButton
+                                v-if="canUpdate && !group.default"
+                                action="edit"
+                                @click="openGroup(group)"
+                            />
+                            <ActionButton
+                                v-else
+                                icon="mdi-eye-outline"
+                                :title="t('common.details')"
+                                @click="openGroup(group)"
+                            />
+                            <ActionButton
+                                v-if="canDelete"
+                                action="delete"
+                                :disabled="group.default === true"
+                                @click="askDelete(group)"
+                            />
+                        </td>
+                    </tr>
+                    <tr v-if="!loading && !groupItems.length">
+                        <td
+                            colspan="3"
+                            class="text-center text-medium-emphasis"
+                        >
+                            {{ t('common.no_data') }}
+                        </td>
+                    </tr>
+                </tbody>
+            </v-table>
+        </v-card>
+
+        <ConfirmationDialog
+            v-model="deleteDialog"
+            max-width="400"
+            @confirm="confirmDelete"
+        >
+            <bdi dir="auto">{{ groupToDelete?.name }}</bdi>
+        </ConfirmationDialog>
     </v-container>
 </template>
 
@@ -37,19 +108,24 @@
     import { useConfigStore } from '@/stores/config'
     import { deleteOSINTSourceGroup } from '@/api/config'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
-    import ContentData from '@/components/common/ContentData.vue'
+    import ActionButton from '@/components/common/buttons/ActionButton.vue'
+    import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import NewOSINTSourceGroup from '@/components/config/collectors/NewOSINTSourceGroup.vue'
+    import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
 
     const { t } = useI18n()
     const configStore = useConfigStore()
+    const { checkPermission } = useAuth()
+    const canUpdate = computed(() => checkPermission('CONFIG_OSINT_SOURCE_GROUP_UPDATE'))
+    const canDelete = computed(() => checkPermission('CONFIG_OSINT_SOURCE_GROUP_DELETE'))
 
     type FilterState = {
         search: string
     }
 
     type OSINTSourceGroupItem = {
-        id?: string | number | null
+        id: string | number
         name?: string
         description?: string
         default?: boolean
@@ -59,6 +135,8 @@
     const loading = ref(false)
     const filter = ref<FilterState>({ search: '' })
     const editItem = ref<OSINTSourceGroupItem | null>(null)
+    const deleteDialog = ref(false)
+    const groupToDelete = ref<OSINTSourceGroupItem | null>(null)
 
     // The default group is seeded with the name "Default"; show it as the translated
     // "Uncategorized" (matching the Assess sidebar).
@@ -84,10 +162,18 @@
         loadData()
     }
 
-    const handleDelete = async (group: OSINTSourceGroupItem): Promise<void> => {
+    const askDelete = (group: OSINTSourceGroupItem): void => {
+        if (!canDelete.value || group.default) return
+        groupToDelete.value = group
+        deleteDialog.value = true
+    }
+
+    const confirmDelete = async (): Promise<void> => {
+        if (!canDelete.value || !groupToDelete.value || groupToDelete.value.default) return
+        const group = groupToDelete.value
+        groupToDelete.value = null
         try {
             await deleteOSINTSourceGroup(group)
-            console.log('OSINT source group deleted successfully')
             await loadData()
         } catch (error) {
             console.error('Error deleting OSINT source group:', error)
@@ -95,8 +181,8 @@
         }
     }
 
-    const handleEdit = async (group: OSINTSourceGroupItem): Promise<void> => {
-        // Reset first so re-selecting the same card is still a change the dialog reacts to.
+    const openGroup = async (group: OSINTSourceGroupItem): Promise<void> => {
+        // Reset first so reopening the same group still updates the dialog.
         editItem.value = null
         await nextTick()
         editItem.value = group

@@ -1,5 +1,8 @@
 <template>
-    <v-container fluid>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
         <v-form
             ref="formRef"
             @submit.prevent="save"
@@ -15,7 +18,7 @@
 
             <!-- Certificates -->
             <!-- What Traefik actually serves, read from Traefik itself -->
-            <v-card class="mb-4">
+            <v-card class="config-table-card mb-4">
                 <v-card-title class="d-flex align-center">
                     <v-icon class="mr-2">mdi-certificate-outline</v-icon>
                     {{ t('routing.served_title') }}
@@ -35,58 +38,59 @@
                     {{ t('routing.served_description') }}
                 </v-card-subtitle>
 
-                <v-card-text>
-                    <v-table density="comfortable">
-                        <thead>
-                            <tr>
-                                <th>{{ t('routing.served_hostname') }}</th>
-                                <th>{{ t('routing.served_subject') }}</th>
-                                <th>{{ t('routing.served_issuer') }}</th>
-                                <th>{{ t('routing.served_key') }}</th>
-                                <th>{{ t('routing.served_expires') }}</th>
-                                <th>{{ t('routing.served_renews') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr
-                                v-for="row in certificates"
-                                :key="row.hostname"
-                            >
-                                <td class="text-no-wrap">
-                                    <v-icon
-                                        :color="statusColor(row)"
-                                        size="small"
-                                        class="mr-1"
-                                        >mdi-circle</v-icon
-                                    >
-                                    {{ row.hostname }}
-                                </td>
-                                <td>{{ row.subject || '-' }}</td>
-                                <td>{{ row.issuer || '-' }}</td>
-                                <td class="text-no-wrap">{{ row.key_type || '-' }}</td>
-                                <td class="text-no-wrap">
-                                    <span v-if="row.not_after">
-                                        {{ row.not_after.slice(0, 10) }}
-                                        <span class="text-medium-emphasis">{{ t('routing.served_days_left', { days: row.days_left }) }}</span>
-                                    </span>
-                                    <span v-else>{{ statusText(row) }}</span>
-                                </td>
-                                <td class="text-no-wrap">{{ row.renews_after || '-' }}</td>
-                            </tr>
-                            <tr v-if="!certificates.length">
-                                <td
-                                    colspan="6"
-                                    class="text-medium-emphasis"
+                <v-table
+                    density="compact"
+                    class="config-table"
+                >
+                    <thead>
+                        <tr>
+                            <th>{{ t('routing.served_hostname') }}</th>
+                            <th>{{ t('routing.served_subject') }}</th>
+                            <th>{{ t('routing.served_issuer') }}</th>
+                            <th>{{ t('routing.served_key') }}</th>
+                            <th>{{ t('routing.served_expires') }}</th>
+                            <th>{{ t('routing.served_renews') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="row in certificates"
+                            :key="row.hostname"
+                        >
+                            <td class="text-no-wrap">
+                                <v-icon
+                                    :color="statusColor(row)"
+                                    size="small"
+                                    class="mr-1"
+                                    >mdi-circle</v-icon
                                 >
-                                    {{ loadingCertificates ? t('routing.served_loading') : t('routing.served_none') }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </v-table>
+                                {{ row.hostname }}
+                            </td>
+                            <td>{{ row.subject || '-' }}</td>
+                            <td>{{ row.issuer || '-' }}</td>
+                            <td class="text-no-wrap">{{ row.key_type || '-' }}</td>
+                            <td class="text-no-wrap">
+                                <span v-if="row.not_after">
+                                    {{ row.not_after.slice(0, 10) }}
+                                    <span class="text-medium-emphasis">{{ t('routing.served_days_left', { days: row.days_left }) }}</span>
+                                </span>
+                                <span v-else>{{ statusText(row) }}</span>
+                            </td>
+                            <td class="text-no-wrap">{{ row.renews_after || '-' }}</td>
+                        </tr>
+                        <tr v-if="!certificates.length">
+                            <td
+                                colspan="6"
+                                class="text-medium-emphasis"
+                            >
+                                {{ loadingCertificates ? t('routing.served_loading') : t('routing.served_none') }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </v-table>
 
-                    <div class="text-caption text-medium-emphasis mt-3">
-                        {{ t('routing.served_note') }}
-                    </div>
+                <v-card-text class="text-caption text-medium-emphasis">
+                    {{ t('routing.served_note') }}
                 </v-card-text>
             </v-card>
 
@@ -312,9 +316,10 @@
                         :default-item="() => ({ name: '', value: '' })"
                         :add-title="t('routing.header_add')"
                         :edit-title="t('routing.header_edit')"
+                        add-button-label="routing.header_add"
                         :disabled="!canUpdate || saving"
                         dialog-max-width="800"
-                        searchable
+                        list-toolbar
                         :no-data-text="t('routing.headers_none')"
                     >
                         <template #item.value="{ item }">

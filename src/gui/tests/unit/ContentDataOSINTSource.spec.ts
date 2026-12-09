@@ -122,11 +122,11 @@ describe('ContentDataOSINTSource', () => {
             expect(cell.attributes('colspan')).toBe(String(wrapper.findAll('thead th').length))
         })
 
-        it('keeps a name too long for its column reachable through its title', async () => {
+        it('keeps a name too long for its column reachable through a tooltip', async () => {
             const long = 'Broadcom Security Advisories - Brocade Storage Networking'
             const wrapper = await mountTable([source({ name: long })])
 
-            expect(wrapper.find('td.source-name bdi').attributes('title')).toBe(long)
+            expect(wrapper.find('td.source-name').findComponent({ name: 'VTooltip' }).props('text')).toBe(long)
         })
     })
 
@@ -268,7 +268,8 @@ describe('ContentDataOSINTSource', () => {
             const icon = wrapper.find('tbody td.collector-icon-column .v-icon')
             expect(icon.exists()).toBe(true)
             // The name is still reachable, as the icon's tooltip.
-            expect(icon.attributes('title')).toBe('RSS Collector')
+            expect(icon.attributes('aria-label')).toBe('RSS Collector')
+            expect(wrapper.find('td.collector-icon-column').findComponent({ name: 'VTooltip' }).props('text')).toBe('RSS Collector')
         })
 
         it('has an icon of its own for the CSAF collector', async () => {
@@ -276,7 +277,7 @@ describe('ContentDataOSINTSource', () => {
 
             const icon = wrapper.get('tbody td.collector-icon-column .v-icon')
             expect(icon.classes()).toContain('mdi-shield-alert-outline')
-            expect(icon.attributes('title')).toBe('CSAF Collector')
+            expect(icon.attributes('aria-label')).toBe('CSAF Collector')
         })
 
         it('falls back to a placeholder icon for an unknown collector type', async () => {
@@ -368,7 +369,7 @@ describe('ContentDataOSINTSource', () => {
             const cell = nextRunCell(await mountTable([source({ next_run: soon })]))
 
             expect(cell.text()).toBe('1h 30m')
-            expect(cell.find('span').attributes('title')).not.toBe('')
+            expect(cell.findComponent({ name: 'VTooltip' }).props('text')).not.toBe('')
         })
 
         it('says due rather than showing a negative time', async () => {

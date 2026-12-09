@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <ToolbarFilter
             :total-count="configStore.publicWebNodes.total_count"
@@ -16,15 +16,23 @@
             </template>
         </ToolbarFilter>
 
+        <v-card
+            v-if="nodesLoaded && !nodes.length"
+            class="config-table-card"
+        >
+            <v-card-text class="text-center text-medium-emphasis">{{ t('common.no_data') }}</v-card-text>
+        </v-card>
+
         <v-expansion-panels
             v-model="openPanels"
             multiple
-            class="mt-2"
         >
             <v-expansion-panel
                 v-for="node in nodes"
                 :key="node.id"
                 :value="node.id"
+                :elevation="0"
+                class="config-table-card"
             >
                 <NodePanelTitle
                     :node="node"
@@ -88,19 +96,22 @@
                         type="info"
                         variant="tonal"
                         density="compact"
-                        class="mb-2"
+                        class="mx-3 mb-2"
                         data-test="node-disabled-notice"
                     >
                         {{ t('public_web.nodes.disabled_notice') }}
                     </v-alert>
-                    <v-table density="compact">
+                    <v-table
+                        density="compact"
+                        class="config-table"
+                    >
                         <thead>
                             <tr>
                                 <th>{{ t('public_web.webs.enabled') }}</th>
                                 <th>{{ t('public_web.webs.name') }}</th>
                                 <th>{{ t('public_web.webs.hostname') }}</th>
                                 <th>{{ t('public_web.webs.languages') }}</th>
-                                <th class="text-end">{{ t('public_web.webs.actions') }}</th>
+                                <th class="config-table__actions">{{ t('public_web.webs.actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -123,20 +134,15 @@
                                 <td>{{ web.name }}</td>
                                 <td>{{ web.hostname }}</td>
                                 <td>{{ (web.config && web.config.languages ? web.config.languages : []).join(', ') }}</td>
-                                <td class="text-end">
-                                    <v-btn
+                                <td class="config-table__actions">
+                                    <ActionButton
                                         v-if="canUpdate"
-                                        icon="mdi-pencil"
-                                        size="x-small"
-                                        variant="text"
+                                        action="edit"
                                         @click="editWeb(node.id, web)"
                                     />
-                                    <v-btn
+                                    <ActionButton
                                         v-if="canDelete"
-                                        icon="mdi-delete"
-                                        size="x-small"
-                                        variant="text"
-                                        color="error"
+                                        action="delete"
                                         @click="askDeleteWeb(node.id, web)"
                                     />
                                 </td>
@@ -245,6 +251,7 @@
     const canDelete = computed(() => checkPermission('CONFIG_PUBLIC_WEB_NODE_DELETE'))
 
     const nodes = computed<NodeItem[]>(() => (configStore.publicWebNodes.items as NodeItem[]) || [])
+    const nodesLoaded = ref(false)
 
     async function loadNodes(): Promise<void> {
         try {
@@ -257,6 +264,8 @@
             openPanels.value = nodes.value.map((node) => node.id)
         } catch (error) {
             console.error('Error loading public-web nodes:', error)
+        } finally {
+            nodesLoaded.value = true
         }
     }
 
@@ -432,3 +441,9 @@
         document.removeEventListener('visibilitychange', handleVisibilityChange)
     })
 </script>
+
+<style scoped>
+    .config-table-card :deep(.v-expansion-panel-text__wrapper) {
+        padding: 8px 0 0;
+    }
+</style>

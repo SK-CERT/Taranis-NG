@@ -50,8 +50,9 @@ describe('GlossaryTable', () => {
         await flushPromises()
 
         expect(getGlossary).toHaveBeenCalledWith(null)
-        // Padded like the other Reports tabs, with no introduction above the table.
-        expect(wrapper.get('[data-test="glossary"]').classes()).toContain('px-4')
+        expect(wrapper.get('[data-test="glossary"]').classes()).toContain('px-0')
+        expect(wrapper.get('.config-list-toolbar').get('button').text()).toBe('Add term')
+        expect(wrapper.get('.config-table-card').find('.config-table').exists()).toBe(true)
         expect(wrapper.find('.v-alert').exists()).toBe(false)
         const headers = wrapper.findAll('thead th').map((cell) => cell.text())
         expect(headers.slice(0, 2)).toEqual(['Terms', 'Keep as written'])
@@ -61,6 +62,10 @@ describe('GlossaryTable', () => {
         // No empty marker for a language the entry has no term in.
         expect(second!.find('[data-test="glossary-cell-cs"]').exists()).toBe(false)
         expect(second!.text()).toContain('our product')
+
+        await wrapper.get('.config-list-toolbar input').setValue('our product')
+        expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+        expect(wrapper.get('tbody tr').text()).toContain('Taranis NG')
     })
 
     it("offers a type's own languages besides those in use, and loads only its entries", async () => {
@@ -70,7 +75,8 @@ describe('GlossaryTable', () => {
         expect(getGlossary).toHaveBeenCalledWith(9)
         expect(wrapper.vm.suggestedLanguages).toEqual(['cs', 'en', 'sk'])
         expect(wrapper.get('.v-alert').text()).toContain('instance-wide glossary')
-        expect(wrapper.get('[data-test="glossary"]').classes()).not.toContain('px-4')
+        expect(wrapper.find('.config-list-toolbar').exists()).toBe(false)
+        expect(wrapper.find('.editable-entity-table').exists()).toBe(true)
     })
 
     it("removes and adds an entry's languages, for that entry only", async () => {

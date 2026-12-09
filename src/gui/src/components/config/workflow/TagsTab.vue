@@ -1,26 +1,21 @@
 <template>
-    <v-container fluid>
-        <v-card>
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <SearchField
-                            v-model="search"
-                            :width="350"
-                        />
-                    </v-col>
-                    <v-col
-                        cols="4"
-                        class="text-end"
-                    >
-                        <AddNewButton
-                            :show="canCreate"
-                            @click="addItem"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            v-model:search="search"
+            :total-count="rows.length"
+        >
+            <template #addbutton>
+                <AddNewButton
+                    :show="canCreate"
+                    @click="addItem"
+                />
+            </template>
+        </ToolbarFilter>
 
+        <v-card class="config-table-card">
             <v-data-table
                 :headers="headers"
                 :items="rows"
@@ -28,7 +23,8 @@
                 :search="search"
                 :loading="loading"
                 item-key="id"
-                class="elevation-1"
+                density="compact"
+                class="config-table"
                 data-test="tags-table"
             >
                 <template #item.shown_name="{ item }">
@@ -181,7 +177,7 @@
     import DialogToolbar from '@/components/common/dialogs/DialogToolbar.vue'
     import UnsavedChangesDialog from '@/components/common/dialogs/UnsavedChangesDialog.vue'
     import MdiIconPicker from '@/components/common/MdiIconPicker.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { createTag, deleteTag, getAllTags, updateTag } from '@/api/config'
     import { useAuth } from '@/composables/useAuth'
     import { useSpellcheck } from '@/composables/useSpellcheck'
@@ -243,7 +239,13 @@
         { title: t('tags.description'), key: 'description' },
         { title: t('tags.color'), key: 'color' },
         { title: t('tags.icon'), key: 'icon' },
-        { title: t('settings.actions'), key: 'actions', sortable: false }
+        {
+            title: t('settings.actions'),
+            key: 'actions',
+            sortable: false,
+            align: 'end' as const,
+            cellProps: { class: 'config-table__actions' }
+        }
     ]
 
     const canCreate = computed(() => checkPermission('CONFIG_WORKFLOW_CREATE'))

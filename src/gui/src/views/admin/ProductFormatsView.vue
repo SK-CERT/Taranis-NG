@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
@@ -19,13 +19,14 @@
 
         <!-- Content -->
         <ContentData
-            :items="configStore.productFormats.items"
-            card-item="CardCompact"
+            :items="configStore.productFormats.items as ProductFormatItem[]"
+            update-permission="CONFIG_PRODUCT_FORMAT_UPDATE"
+            name-label="card_item.title"
+            :extra-columns="[{ key: 'presenter_name', label: 'presenters.formats.presenter' }]"
             delete-permission="CONFIG_PRODUCT_FORMAT_DELETE"
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
-            @refresh="loadData"
         />
     </v-container>
 </template>

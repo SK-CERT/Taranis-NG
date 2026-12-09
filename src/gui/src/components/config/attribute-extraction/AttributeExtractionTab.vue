@@ -1,14 +1,18 @@
 <template>
-    <v-container fluid>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
         <EditableEntityTable
             v-model="rows"
             v-model:dialog="dialog"
-            server
-            :items="rows"
+            managed
+            list-toolbar
             :title="t('attribute_extraction.title')"
             :headers="headers"
             :default-item="defaultRule"
             :add-title="t('attribute_extraction.add')"
+            add-button-label="attribute_extraction.add"
             :edit-title="t('attribute_extraction.edit')"
             :allow-add="canCreate"
             :allow-edit="canUpdate"
@@ -16,7 +20,6 @@
             :loading="loading"
             :saving="saving"
             dialog-max-width="800"
-            searchable
             :no-data-text="t('attribute_extraction.none')"
             @save="onSave"
             @delete="onDelete"
@@ -165,8 +168,6 @@
     import { computed, onMounted, ref, watch } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useConfigStore } from '@/stores/config'
-    import { useSettingsStore } from '@/stores/settings'
-    import { Settings } from '@/types/settings'
     import { createNewAttributeExtractionRule, deleteAttributeExtractionRule, updateAttributeExtractionRule } from '@/api/config'
     import EditableEntityTable from '@/components/common/EditableEntityTable.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
@@ -189,7 +190,6 @@
 
     const { t } = useI18n()
     const configStore = useConfigStore()
-    const settingsStore = useSettingsStore()
     const { checkPermission } = useAuth()
 
     const canCreate = computed(() => checkPermission('CONFIG_ATTRIBUTE_EXTRACTION_CREATE'))
@@ -226,14 +226,14 @@
         return data?.error || String(error)
     }
 
-    const headers = [
+    const headers = computed(() => [
         { title: t('attribute_extraction.enabled'), key: 'enabled', sortable: false, width: '90px' },
         { title: t('attribute_extraction.name'), key: 'name' },
         { title: t('attribute_extraction.attribute_key'), key: 'attribute_key' },
         { title: t('attribute_extraction.pattern'), key: 'pattern', sortable: false },
         { title: t('attribute_extraction.source_groups'), key: 'osint_source_groups', sortable: false },
-        { title: t('settings.actions'), key: 'actions', sortable: false, width: '110px' }
-    ]
+        { title: t('common.actions'), key: 'actions', sortable: false, align: 'end' as const, width: '110px' }
+    ])
 
     const asRule = (item: unknown): ExtractionRule => item as ExtractionRule
 
@@ -329,6 +329,8 @@
 
 <style scoped>
     .pattern-cell {
+        display: block;
+        min-inline-size: 15rem;
         font-size: 0.8rem;
         word-break: break-all;
     }

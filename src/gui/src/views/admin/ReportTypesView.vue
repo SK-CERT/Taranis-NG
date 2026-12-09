@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
@@ -30,8 +30,9 @@
 
         <!-- Content -->
         <ContentData
-            :items="configStore.reportItemTypesConfig.items"
-            card-item="CardCompact"
+            :items="configStore.reportItemTypesConfig.items as ReportTypeItem[]"
+            update-permission="CONFIG_REPORT_TYPE_UPDATE"
+            name-label="card_item.title"
             :multi-select-active="reportTypesMultiSelectActive"
             :selected-ids="selectedIds"
             delete-permission="CONFIG_REPORT_TYPE_DELETE"
@@ -41,7 +42,6 @@
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
-            @refresh="loadData"
             @selection-change="handleSelectionChange"
             @toggle-enabled="handleToggleEnabled"
         />
