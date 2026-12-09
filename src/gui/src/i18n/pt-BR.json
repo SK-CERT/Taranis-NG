@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Aqui você pode gerenciar grupos de fontes OSINT.",
             "add_new": "Adicionar novo grupo de fontes OSINT",
+            "add_group": "Adicionar grupo de fontes",
             "edit": "Editar grupo de fontes OSINT",
             "error": "Não foi possível salvar este grupo de fontes OSINT",
             "name": "Nome",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Aqui você pode gerenciar fontes OSINT.",
             "add_new": "Adicionar nova fonte OSINT",
+            "add_source": "Adicionar fonte",
             "edit": "Editar fonte OSINT",
             "node": "Nó coletor",
             "collector": "Coletor",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Aqui você pode gerenciar nós coletores.",
             "add_new": "Adicionar novo nó coletor",
+            "add_collector": "Adicionar coletor",
             "edit": "Editar nó coletor",
             "error": "Não foi possível conectar ao nó coletor",
             "name": "Nome",

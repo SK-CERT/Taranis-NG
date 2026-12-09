@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Vous pouvez gérer ici les groupes de sources OSINT.",
             "add_new": "Ajouter un groupe de sources OSINT",
+            "add_group": "Ajouter un groupe de sources",
             "edit": "Modifier le groupe de sources OSINT",
             "error": "Impossible d’enregistrer ce groupe de sources OSINT",
             "name": "Nom",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Vous pouvez gérer ici les sources OSINT.",
             "add_new": "Ajouter une source OSINT",
+            "add_source": "Ajouter une source",
             "edit": "Modifier la source OSINT",
             "node": "Nœud Collector",
             "collector": "Collector",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Vous pouvez gérer ici les nœuds Collector.",
             "add_new": "Ajouter un nœud Collector",
+            "add_collector": "Ajouter un Collector",
             "edit": "Modifier le nœud Collector",
             "error": "Impossible de se connecter au nœud Collector",
             "name": "Nom",

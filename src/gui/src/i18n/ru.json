@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Здесь можно управлять группами источников OSINT.",
             "add_new": "Добавить группу источников OSINT",
+            "add_group": "Добавить группу источников",
             "edit": "Изменить группу источников OSINT",
             "error": "Не удалось сохранить группу источников OSINT",
             "name": "Имя",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Здесь можно управлять источниками OSINT.",
             "add_new": "Добавить источник OSINT",
+            "add_source": "Добавить источник",
             "edit": "Изменить источник OSINT",
             "node": "Узел Collector",
             "collector": "Collector",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Здесь можно управлять узлами Collector.",
             "add_new": "Добавить узел Collector",
+            "add_collector": "Добавить Collector",
             "edit": "Изменить узел Collector",
             "error": "Не удалось подключиться к узлу Collector",
             "name": "Имя",

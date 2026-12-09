@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "여기에서 OSINT 소스 그룹을(를) 관리할 수 있습니다.",
             "add_new": "새 OSINT 소스 그룹 추가",
+            "add_group": "소스 그룹 추가",
             "edit": "OSINT 소스 그룹 편집",
             "error": "OSINT 소스 그룹을(를) 저장할 수 없습니다",
             "name": "이름",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "여기에서 OSINT 소스을(를) 관리할 수 있습니다.",
             "add_new": "새 OSINT 소스 추가",
+            "add_source": "소스 추가",
             "edit": "OSINT 소스 편집",
             "node": "수집기 노드",
             "collector": "수집기",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "여기에서 수집기 노드을(를) 관리할 수 있습니다.",
             "add_new": "새 수집기 노드 추가",
+            "add_collector": "수집기 추가",
             "edit": "수집기 노드 편집",
             "error": "수집기 노드에 연결할 수 없습니다",
             "name": "이름",

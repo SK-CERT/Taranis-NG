@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Here you can manage OSINT source groups.",
             "add_new": "Add new OSINT source group",
+            "add_group": "Add source group",
             "edit": "Edit OSINT source group",
             "error": "Could not save this OSINT source group",
             "name": "Name",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Here you can manage OSINT sources.",
             "add_new": "Add new OSINT source",
+            "add_source": "Add source",
             "edit": "Edit OSINT source",
             "node": "Collectors Node",
             "collector": "Collector",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Here you can manage collector nodes.",
             "add_new": "Add new collectors node",
+            "add_collector": "Add collector",
             "edit": "Edit collectors node",
             "error": "Could not connect to collectors node",
             "name": "Name",

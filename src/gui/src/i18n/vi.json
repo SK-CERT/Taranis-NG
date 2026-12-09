@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Tại đây, bạn có thể quản lý nhóm nguồn OSINT.",
             "add_new": "Thêm nhóm nguồn OSINT mới",
+            "add_group": "Thêm nhóm nguồn",
             "edit": "Chỉnh sửa nhóm nguồn OSINT",
             "error": "Không thể lưu nhóm nguồn OSINT này",
             "name": "Tên",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Tại đây, bạn có thể quản lý nguồn OSINT.",
             "add_new": "Thêm nguồn OSINT mới",
+            "add_source": "Thêm nguồn",
             "edit": "Chỉnh sửa nguồn OSINT",
             "node": "Nút Collector",
             "collector": "Collector",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Tại đây, bạn có thể quản lý nút Collector.",
             "add_new": "Thêm nút Collector mới",
+            "add_collector": "Thêm Collector",
             "edit": "Chỉnh sửa nút Collector",
             "error": "Không thể kết nối với nút Collector",
             "name": "Tên",

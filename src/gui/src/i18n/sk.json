@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Tu môžete spravovať skupiny zdrojov OSINT.",
             "add_new": "Pridať novú skupinu OSINT zdrojov",
+            "add_group": "Pridať skupinu zdrojov",
             "edit": "Upraviť skupinu OSINT zdrojov",
             "error": "Nepodarilo sa uložiť skupinu OSINT zdrojov",
             "name": "Názov",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Tu môžete spravovať zdroje OSINT.",
             "add_new": "Pridať nový OSINT zdroj",
+            "add_source": "Pridať zdroj",
             "edit": "Upraviť OSINT zdroj",
             "node": "Inštancia kolektoru",
             "collector": "Kolektor",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Tu môžete spravovať uzly zberačov.",
             "add_new": "Pridať novú inštanciu kolektora",
+            "add_collector": "Pridať kolektor",
             "edit": "Upraviť inštanciu kolektora",
             "error": "Nepodarilo sa pripojiť na zadaný server",
             "name": "Meno",

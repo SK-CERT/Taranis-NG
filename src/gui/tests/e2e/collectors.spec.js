@@ -7,10 +7,8 @@ import { login, generateTestName, fillRequiredParameters } from '../helpers/test
  * Covers the tabbed Collectors view: OSINT Sources and OSINT Source Groups.
  *
  * Collectors nodes no longer have a tab of their own. They are managed from the OSINT Sources
- * tab, which lists each node as an expansion panel with its sources in a table inside. That
- * puts two different "Add New" buttons on the page - the toolbar's adds a node, a panel's adds
- * a source to that node - so every one of them here is scoped to the region it belongs to
- * rather than picked by name alone.
+ * tab, which lists each node as an expansion panel with its sources in a table inside.
+ * The toolbar adds nodes and each panel adds sources for its node.
  */
 // Live RSS feed used to exercise the full RSS collector source-creation flow (collector
 // selection → parameter fields → save → source appears). Kept here rather than per-test so
@@ -20,16 +18,14 @@ const RSS_FEED_URL = 'https://cyberfeed.cesnet.cz/feed'
 // Seeded by 00-config-seed; the panel every source in this spec is added to.
 const NODE_NAME = 'E2E Collectors Node'
 
-// Two "Add New" buttons share the page. Scope each to its own region: by name alone they
-// resolve together and Playwright's strict mode fails, or worse, the wrong one wins.
-const toolbarAddNew = (page) => page.locator('.config-list-toolbar').getByRole('button', { name: 'Add New' })
+const toolbarAddCollector = (page) => page.locator('.config-list-toolbar').getByRole('button', { name: 'Add collector' })
 
 const panelAddSource = (page) =>
     page
         .locator('.v-expansion-panel')
         .filter({ hasText: NODE_NAME })
         .locator('.v-expansion-panel-title')
-        .getByRole('button', { name: 'Add New' })
+        .getByRole('button', { name: 'Add source' })
 
 // Sources are table rows now, not cards; each row carries its own collect/edit/delete actions.
 const sourceRow = (page, name) => page.locator('tbody tr').filter({ hasText: name })
@@ -60,16 +56,14 @@ test.describe('Collectors', () => {
     test('should switch to the OSINT Source Groups tab', async ({ page }) => {
         await page.getByRole('tab', { name: 'OSINT Source Groups' }).click()
         await expect(page).toHaveURL(/tab=groups/)
-        await expect(page.getByRole('button', { name: 'Add New' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Add source group' })).toBeVisible()
     })
 
     test('should manage nodes from the OSINT Sources tab', async ({ page }) => {
-        // The seeded node is listed as a panel, with its own Add New for sources beside the
-        // toolbar's Add New for nodes.
         const panel = page.locator('.v-expansion-panel').filter({ hasText: NODE_NAME })
         await expect(panel).toBeVisible()
-        await expect(toolbarAddNew(page)).toBeVisible()
-        await expect(panel.locator('.v-expansion-panel-title').getByRole('button', { name: 'Add New' })).toBeVisible()
+        await expect(toolbarAddCollector(page)).toBeVisible()
+        await expect(panelAddSource(page)).toBeVisible()
     })
 
     test('new OSINT source dialog opens with a header toolbar and cancels', async ({ page }) => {
@@ -85,7 +79,7 @@ test.describe('Collectors', () => {
     })
 
     test('should validate required fields when creating a collectors node', async ({ page }) => {
-        await toolbarAddNew(page).click()
+        await toolbarAddCollector(page).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()
@@ -102,7 +96,7 @@ test.describe('Collectors', () => {
     // Publishers / Bots Nodes tabs). Cancel with edits must raise the prompt instead of
     // closing silently. Covers the mode-2 fix (missing `capture()` ⇒ prompt never showed).
     test('should prompt and discard unsaved changes when cancelling a new collectors node', async ({ page }) => {
-        await toolbarAddNew(page).click()
+        await toolbarAddCollector(page).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()
@@ -120,7 +114,7 @@ test.describe('Collectors', () => {
     test('cancel without edits closes immediately (no false prompt) for a new collectors node', async ({ page }) => {
         // Regression guard for failure mode 1: opening the create dialog and cancelling
         // with NO edits must close right away, without a spurious prompt.
-        await toolbarAddNew(page).click()
+        await toolbarAddCollector(page).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()

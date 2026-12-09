@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Hier können Sie OSINT-Quellengruppen verwalten.",
             "add_new": "Neue OSINT-Quellengruppe hinzufügen",
+            "add_group": "Quellengruppe hinzufügen",
             "edit": "OSINT-Quellengruppe bearbeiten",
             "error": "Diese OSINT-Quellengruppe konnte nicht gespeichert werden",
             "name": "Name",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Hier können Sie OSINT-Quellen verwalten.",
             "add_new": "Neue OSINT-Quelle hinzufügen",
+            "add_source": "Quelle hinzufügen",
             "edit": "OSINT-Quelle bearbeiten",
             "node": "Collector-Knoten",
             "collector": "Collector",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Hier können Sie Collector-Knoten verwalten.",
             "add_new": "Neuen Collector-Knoten hinzufügen",
+            "add_collector": "Collector hinzufügen",
             "edit": "Collector-Knoten bearbeiten",
             "error": "Verbindung zum Collector-Knoten konnte nicht hergestellt werden",
             "name": "Name",

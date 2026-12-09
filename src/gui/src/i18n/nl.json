@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Hier kunt u OSINT-brongroepen beheren.",
             "add_new": "Nieuwe OSINT-brongroep toevoegen",
+            "add_group": "Brongroep toevoegen",
             "edit": "OSINT-brongroep bewerken",
             "error": "Deze OSINT-brongroep kon niet worden opgeslagen",
             "name": "Naam",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Hier kunt u OSINT-bronnen beheren.",
             "add_new": "Nieuwe OSINT-bron toevoegen",
+            "add_source": "Bron toevoegen",
             "edit": "OSINT-bron bewerken",
             "node": "Collectorknooppunt",
             "collector": "Collector",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Hier kunt u collectorknooppunten beheren.",
             "add_new": "Nieuwe collectorknooppunt toevoegen",
+            "add_collector": "Collector toevoegen",
             "edit": "Collectorknooppunt bewerken",
             "error": "Kon geen verbinding maken met het collectorknooppunt",
             "name": "Naam",

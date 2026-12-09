@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Tutaj możesz zarządzać grupami źródeł OSINT.",
             "add_new": "Dodaj grupę źródeł OSINT",
+            "add_group": "Dodaj grupę źródeł",
             "edit": "Edytuj grupę źródeł OSINT",
             "error": "Nie udało się zapisać: grupę źródeł OSINT",
             "name": "Nazwa",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Tutaj możesz zarządzać źródłami OSINT.",
             "add_new": "Dodaj źródło OSINT",
+            "add_source": "Dodaj źródło",
             "edit": "Edytuj źródło OSINT",
             "node": "Węzeł kolektora",
             "collector": "Kolektor",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Tutaj możesz zarządzać węzłami kolektorów.",
             "add_new": "Dodaj węzeł kolektora",
+            "add_collector": "Dodaj kolektor",
             "edit": "Edytuj węzeł kolektora",
             "error": "Nie udało się połączyć z węzłem kolektora",
             "name": "Nazwa",

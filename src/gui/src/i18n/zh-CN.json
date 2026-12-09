@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "您可以在此管理OSINT 来源组。",
             "add_new": "添加新OSINT 来源组",
+            "add_group": "添加来源组",
             "edit": "编辑OSINT 来源组",
             "error": "无法保存OSINT 来源组",
             "name": "名称",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "您可以在此管理OSINT 来源。",
             "add_new": "添加新OSINT 来源",
+            "add_source": "添加来源",
             "edit": "编辑OSINT 来源",
             "node": "采集器节点",
             "collector": "采集器",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "您可以在此管理采集器节点。",
             "add_new": "添加新采集器节点",
+            "add_collector": "添加采集器",
             "edit": "编辑采集器节点",
             "error": "无法连接到采集器节点",
             "name": "名称",

@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "ここではOSINTソースグループを管理できます。",
             "add_new": "新規OSINTソースグループを追加",
+            "add_group": "ソースグループを追加",
             "edit": "OSINTソースグループを編集",
             "error": "OSINTソースグループを保存できませんでした",
             "name": "名前",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "ここではOSINTソースを管理できます。",
             "add_new": "新規OSINTソースを追加",
+            "add_source": "ソースを追加",
             "edit": "OSINTソースを編集",
             "node": "コレクターノード",
             "collector": "コレクター",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "ここではコレクターノードを管理できます。",
             "add_new": "新規コレクターノードを追加",
+            "add_collector": "コレクターを追加",
             "edit": "コレクターノードを編集",
             "error": "コレクターノードに接続できませんでした",
             "name": "名前",

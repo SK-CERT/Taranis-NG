@@ -13,6 +13,7 @@
         >
             <AddNewButton
                 :show="canCreate"
+                label="collectors.sources.add_source"
                 v-bind="activatorProps"
                 @click="openCreateDialog"
             />
@@ -291,7 +292,7 @@
     const props = withDefaults(
         defineProps<{
             editItem?: Partial<OSINTSourceItem> | null
-            /** Node to preselect when creating, so a per-node Add new lands on the right one. */
+            /** Collector node to preselect when adding a source from its card. */
             preselectNodeId?: string | number | null
             /**
              * Render no Add button. The dialog then opens only when `editItem` is set, which is
