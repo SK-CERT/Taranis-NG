@@ -1,14 +1,18 @@
 <template>
-    <!-- Application Settings uses the same card + toolbar layout as the Access
-         Management tabs. Inside the User Settings dialog (globalSetting = false) the
-         wrapper stays flat/padding-free so it doesn't nest a card in a card. -->
     <v-container
         fluid
-        :class="{ 'pa-0': !globalSetting }"
+        :class="globalSetting ? 'py-2 px-0' : 'pa-0'"
     >
-        <v-card :flat="!globalSetting">
-            <!-- Toolbar -->
-            <v-card-text>
+        <ToolbarFilter
+            v-if="globalSetting"
+            v-model:search="search"
+            :total-count="records.length"
+        />
+        <v-card
+            :flat="!globalSetting"
+            :class="{ 'config-table-card': globalSetting }"
+        >
+            <v-card-text v-if="!globalSetting">
                 <v-row class="settings-search-row">
                     <v-col
                         cols="12"
@@ -31,8 +35,7 @@
                 :sort-by="globalSetting ? [{ key: 'description', order: 'asc' }] : []"
                 density="compact"
                 hide-default-footer
-                class="settings-table"
-                :class="{ 'elevation-1': globalSetting, 'settings-table--personal': !globalSetting }"
+                :class="globalSetting ? 'config-table settings-table--global' : 'settings-table settings-table--personal'"
             >
                 <template #item.value="{ item }">
                     <!-- Boolean setting (switch) -->
@@ -48,7 +51,7 @@
                     </template>
 
                     <!-- Select with options -->
-                    <template v-else-if="item.key === Settings.UI_LANGUAGE || item.key === Settings.UI_THEME || item.options">
+                    <template v-else-if="hasOptions(item)">
                         <v-select
                             :model-value="item.value"
                             :items="getDisplayOptions(item)"
@@ -68,6 +71,7 @@
                         <v-chip
                             :color="getColor(item.value, item.default_val)"
                             label
+                            :class="{ 'settings-value-chip': globalSetting }"
                             :clickable="canEditSettings"
                             @click="openEditDialog(item)"
                         >
@@ -159,6 +163,7 @@
     import { Settings, type SettingKey } from '@/types/settings'
     import { checkSettingValue, type SettingType, type SettingValueProblem } from '@/utils/settingValue'
     import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { format } from 'date-fns'
 
     type SettingOption = {
@@ -185,6 +190,7 @@
         title: string
         key: string
         sortable?: boolean
+        width?: string
     }
 
     const props = defineProps<{
@@ -203,6 +209,9 @@
     const editValue = ref('')
     const editItem = ref<SettingsRecord | null>(null)
     const canEditSettings = computed(() => !props.globalSetting || checkPermission('CONFIG_SETTINGS_UPDATE'))
+
+    const hasOptions = (item: SettingsRecord): boolean =>
+        item.key === Settings.UI_LANGUAGE || item.key === Settings.UI_THEME || Boolean(item.options)
 
     const MAX_SETTING_VALUE_LENGTH = 150
     const FIRST_STRONG_ISOLATE = '\u2068'
@@ -224,19 +233,16 @@
         t('settings.input_too_long', { count: value.length, max: MAX_SETTING_VALUE_LENGTH })
 
     const headers = computed<HeaderEntry[]>(() => {
-        const baseHeaders: HeaderEntry[] = [
-            { title: t('settings.description'), key: 'description' },
-            { title: t('settings.value'), key: 'value', sortable: false }
+        const description = { title: t('settings.description'), key: 'description' }
+        const value = { title: t('settings.value'), key: 'value', sortable: false }
+        if (!props.globalSetting) return [description, value]
+
+        return [
+            { ...description, width: '34%' },
+            { ...value, width: '36%' },
+            { title: t('settings.updated_by'), key: 'updated_by', width: '14%' },
+            { title: t('settings.updated_at'), key: 'updated_at', sortable: true, width: '16%' }
         ]
-
-        if (props.globalSetting) {
-            baseHeaders.push(
-                { title: t('settings.updated_by'), key: 'updated_by' },
-                { title: t('settings.updated_at'), key: 'updated_at', sortable: true }
-            )
-        }
-
-        return baseHeaders
     })
 
     const getColor = (value: string, defaultValue?: string): string => {
@@ -446,6 +452,27 @@
 <style scoped>
     .settings-search-row {
         margin-bottom: 0.25rem;
+    }
+
+    .settings-table--global :deep(.v-table__wrapper > table) {
+        table-layout: fixed;
+        min-width: 42rem;
+        overflow-wrap: anywhere;
+    }
+
+    .settings-table--global :deep(.v-table__wrapper thead th) {
+        white-space: normal;
+    }
+
+    .settings-value-chip {
+        height: auto;
+        min-height: var(--v-chip-height);
+        padding-block: 4px;
+        white-space: normal;
+    }
+
+    .settings-value-chip :deep(.v-chip__content) {
+        display: block;
     }
 
     .settings-table--personal {

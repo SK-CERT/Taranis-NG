@@ -1,5 +1,5 @@
 <template>
-    <v-expansion-panel-title>
+    <v-expansion-panel-title class="node-panel-title">
         <v-tooltip
             :text="statusTitle"
             :open-delay="150"
@@ -32,7 +32,12 @@
         >
             {{ t('common.node_status.disabled') }}
         </v-chip>
-        <span class="text-medium-emphasis ms-2">{{ node.description }}</span>
+        <span
+            v-if="node.description"
+            class="node-panel-title__description text-medium-emphasis"
+        >
+            {{ node.description }}
+        </span>
         <v-spacer />
         <!-- A switch the node can be turned on and off with, where it can be. -->
         <span
@@ -125,3 +130,23 @@
         return `${t(`common.node_status.${key}`)} (${t('common.node_status.last_seen')}: ${props.node.last_seen})`
     })
 </script>
+
+<style scoped>
+    .node-panel-title__description {
+        margin-inline: 8px 16px;
+    }
+
+    @media (max-width: 600px) {
+        .node-panel-title {
+            flex-wrap: wrap;
+            row-gap: 4px;
+        }
+
+        .node-panel-title__description {
+            order: 1;
+            flex: 1 0 100%;
+            margin-inline: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+</style>

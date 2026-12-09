@@ -1,8 +1,7 @@
 <template>
-    <!-- Padded like the other Reports tabs (the table adds its own top margin); the report type dialog pads it already. -->
     <div
         data-test="glossary"
-        :class="{ 'px-4 pt-2 pb-4': !reportItemTypeId }"
+        :class="{ 'py-2 px-0': !reportItemTypeId }"
     >
         <v-alert
             v-if="reportItemTypeId"
@@ -20,6 +19,8 @@
             v-model:items-per-page="pageSize"
             server
             searchable
+            :list-toolbar="!reportItemTypeId"
+            :add-button-label="reportItemTypeId ? 'common.add_btn' : 'reports.glossary.add'"
             :items="shownRows"
             :items-length="shownRows.length"
             :items-per-page-options="[-1]"
@@ -43,11 +44,18 @@
                         :key="code"
                         :data-test="`glossary-cell-${code}`"
                     >
-                        <span
-                            class="text-caption text-grey text-medium-emphasis me-1"
-                            :title="languageName(code)"
-                            >{{ code.toUpperCase() }}:</span
+                        <v-tooltip
+                            :text="languageName(code)"
+                            :open-delay="150"
                         >
+                            <template #activator="{ props: tooltipProps }">
+                                <span
+                                    v-bind="tooltipProps"
+                                    class="text-caption text-grey text-medium-emphasis me-1"
+                                    >{{ code.toUpperCase() }}:</span
+                                >
+                            </template>
+                        </v-tooltip>
                         <bdi
                             dir="auto"
                             class="me-2"
@@ -57,12 +65,20 @@
                 </div>
             </template>
             <template #item.keep="{ item }">
-                <v-icon
+                <v-tooltip
                     v-if="item.keep"
-                    icon="mdi-lock-outline"
-                    size="small"
-                    :title="t('reports.glossary.keep')"
-                />
+                    :text="t('reports.glossary.keep')"
+                    :open-delay="150"
+                >
+                    <template #activator="{ props: tooltipProps }">
+                        <v-icon
+                            v-bind="tooltipProps"
+                            :aria-label="t('reports.glossary.keep')"
+                            icon="mdi-lock-outline"
+                            size="small"
+                        />
+                    </template>
+                </v-tooltip>
             </template>
             <template #item.note="{ item }">
                 <bdi dir="auto">{{ item.note }}</bdi>
@@ -90,16 +106,27 @@
                     :data-test="`glossary-term-${code}`"
                 >
                     <template #append>
-                        <v-btn
-                            icon="mdi-close"
-                            variant="text"
-                            size="small"
-                            :title="t('reports.glossary.remove_language', { language: languageName(code) })"
-                            :aria-label="t('reports.glossary.remove_language', { language: languageName(code) })"
-                            :disabled="!canUpdate"
-                            :data-test="`glossary-remove-${code}`"
-                            @click="removeLanguage(item, code)"
-                        />
+                        <v-tooltip
+                            :text="t('reports.glossary.remove_language', { language: languageName(code) })"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <span
+                                    v-bind="tooltipProps"
+                                    class="d-inline-flex"
+                                >
+                                    <v-btn
+                                        icon="mdi-close"
+                                        variant="text"
+                                        size="small"
+                                        :aria-label="t('reports.glossary.remove_language', { language: languageName(code) })"
+                                        :disabled="!canUpdate"
+                                        :data-test="`glossary-remove-${code}`"
+                                        @click="removeLanguage(item, code)"
+                                    />
+                                </span>
+                            </template>
+                        </v-tooltip>
                     </template>
                 </v-text-field>
                 <v-autocomplete
@@ -226,7 +253,7 @@
     const otherLanguages = (row: Row) => languageOptions.value.filter((option) => !(termKey(String(option.id)) in row))
     const rows = computed(() => entries.value.map(toRow))
     const shownRows = computed(() => {
-        const needle = search.value.trim().toLocaleLowerCase()
+        const needle = (search.value ?? '').trim().toLocaleLowerCase()
         if (!needle) return rows.value
         return entries.value
             .filter((entry) => [...Object.values(entry.terms), entry.note].some((text) => text.toLocaleLowerCase().includes(needle)))

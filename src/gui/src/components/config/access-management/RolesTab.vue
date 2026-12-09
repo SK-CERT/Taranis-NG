@@ -1,29 +1,23 @@
 <template>
-    <v-container fluid>
-        <v-card>
-            <!-- Toolbar -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <SearchField
-                            v-model="search"
-                            :width="350"
-                        />
-                    </v-col>
-                    <v-col
-                        cols="4"
-                        class="text-end"
-                    >
-                        <NewRole
-                            :edit-item="editItem"
-                            @saved="handleSaved"
-                            @update:model-value="onDialogChange"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            v-model:search="search"
+            :total-count="configStore.roles.total_count"
+            total-count-title="access_management.roles.total_count"
+        >
+            <template #addbutton>
+                <NewRole
+                    :edit-item="editItem"
+                    @saved="handleSaved"
+                    @update:model-value="onDialogChange"
+                />
+            </template>
+        </ToolbarFilter>
 
-            <!-- Data Table -->
+        <v-card class="config-table-card">
             <v-data-table
                 :headers="headers"
                 :aria-busy="loading"
@@ -31,7 +25,8 @@
                 :items-per-page="-1"
                 :search="search"
                 item-key="id"
-                class="elevation-1"
+                density="compact"
+                class="config-table"
             >
                 <template
                     v-if="loading"
@@ -88,7 +83,7 @@
     import NewRole from '@/components/config/access-management/NewRole.vue'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
 
@@ -97,6 +92,7 @@
         key: string
         sortable?: boolean
         align?: 'start' | 'end' | 'center'
+        cellProps?: { class: string }
     }
 
     type RoleItem = {
@@ -119,7 +115,7 @@
     const headers: HeaderEntry[] = [
         { title: t('access_management.roles.name'), key: 'name' },
         { title: t('access_management.roles.description'), key: 'description' },
-        { title: t('settings.actions'), key: 'actions', sortable: false, align: 'end' }
+        { title: t('settings.actions'), key: 'actions', sortable: false, align: 'end', cellProps: { class: 'config-table__actions' } }
     ]
 
     const asRoleItem = (item: unknown): RoleItem => item as RoleItem

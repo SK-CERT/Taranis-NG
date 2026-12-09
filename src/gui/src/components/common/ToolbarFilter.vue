@@ -12,13 +12,14 @@
                 cols="12"
                 md="9"
             >
-                <div style="display: flex; align-items: center; gap: 16px; flex-wrap: nowrap">
+                <div class="toolbar-filter__controls">
                     <slot name="prepend" />
                     <SearchField
-                        v-model="filter.search"
+                        v-if="showSearch"
+                        :model-value="search"
                         clearable
-                        style="flex: 0 1 auto; min-width: 250px"
-                        @update:model-value="debounceSearch"
+                        class="toolbar-filter__search"
+                        @update:model-value="updateSearch"
                     />
                     <i18n-t
                         scope="global"
@@ -43,6 +44,7 @@
                             <strong>{{ n(selectedCount) }}</strong>
                         </template>
                     </i18n-t>
+                    <slot name="filters" />
                 </div>
             </v-col>
             <v-col
@@ -57,7 +59,7 @@
 </template>
 
 <script setup lang="ts">
-    import { ref } from 'vue'
+    import { onBeforeUnmount } from 'vue'
     import { useI18n } from 'vue-i18n'
     import SearchField from '@/components/common/SearchField.vue'
 
@@ -66,6 +68,10 @@
     }
 
     const props = defineProps({
+        showSearch: {
+            type: Boolean,
+            default: true
+        },
         totalCountTitle: {
             type: String,
             default: 'toolbar_filter.total_count'
@@ -88,26 +94,25 @@
         }
     })
 
-    const emit = defineEmits(['update-filter'])
+    const emit = defineEmits<{ 'update-filter': [filter: FilterState] }>()
 
     const { n } = useI18n()
 
-    // Filter state
-    const filter = ref<FilterState>({
-        search: ''
-    })
+    const search = defineModel<string>('search', { default: '' })
 
-    // Debounce search
+    // Local tables can filter as the user types. Views that fetch results use the debounced event.
     let searchTimeout: ReturnType<typeof setTimeout> | null = null
-    const debounceSearch = (): void => {
+    const updateSearch = (value: string | null | undefined): void => {
+        search.value = value ?? ''
         if (searchTimeout) clearTimeout(searchTimeout)
         searchTimeout = setTimeout(() => {
-            emit('update-filter', { ...filter.value })
+            searchTimeout = null
+            emit('update-filter', { search: search.value })
         }, 800)
     }
 
-    defineExpose({
-        filter
+    onBeforeUnmount(() => {
+        if (searchTimeout) clearTimeout(searchTimeout)
     })
 </script>
 
@@ -119,10 +124,28 @@
 
     .config-list-toolbar :deep(.v-row) {
         margin: 0;
+        min-height: 56px;
     }
 
     .config-list-toolbar :deep(.v-col) {
         padding: 0.25rem;
+    }
+
+    .toolbar-filter__controls {
+        display: flex;
+        align-items: center;
+        gap: 8px 16px;
+    }
+
+    .toolbar-filter__search {
+        flex: 0 1 auto;
+        min-width: min(250px, 100%);
+    }
+
+    @media (max-width: 720px) {
+        .toolbar-filter__controls {
+            flex-wrap: wrap;
+        }
     }
 
     .toolbar-filter__metric {

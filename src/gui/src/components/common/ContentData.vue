@@ -1,184 +1,327 @@
 <template>
-    <v-container
-        fluid
-        class="config-card-list pa-0"
-    >
-        <ContentSkeleton
-            v-if="loading && items.length === 0"
-            compact
-        />
-        <component
-            :is="cardComponent"
-            v-for="item in typedItems"
-            :key="item.id"
-            :card="item"
-            :delete-permission="deletePermission"
-            :multi-select-active="multiSelectActive"
-            :preselected="selectedIds.includes(item.id)"
-            :lock-default="lockDefault"
-            :toggle-permission="togglePermission"
-            :toggle-hint="toggleHint"
-            :toggling="togglingId !== null && togglingId === item.id"
-            list-mode
-            @delete="handleDelete"
-            @edit="handleEdit"
-            @selection-change="handleSelectionChange(item, $event)"
-            @toggle-enabled="handleToggleEnabled"
-        />
-
-        <!-- Empty state -->
-        <v-row
-            v-if="!loading && items.length === 0"
-            justify="center"
-            class="mt-8"
+    <v-card class="config-table-card">
+        <v-table
+            density="compact"
+            class="config-table"
+            :aria-busy="loading"
         >
-            <v-col
-                cols="12"
-                class="text-center"
-            >
-                <v-icon
-                    size="64"
-                    color="grey-lighten-1"
+            <thead>
+                <tr>
+                    <th
+                        v-if="multiSelectActive"
+                        scope="col"
+                    >
+                        <span class="d-sr-only">{{ t('common.select') }}</span>
+                    </th>
+                    <th
+                        v-if="togglePermission"
+                        scope="col"
+                    >
+                        {{ t('collectors.sources.enabled') }}
+                    </th>
+                    <th scope="col">{{ t(nameLabel) }}</th>
+                    <th
+                        v-if="!hideDescription"
+                        scope="col"
+                    >
+                        {{ t('card_item.description') }}
+                    </th>
+                    <th
+                        v-for="column in extraColumns"
+                        :key="column.key"
+                        scope="col"
+                    >
+                        {{ t(column.label) }}
+                    </th>
+                    <th
+                        scope="col"
+                        class="config-table__actions"
+                    >
+                        {{ t('common.actions') }}
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-if="loading">
+                    <td :colspan="columnCount">
+                        <v-progress-linear
+                            color="primary"
+                            indeterminate
+                        />
+                    </td>
+                </tr>
+                <tr
+                    v-for="item in items"
+                    :key="item.id ?? undefined"
+                    class="cursor-pointer"
+                    :class="{ 'config-list-row--off': togglePermission && item.enabled === false }"
+                    @click="emit('edit', item)"
                 >
-                    {{ ICONS.DATABASE_OFF }}
-                </v-icon>
-                <p class="text-h6 text-grey-lighten-1 mt-4">
-                    {{ t('common.no_data') }}
-                </p>
-            </v-col>
-        </v-row>
+                    <td
+                        v-if="multiSelectActive"
+                        @click.stop
+                    >
+                        <v-tooltip
+                            :text="item.locked ? t('gna.shipped') : undefined"
+                            :disabled="!item.locked"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <span
+                                    v-bind="tooltipProps"
+                                    class="d-inline-flex"
+                                >
+                                    <v-checkbox
+                                        :model-value="item.id != null && selectedIds.includes(item.id)"
+                                        :aria-label="itemName(item)"
+                                        :disabled="item.locked === true"
+                                        density="compact"
+                                        hide-details
+                                        data-test="card-select"
+                                        @update:model-value="(value) => selectItem(item, value === true)"
+                                    />
+                                </span>
+                            </template>
+                        </v-tooltip>
+                    </td>
+                    <td
+                        v-if="togglePermission"
+                        class="config-list-row__toggle"
+                        @click.stop
+                    >
+                        <v-tooltip
+                            :text="toggleHint"
+                            :disabled="!toggleHint"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <span
+                                    v-bind="tooltipProps"
+                                    class="d-inline-flex"
+                                >
+                                    <v-switch
+                                        :model-value="item.enabled !== false"
+                                        :aria-label="itemName(item)"
+                                        :disabled="!canToggle || isToggling(item)"
+                                        :loading="isToggling(item)"
+                                        color="primary"
+                                        density="compact"
+                                        hide-details
+                                        data-test="card-enabled"
+                                        @update:model-value="(value) => toggleItem(item, value === true)"
+                                    />
+                                </span>
+                            </template>
+                        </v-tooltip>
+                    </td>
+                    <td class="config-list-row__name">
+                        <div class="d-flex align-center ga-2">
+                            <v-icon
+                                :icon="item.tag || ICONS.FILE_DOCUMENT"
+                                color="primary"
+                                size="small"
+                            />
+                            <bdi dir="auto">{{ itemName(item) }}</bdi>
+                            <v-chip
+                                v-if="!togglePermission && item.enabled === false"
+                                size="x-small"
+                                data-test="card-disabled"
+                            >
+                                {{ t('gna.switched_off') }}
+                            </v-chip>
+                        </div>
+                    </td>
+                    <td
+                        v-if="!hideDescription"
+                        class="config-list-row__description"
+                    >
+                        <bdi dir="auto">{{ item.subtitle || item.description || '—' }}</bdi>
+                    </td>
+                    <td
+                        v-for="column in extraColumns"
+                        :key="column.key"
+                        class="config-list-row__extra"
+                        :class="{ 'config-list-row__extra--url': column.key === 'api_url' }"
+                    >
+                        <bdi :dir="column.dir || 'auto'">{{ String(item[column.key] ?? '') || '—' }}</bdi>
+                    </td>
+                    <td
+                        class="config-table__actions"
+                        @click.stop
+                    >
+                        <ActionButton
+                            v-if="canEdit && !isProtected(item)"
+                            action="edit"
+                            @click="emit('edit', item)"
+                        />
+                        <ActionButton
+                            v-else
+                            icon="mdi-eye-outline"
+                            :title="t('common.details')"
+                            @click="emit('edit', item)"
+                        />
+                        <ActionButton
+                            v-if="item.locked"
+                            action="lock"
+                            :title="t('gna.shipped')"
+                            data-test="card-locked"
+                        />
+                        <ActionButton
+                            v-else-if="canDelete"
+                            action="delete"
+                            :disabled="isProtected(item)"
+                            @click="askDelete(item)"
+                        />
+                    </td>
+                </tr>
+                <tr v-if="!loading && !items.length">
+                    <td
+                        :colspan="columnCount"
+                        class="text-center text-medium-emphasis"
+                    >
+                        {{ t('common.no_data') }}
+                    </td>
+                </tr>
+            </tbody>
+        </v-table>
+    </v-card>
 
-        <!-- Loading indicator -->
-        <v-row
-            v-if="loading && items.length > 0"
-            justify="center"
-            class="mt-4"
-        >
-            <v-col
-                cols="12"
-                class="text-center"
-            >
-                <v-progress-circular
-                    indeterminate
-                    color="primary"
-                />
-            </v-col>
-        </v-row>
-    </v-container>
+    <ConfirmationDialog
+        v-model="deleteDialog"
+        max-width="400"
+        @confirm="confirmDelete"
+    >
+        <bdi dir="auto">{{ itemToDelete ? itemName(itemToDelete) : '' }}</bdi>
+    </ConfirmationDialog>
 </template>
 
-<script setup lang="ts">
-    import { computed, type PropType } from 'vue'
-    import { useI18n } from 'vue-i18n'
-    import { ICONS } from '@/config/ui-constants'
-    import { useAuth } from '@/composables/useAuth'
-    import type { PermissionKey } from '@/types/permissions'
-
-    // Import available card components
-    import ContentSkeleton from './ContentSkeleton.vue'
-    import CardCompact from '@/components/common/CardCompact.vue'
-    // TODO: Import other card components as they are migrated
-    // import CardNode from '@/components/common/CardNode.vue'
-    // import CardPreset from '@/components/common/CardPreset.vue'
-    // import CardUser from '@/components/config/users/CardUser.vue'
-    // import CardProductFormat from '@/components/config/product_formats/CardProductFormat.vue'
-    // import CardSource from '@/components/config/osint_sources/CardSource.vue'
-    // import CardGroup from '@/components/config/osint_sources/CardGroup.vue'
-
-    type CardItem = {
-        id: string | number
+<script lang="ts">
+    type Id = string | number
+    type ListItem = {
+        id?: Id | null
+        name?: string | null
+        title?: string | null
+        title_prefix?: string | null
+        subtitle?: string | null
+        description?: string | null
+        tag?: string | null
+        default?: boolean
+        locked?: boolean
+        enabled?: boolean
         [key: string]: unknown
     }
+</script>
 
-    const props = defineProps({
-        items: {
-            type: Array,
-            default: () => []
-        },
-        cardItem: {
-            type: String,
-            required: true
-        },
-        deletePermission: {
-            type: String,
-            default: ''
-        },
-        loading: {
-            type: Boolean,
-            default: false
-        },
-        lockDefault: {
-            type: Boolean,
-            default: false
-        },
-        multiSelectActive: {
-            type: Boolean,
-            default: false
-        },
-        selectedIds: {
-            type: Array,
-            default: () => []
-        },
-        // Set, each card shows an on/off switch (see CardCompact); this permission may use it.
-        togglePermission: {
-            type: String,
-            default: ''
-        },
-        // What switching off does, shown on each switch.
-        toggleHint: {
-            type: String,
-            default: ''
-        },
-        // The card whose switch is being saved.
-        togglingId: {
-            type: [String, Number] as PropType<string | number | null>,
-            default: null
+<script setup lang="ts" generic="Row extends ListItem">
+    import { computed, ref, shallowRef } from 'vue'
+    import { useI18n } from 'vue-i18n'
+    import { useAuth } from '@/composables/useAuth'
+    import { ICONS } from '@/config/ui-constants'
+    import type { PermissionKey } from '@/types/permissions'
+    import ActionButton from './buttons/ActionButton.vue'
+    import ConfirmationDialog from './dialogs/ConfirmationDialog.vue'
+
+    type ExtraColumn = { key: string; label: string; dir?: 'ltr' | 'rtl' }
+
+    const props = withDefaults(
+        defineProps<{
+            items: Row[]
+            nameLabel?: string
+            hideDescription?: boolean
+            extraColumns?: ExtraColumn[]
+            updatePermission?: string
+            deletePermission?: string
+            loading?: boolean
+            lockDefault?: boolean
+            multiSelectActive?: boolean
+            selectedIds?: Id[]
+            togglePermission?: string
+            toggleHint?: string
+            togglingId?: Id | null
+        }>(),
+        {
+            nameLabel: 'card_item.name',
+            extraColumns: () => [],
+            selectedIds: () => [],
+            togglingId: null
         }
-    })
+    )
 
-    const emit = defineEmits(['delete', 'edit', 'refresh', 'selection-change', 'toggle-enabled'])
+    const emit = defineEmits<{
+        'edit': [item: Row]
+        'delete': [item: Row]
+        'selection-change': [item: Row, selected: boolean]
+        'toggle-enabled': [item: Row, enabled: boolean]
+    }>()
 
     const { t } = useI18n()
     const { checkPermission } = useAuth()
+    const canEdit = computed(() => Boolean(props.updatePermission && checkPermission(props.updatePermission as PermissionKey)))
+    const canDelete = computed(() => Boolean(props.deletePermission && checkPermission(props.deletePermission as PermissionKey)))
+    const canToggle = computed(() => Boolean(props.togglePermission && checkPermission(props.togglePermission as PermissionKey)))
+    const columnCount = computed(
+        () =>
+            2 +
+            Number(!props.hideDescription) +
+            props.extraColumns.length +
+            Number(!!props.togglePermission) +
+            Number(props.multiSelectActive)
+    )
 
-    // Map of card component names to actual components
-    const cardComponents: Record<string, any> = {
-        CardCompact
-        // Add more as they are migrated
+    const itemName = (item: ListItem): string => {
+        const name = item.title || item.name || ''
+        return item.title_prefix ? `${item.title_prefix} — ${name}` : name
     }
 
-    // Get the actual component based on cardItem prop
-    const cardComponent = computed(() => {
-        return cardComponents[props.cardItem] || CardCompact
-    })
+    const isProtected = (item: ListItem): boolean => item.locked === true || (props.lockDefault && item.default === true)
+    const isToggling = (item: ListItem): boolean => props.togglingId != null && props.togglingId === item.id
 
-    const typedItems = computed<CardItem[]>(() => props.items as CardItem[])
-
-    const handleDelete = (item: CardItem): void => {
-        if (!props.deletePermission || !checkPermission(props.deletePermission as PermissionKey)) return
-        emit('delete', item)
+    function selectItem(item: Row, selected: boolean): void {
+        if (props.multiSelectActive && !item.locked) emit('selection-change', item, selected)
     }
 
-    const handleEdit = (item: CardItem): void => {
-        emit('edit', item)
+    function toggleItem(item: Row, enabled: boolean): void {
+        if (canToggle.value && !isToggling(item)) emit('toggle-enabled', item, enabled)
     }
 
-    const handleSelectionChange = (item: CardItem, selected: boolean): void => {
-        emit('selection-change', item, selected)
+    const deleteDialog = ref(false)
+    const itemToDelete = shallowRef<Row | null>(null)
+
+    function askDelete(item: Row): void {
+        if (!canDelete.value || isProtected(item)) return
+        itemToDelete.value = item
+        deleteDialog.value = true
     }
 
-    const handleToggleEnabled = (item: CardItem, enabled: boolean): void => {
-        emit('toggle-enabled', item, enabled)
+    function confirmDelete(): void {
+        const item = itemToDelete.value
+        itemToDelete.value = null
+        if (item && canDelete.value && !isProtected(item)) emit('delete', item)
     }
 </script>
 
 <style scoped>
-    .config-card-list {
-        overflow: hidden;
-        margin-block-end: 0.7rem;
-        width: auto;
-        border: 2px solid var(--review-panel-border);
-        border-radius: 4px;
-        background: var(--review-list-row);
+    .config-list-row__name {
+        min-width: 10rem;
+        overflow-wrap: anywhere;
+    }
+
+    .config-list-row__description {
+        min-width: 12rem;
+        overflow-wrap: anywhere;
+    }
+
+    .config-list-row__extra {
+        min-width: 8rem;
+        max-width: 22rem;
+        overflow-wrap: anywhere;
+    }
+
+    .config-list-row__extra--url {
+        min-width: 16rem;
+    }
+
+    .config-list-row--off:not(:hover, :focus-within) > :not(.config-list-row__toggle) {
+        opacity: 0.55;
     }
 </style>

@@ -7,12 +7,13 @@
             ref="panelsRoot"
             v-model="openPanels"
             multiple
-            class="mt-2"
         >
             <v-expansion-panel
                 v-for="node in visibleNodes"
                 :key="node.id"
                 :value="node.id"
+                :elevation="0"
+                class="config-table-card"
             >
                 <NodePanelTitle
                     :node="node"
@@ -50,7 +51,7 @@
 
                     <v-table
                         density="compact"
-                        class="osint-table"
+                        class="config-table osint-table"
                     >
                         <!-- Fixed widths, so the columns are sized by these numbers rather than by
                              whichever names and dates the selected tab happens to contain. Without
@@ -80,7 +81,7 @@
                                 <th>{{ t('card_item.last_collected') }}</th>
                                 <th>{{ t('card_item.next_run') }}</th>
                                 <th>{{ t('card_item.state') }}</th>
-                                <th class="text-end">{{ t('common.actions') }}</th>
+                                <th class="config-table__actions">{{ t('common.actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -98,32 +99,63 @@
                                     />
                                 </td>
                                 <td>
-                                    <v-switch
+                                    <v-tooltip
                                         v-if="canUpdate"
-                                        :model-value="source.enabled !== false"
-                                        color="primary"
-                                        density="compact"
-                                        hide-details
-                                        :disabled="togglingId === source.id"
-                                        :loading="togglingId === source.id"
-                                        :title="source.enabled === false ? t('collectors.sources.disabled') : t('collectors.sources.enabled')"
-                                        @update:model-value="(value) => emit('toggle-enabled', source, value !== false)"
-                                    />
+                                        :text="source.enabled === false ? t('collectors.sources.disabled') : t('collectors.sources.enabled')"
+                                        :open-delay="150"
+                                    >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <span
+                                                v-bind="tooltipProps"
+                                                class="d-inline-flex"
+                                            >
+                                                <v-switch
+                                                    :aria-label="
+                                                        source.enabled === false
+                                                            ? t('collectors.sources.disabled')
+                                                            : t('collectors.sources.enabled')
+                                                    "
+                                                    :model-value="source.enabled !== false"
+                                                    color="primary"
+                                                    density="compact"
+                                                    hide-details
+                                                    :disabled="togglingId === source.id"
+                                                    :loading="togglingId === source.id"
+                                                    @update:model-value="(value) => emit('toggle-enabled', source, value !== false)"
+                                                />
+                                            </span>
+                                        </template>
+                                    </v-tooltip>
                                 </td>
                                 <td class="collector-icon-column">
-                                    <v-icon
-                                        :icon="collectorIcon(source)"
-                                        size="small"
-                                        class="text-medium-emphasis"
-                                        :title="collectorName(source)"
-                                    />
+                                    <v-tooltip
+                                        :text="collectorName(source)"
+                                        :open-delay="150"
+                                    >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <v-icon
+                                                v-bind="tooltipProps"
+                                                :aria-label="collectorName(source)"
+                                                :icon="collectorIcon(source)"
+                                                size="small"
+                                                class="text-medium-emphasis"
+                                            />
+                                        </template>
+                                    </v-tooltip>
                                 </td>
                                 <td class="source-name">
-                                    <bdi
-                                        dir="auto"
-                                        :title="source.name"
-                                        >{{ source.name }}</bdi
+                                    <v-tooltip
+                                        :text="source.name"
+                                        :open-delay="150"
                                     >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <bdi
+                                                v-bind="tooltipProps"
+                                                dir="auto"
+                                                >{{ source.name }}</bdi
+                                            >
+                                        </template>
+                                    </v-tooltip>
                                 </td>
                                 <td class="text-medium-emphasis text-no-wrap">
                                     <bdi dir="ltr">{{ source.last_attempted || '—' }}</bdi>
@@ -132,7 +164,14 @@
                                     <bdi dir="ltr">{{ source.last_collected || '—' }}</bdi>
                                 </td>
                                 <td>
-                                    <span :title="nextRunExact(source)">{{ nextRunLabel(source) }}</span>
+                                    <v-tooltip
+                                        :text="nextRunExact(source)"
+                                        :open-delay="150"
+                                    >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <span v-bind="tooltipProps">{{ nextRunLabel(source) }}</span>
+                                        </template>
+                                    </v-tooltip>
                                 </td>
                                 <td>
                                     <v-chip
@@ -145,7 +184,7 @@
                                         {{ t(stateOf(source).label) }}
                                     </v-chip>
                                 </td>
-                                <td class="text-end text-no-wrap">
+                                <td class="config-table__actions">
                                     <ActionButton
                                         v-if="canUpdate"
                                         action="collect"
@@ -328,10 +367,8 @@
     watch(visibleNodes, openAllPanels, { flush: 'post' })
     onMounted(() => nextTick(openAllPanels))
 
-    // Three things stay in view while a node's sources scroll: its title, its group tabs, and
-    // the table header. Each has to know the height of the ones above it, and those are measured
-    // rather than assumed - Vuetify's 64px for an open title is only a min-height, and a long node
-    // name or a narrow window makes any of them taller.
+    // The node title and group tabs stay in view while the outer list scrolls. Measure both so
+    // the table's own scroll area fits below them, even when labels wrap on a narrow window.
     const panelsRoot = ref<{ $el?: HTMLElement } | null>(null)
     let stickyObserver: InstanceType<typeof window.ResizeObserver> | null = null
 
@@ -523,7 +560,12 @@
         position: sticky;
         top: 0;
         z-index: 3;
-        background: rgb(var(--v-theme-surface));
+        background: var(--review-list-row);
+    }
+
+    :deep(.v-expansion-panel-text__wrapper) {
+        padding-inline: 0;
+        padding-block-end: 0;
     }
 
     /* The group tabs hold their place under the node title they belong to, so switching group
@@ -534,19 +576,19 @@
         position: sticky;
         top: var(--osint-title-height, 64px);
         z-index: 2;
-        background: rgb(var(--v-theme-surface));
+        background: var(--review-list-row);
         /* Extends the surface a few pixels above the strip, so sub-pixel scroll positions cannot
            flash a seam of moving rows between it and the node title. It must be a shadow rather
            than padding: the strip is a fixed-height border box with overflow hidden, so padding
            pushes the tab down and clips its underline slider off the bottom edge. */
-        box-shadow: 0 -8px 0 rgb(var(--v-theme-surface));
+        box-shadow: 0 -8px 0 var(--review-list-row);
     }
 
     /* A switched-off source is dimmed the way a read news item is, and comes back on hover. */
     .osint-table :deep(table) {
         table-layout: fixed;
         /* Below this the name column has no room left, so the table scrolls sideways inside
-           .osint-scroll instead of crushing every column. */
+           its card instead of crushing every column. */
         min-width: 1100px;
     }
 
@@ -565,22 +607,14 @@
         opacity: 1;
     }
 
-    /* Vuetify gives this wrapper `overflow: auto`, which makes it the scrollport the sticky
-       header below obeys - and it never scrolls, so the header could not stick to the page and
-       its `top` offset pushed it down among the rows instead. Making it visible hands the header
-       to .osint-scroll, the element that actually scrolls. Nothing is lost: a table too wide to
-       fit now scrolls sideways in .osint-scroll, which is `auto` on both axes. */
-    :deep(.v-table__wrapper) {
-        overflow: visible;
-    }
-
-    /* The header sits under the tabs, which sit under the node title. Its z-index is the lowest
-       of the three: it comes last in the DOM, so without that it would paint over the tabs. */
-    :deep(.v-table thead th) {
-        position: sticky;
-        top: calc(var(--osint-title-height, 64px) + var(--osint-tabs-height, 48px));
-        z-index: 1;
-        background: rgb(var(--v-theme-surface));
+    /* Keep wide columns and long source lists inside their node card. The wrapper scrolls in
+       both directions, with a height based on the outer viewport and the title/tabs above it. */
+    .osint-table :deep(.v-table__wrapper) {
+        max-height: max(
+            240px,
+            calc(var(--osint-scroll-height, 70dvh) - var(--osint-title-height, 64px) - var(--osint-tabs-height, 48px) - 40px)
+        );
+        overflow: auto;
     }
 
     .cursor-pointer {

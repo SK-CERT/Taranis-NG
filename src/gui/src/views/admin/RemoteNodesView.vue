@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
@@ -19,13 +19,12 @@
 
         <!-- Content -->
         <ContentData
-            :items="configStore.remoteNodes.items"
-            card-item="CardCompact"
+            :items="configStore.remoteNodes.items as RemoteNodeItem[]"
+            update-permission="CONFIG_REMOTE_NODE_UPDATE"
             delete-permission="CONFIG_REMOTE_NODE_DELETE"
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
-            @refresh="loadData"
         />
     </v-container>
 </template>

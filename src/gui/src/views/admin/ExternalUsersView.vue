@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <ToolbarFilter
             :total-count="store.externalUsers.total_count"
@@ -11,13 +11,14 @@
             <template #addbutton><AddNewButton @click="openCreate" /></template>
         </ToolbarFilter>
         <ContentData
-            :items="store.externalUsers.items"
-            card-item="CardCompact"
+            :items="store.externalUsers.items as User[]"
+            update-permission="MY_ASSETS_CONFIG"
+            hide-description
+            :extra-columns="[{ key: 'username', label: 'card_item.username' }]"
             delete-permission="MY_ASSETS_CONFIG"
             :loading="loading"
             @edit="openEdit"
             @delete="remove"
-            @refresh="load"
         />
         <NewExternalUser
             v-model="dialog"

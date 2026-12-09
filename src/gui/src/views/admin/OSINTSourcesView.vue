@@ -34,12 +34,15 @@
                 />
             </template>
         </ToolbarFilter>
-        <!-- Content. This is the only thing that scrolls: the toolbars above stay put because
-             they sit outside the scroll area, and the node titles stick to its top. -->
+        <!-- Content. The outer area scrolls between nodes and keeps their titles sticky;
+             long or wide tables scroll inside each node card. The toolbars stay above both. -->
         <div
             ref="scrollArea"
             class="osint-scroll"
-            :style="{ height: scrollHeight ? `${scrollHeight}px` : undefined }"
+            :style="{
+                'height': scrollHeight ? `${scrollHeight}px` : undefined,
+                '--osint-scroll-height': scrollHeight ? `${scrollHeight}px` : undefined
+            }"
         >
             <ContentDataOSINTSource
                 :items="sourceItems"

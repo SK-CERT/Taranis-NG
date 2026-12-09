@@ -5,9 +5,7 @@ import { login } from '../helpers/test-helpers'
  * Presenters E2E Tests
  *
  * Covers the tabbed Presenters view: Product Formats and Presenters Nodes.
- * These tabs use the card-grid layout (ContentData) with a shared ToolbarFilter,
- * so assertions target the tabs, the "Add New" button and the shared blue dialog
- * toolbar rather than a data table.
+ * Both tabs use the shared configuration table and toolbar.
  */
 
 test.describe('Presenters', () => {

@@ -50,17 +50,17 @@ async function purgeProbeAttributes(playwright) {
 
 /** Open the Attributes tab and narrow the list down to one attribute. */
 async function findAttributeRow(page, name) {
-    await page.locator('.v-card > .v-card-text input').first().fill(name)
+    await page.locator('.config-list-toolbar input').first().fill(name)
     await expect
         .poll(async () =>
             page
-                .locator('.elevation-1 table tbody tr')
+                .locator('.config-table tbody tr')
                 .filter({ has: page.locator('td strong').filter({ hasText: new RegExp(`^${name}$`) }) })
                 .count()
         )
         .toBeGreaterThan(0)
     return page
-        .locator('.elevation-1 table tbody tr')
+        .locator('.config-table tbody tr')
         .filter({ has: page.locator('td strong').filter({ hasText: new RegExp(`^${name}$`) }) })
         .first()
 }
@@ -120,7 +120,7 @@ test.describe('Config - attribute constants', () => {
         await login(page)
         await page.goto(REPORTS_URL)
         await page.getByRole('tab', { name: 'Attributes' }).click()
-        await page.waitForSelector('.elevation-1 table tbody tr')
+        await page.waitForSelector('.config-table tbody tr')
     })
 
     test('lists the constants on every open, not just the first', async ({ page }) => {
@@ -357,7 +357,7 @@ test.describe('Report editor - attribute widgets', () => {
         const dialog = await openNewReport(page)
         const impact = attributePanel(dialog, page, 'Impact')
 
-        await impact.locator('button[title="Add new value to this attribute"]').first().click()
+        await impact.locator('button[aria-label="Add new value to this attribute"]').first().click()
         await impact.locator('.v-select').first().click()
 
         const options = page.locator('.v-overlay__content .v-list-item-title')

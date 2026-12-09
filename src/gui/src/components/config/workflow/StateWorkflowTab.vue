@@ -1,39 +1,41 @@
 <template>
-    <v-container fluid>
-        <v-card class="mt-4">
-            <!-- Toolbar -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="6">
-                        <v-select
-                            v-model="filterEntityType"
-                            :items="entityTypeFilter"
-                            :label="t('workflow.state_workflow.filter_by_entity_type')"
-                            variant="outlined"
-                            density="compact"
-                            clearable
-                            hide-details
-                        />
-                    </v-col>
-                    <v-col
-                        cols="6"
-                        class="text-end"
-                    >
-                        <AddNewButton
-                            :show="canCreate"
-                            @click="addItem"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            :show-search="false"
+            :total-count="filteredRecords.length"
+        >
+            <template #prepend>
+                <v-select
+                    v-model="filterEntityType"
+                    :items="entityTypeFilter"
+                    :label="t('workflow.state_workflow.filter_by_entity_type')"
+                    variant="outlined"
+                    density="compact"
+                    class="flex-grow-0"
+                    style="inline-size: min(250px, 100%)"
+                    clearable
+                    hide-details
+                />
+            </template>
+            <template #addbutton>
+                <AddNewButton
+                    :show="canCreate"
+                    @click="addItem"
+                />
+            </template>
+        </ToolbarFilter>
 
-            <!-- Data Table -->
+        <v-card class="config-table-card">
             <v-data-table
                 :headers="headers"
                 :items="filteredRecords"
                 :items-per-page="-1"
                 item-key="id"
-                class="elevation-1"
+                density="compact"
+                class="config-table"
             >
                 <template #item.entity_type="{ item }">
                     <EntityTypeChip :entity-type="item.entity_type" />
@@ -202,6 +204,7 @@
     import { ref, computed, onMounted, watch } from 'vue'
     import { useI18n } from 'vue-i18n'
     import AddNewButton from '@/components/common/buttons/AddNewButton.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import DialogToolbar from '@/components/common/dialogs/DialogToolbar.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
@@ -240,6 +243,8 @@
         title: string
         key: string
         sortable?: boolean
+        align?: 'end'
+        cellProps?: { class: string }
     }
 
     type SelectOption = {
@@ -280,7 +285,7 @@
         { title: t('workflow.state_workflow.state_type'), key: 'state_type' },
         { title: t('workflow.state_workflow.is_active'), key: 'is_active' },
         { title: t('workflow.state_workflow.sort_order'), key: 'sort_order' },
-        { title: t('settings.actions'), key: 'actions', sortable: false }
+        { title: t('settings.actions'), key: 'actions', sortable: false, align: 'end', cellProps: { class: 'config-table__actions' } }
     ]
 
     const entityTypeFilter: SelectOption[] = [
