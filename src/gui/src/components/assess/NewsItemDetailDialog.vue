@@ -29,14 +29,33 @@
                 >
                     <v-icon>mdi-close-circle</v-icon>
                 </v-btn>
-                <v-toolbar-title class="truncate">
-                    <bdi dir="auto">{{ title }}</bdi>
-                </v-toolbar-title>
-                <v-spacer />
+                <v-tooltip
+                    :disabled="!titleTruncated"
+                    :text="title"
+                    :open-delay="150"
+                    location="bottom"
+                >
+                    <template #activator="{ props: tooltipProps }">
+                        <v-toolbar-title
+                            v-bind="tooltipProps"
+                            class="detail-title"
+                            :tabindex="titleTruncated ? 0 : undefined"
+                            :aria-label="titleTruncated ? title : undefined"
+                        >
+                            <span
+                                ref="titleText"
+                                class="detail-title__text"
+                            >
+                                <bdi dir="auto">{{ title }}</bdi>
+                            </span>
+                        </v-toolbar-title>
+                    </template>
+                </v-tooltip>
 
                 <!-- Action Buttons -->
                 <AssessItemActions
                     v-if="!multiSelectActive"
+                    class="detail-actions"
                     :item="newsItem"
                     :disabled="actionsDisabled"
                     size="small"
@@ -215,7 +234,7 @@
 </template>
 
 <script setup lang="ts">
-    import { ref, computed, watch, onBeforeUnmount } from 'vue'
+    import { ref, shallowRef, computed, watch, nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useAuth } from '@/composables/useAuth'
     import { useSpellcheck } from '@/composables/useSpellcheck'
@@ -396,6 +415,36 @@
         }
         return newsItem.value.title || ''
     })
+
+    const titleText = useTemplateRef<HTMLElement>('titleText')
+    const titleTruncated = shallowRef(false)
+    const measureTitleTruncation = (): void => {
+        const element = titleText.value
+        titleTruncated.value = Boolean(element && element.scrollWidth > element.clientWidth + 1)
+    }
+
+    // The title width changes with the dialog and its action buttons. Observe the actual
+    // text box so the full-title tooltip appears only while its ellipsis is needed.
+    watch(
+        titleText,
+        (element, _previous, onCleanup) => {
+            if (!element) {
+                titleTruncated.value = false
+                return
+            }
+            if (typeof window.ResizeObserver !== 'undefined') {
+                const observer = new window.ResizeObserver(measureTitleTruncation)
+                observer.observe(element)
+                onCleanup(() => observer.disconnect())
+            } else {
+                window.addEventListener('resize', measureTitleTruncation)
+                onCleanup(() => window.removeEventListener('resize', measureTitleTruncation))
+            }
+            void nextTick(measureTitleTruncation)
+        },
+        { flush: 'post' }
+    )
+    watch(title, () => void nextTick(measureTitleTruncation), { flush: 'post' })
 
     const firstNewsItemData = computed(() => {
         return newsItem.value.news_items?.[0]?.news_item_data || {}
@@ -618,10 +667,23 @@
     }
 
     /* ---- Misc ---- */
-    .truncate {
+    /* Let the title use all room between the close button and actions. Vuetify's
+       title placeholder already ellipsizes when this flex item runs out of space. */
+    .detail-title {
+        flex: 1 1 0;
+        min-width: 0;
+        margin-inline-end: 8px;
+    }
+
+    .detail-title__text {
+        display: block;
+        min-width: 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 600px;
+    }
+
+    .detail-actions {
+        flex: 0 0 auto;
     }
 </style>
