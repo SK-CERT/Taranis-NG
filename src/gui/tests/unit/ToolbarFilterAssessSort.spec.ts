@@ -19,7 +19,7 @@ const latestSort = (wrapper: ReturnType<typeof mountWithPlugins>): string => {
 }
 
 const sortChip = (wrapper: ReturnType<typeof mountWithPlugins>, title: string) => {
-    const chip = wrapper.find(`[title="${title}"]`)
+    const chip = wrapper.find(`[aria-label="${title}"]`)
     expect(chip.exists()).toBe(true)
     return chip
 }

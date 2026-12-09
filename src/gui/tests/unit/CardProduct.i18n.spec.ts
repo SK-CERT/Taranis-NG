@@ -88,7 +88,7 @@ describe('CardProduct locale-safe composition', () => {
         // The list shows a product by its title: its description is left out.
         expect(wrapper.text()).not.toContain('وصف المنتج')
         expect(wrapper.get('[data-test="confirmation"] bdi[dir="auto"]').text()).toBe('عنوان المنتج')
-        expect(wrapper.get('.product-card__state').attributes('title')).toBe('\u2068وصف الحالة\u2069')
+        expect(wrapper.get('.product-card__state').findComponent({ name: 'VTooltip' }).props('text')).toBe('\u2068وصف الحالة\u2069')
     })
 
     it('uses the no-user metadata variant and preserves an invalid raw timestamp', () => {
@@ -108,7 +108,7 @@ describe('CardProduct locale-safe composition', () => {
         const reportCount = wrapper.get('.product-card__report-count')
 
         expect(reportCount.get('.d-sr-only').text()).toBe(expected)
-        expect(reportCount.attributes('title')).toBe(expected)
+        expect(reportCount.findComponent({ name: 'VTooltip' }).props('text')).toBe(expected)
         expect(reportCount.text()).toContain(new Intl.NumberFormat('de').format(count))
         expect(reportCount.get('[aria-hidden="true"] + [aria-hidden="true"]').text()).toBe(new Intl.NumberFormat('de').format(count))
         expect(reportCount.attributes('aria-label')).toBeUndefined()

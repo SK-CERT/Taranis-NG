@@ -7,8 +7,14 @@
         size="small"
         color="primary"
         :prepend-icon="ICONS.PLUS"
-        :title="title || t('report_item.tooltip.add_value')"
+        :aria-label="title || t('report_item.tooltip.add_value')"
     >
+        <v-tooltip
+            activator="parent"
+            :text="title || t('report_item.tooltip.add_value')"
+            :disabled="!(title || t('report_item.tooltip.add_value'))"
+            :open-delay="150"
+        />
         {{ t('attribute.add_value') }}
     </v-btn>
 </template>

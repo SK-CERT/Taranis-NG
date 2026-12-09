@@ -35,7 +35,7 @@ const panelAddSource = (page) =>
 const sourceRow = (page, name) => page.locator('tbody tr').filter({ hasText: name })
 
 async function deleteSource(page, name) {
-    await sourceRow(page, name).first().locator('button[title="Delete"]').click()
+    await sourceRow(page, name).first().locator('button[aria-label="Delete"]').click()
     const confirm = page.locator('.v-dialog.v-overlay--active')
     await expect(confirm).toBeVisible({ timeout: 5000 })
     await confirm.getByRole('button', { name: 'Delete' }).click()
@@ -166,7 +166,7 @@ test.describe('Collectors', () => {
 
         // The row's edit action opens the dialog. Unlike the old card, the row itself is not a
         // click target: it carries a switch and a collect button that must not open an editor.
-        await sourceRow(page, sourceName).first().locator('button[title="Edit"]').click()
+        await sourceRow(page, sourceName).first().locator('button[aria-label="Edit"]').click()
 
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible({ timeout: 5000 })
@@ -193,7 +193,7 @@ test.describe('Collectors', () => {
         const sourceName = generateTestName('E2E Cancel Source')
         await createSource(page, sourceName)
 
-        await sourceRow(page, sourceName).first().locator('button[title="Edit"]').click()
+        await sourceRow(page, sourceName).first().locator('button[aria-label="Edit"]').click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible({ timeout: 5000 })
 

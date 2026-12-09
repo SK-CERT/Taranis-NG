@@ -1,13 +1,50 @@
 <template>
+    <!-- Vuetify disables pointer events on inactive buttons, so their hint needs a live wrapper. -->
+    <span
+        v-if="disabled || loading"
+        class="action-button__inactive"
+        :aria-label="title || undefined"
+        :tabindex="title ? 0 : undefined"
+    >
+        <v-tooltip
+            v-if="title"
+            activator="parent"
+            :text="title"
+            :open-delay="150"
+        />
+        <v-btn
+            v-bind="$attrs"
+            icon
+            :size="size"
+            :variant="variant"
+            :disabled="disabled"
+            :loading="loading"
+            :aria-label="title || undefined"
+            @click="handleClick"
+        >
+            <v-icon
+                :color="color"
+                :size="icon_size"
+            >
+                {{ icon }}
+            </v-icon>
+        </v-btn>
+    </span>
     <v-btn
+        v-else
+        v-bind="$attrs"
         icon
         :size="size"
         :variant="variant"
-        :disabled="disabled"
-        :loading="loading"
-        :title="title"
+        :aria-label="title || undefined"
         @click="handleClick"
     >
+        <v-tooltip
+            v-if="title"
+            activator="parent"
+            :text="title"
+            :open-delay="150"
+        />
         <v-icon
             :color="color"
             :size="icon_size"
@@ -34,6 +71,8 @@
     import { BUTTON_CONFIGS, ICONS } from '@/config/ui-constants'
     import { computed } from 'vue'
     import { useI18n } from 'vue-i18n'
+
+    defineOptions({ inheritAttrs: false })
 
     type ActionType = 'delete' | 'edit' | 'publish' | 'remove' | 'open' | 'open_source' | 'lock' | 'collect'
     type ButtonVariant = 'text' | 'flat' | 'plain' | 'outlined' | 'elevated' | 'tonal'
@@ -132,8 +171,7 @@
     const variant = computed(() => ((props.variant as ButtonVariant | null) || config.value.variant || 'text') as ButtonVariant)
     // Title: explicit prop wins, otherwise translate the action config's title key, so callers
     // that render <ActionButton action="delete" /> without :title still get a correct tooltip
-    // (CardCompact omits it; its button would otherwise have title="", breaking button[title=]
-    // selectors and leaving the tooltip empty).
+    // (CardCompact omits it; without the fallback its tooltip would be empty).
     const title = computed(() => props.title || (config.value.titleKey ? t(config.value.titleKey) : ''))
     const disabled = computed(() => (props.action === 'lock' ? true : props.disabled))
 
@@ -145,3 +183,10 @@
         }
     }
 </script>
+
+<style scoped>
+    .action-button__inactive {
+        display: inline-flex;
+        align-items: center;
+    }
+</style>

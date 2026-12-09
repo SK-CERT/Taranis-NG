@@ -81,10 +81,16 @@
                     icon
                     size="small"
                     :disabled="selectedCount < 2"
-                    :title="t('assess.tooltip.group_items')"
                     :data-multi-action="Action.GROUP"
+                    :aria-label="t('assess.tooltip.group_items')"
                     @click="handleAction(Action.GROUP)"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('assess.tooltip.group_items')"
+                        :disabled="!t('assess.tooltip.group_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.GROUP }}</v-icon>
                 </v-btn>
 
@@ -94,10 +100,16 @@
                     icon
                     size="small"
                     :disabled="selectedCount === 0 || !canUngroupSelection"
-                    :title="t('assess.tooltip.ungroup_items')"
                     :data-multi-action="Action.UNGROUP"
+                    :aria-label="t('assess.tooltip.ungroup_items')"
                     @click="handleAction(Action.UNGROUP)"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('assess.tooltip.ungroup_items')"
+                        :disabled="!t('assess.tooltip.ungroup_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.UNGROUP }}</v-icon>
                 </v-btn>
 
@@ -106,10 +118,16 @@
                     icon
                     size="small"
                     :disabled="selectedCount === 0"
-                    :title="t('assess.tooltip.read_items')"
                     :data-multi-action="Action.READ"
+                    :aria-label="t('assess.tooltip.read_items')"
                     @click="handleAction(Action.READ)"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('assess.tooltip.read_items')"
+                        :disabled="!t('assess.tooltip.read_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.READ }}</v-icon>
                 </v-btn>
 
@@ -118,10 +136,16 @@
                     icon
                     size="small"
                     :disabled="selectedCount === 0"
-                    :title="t('assess.tooltip.important_items')"
                     :data-multi-action="Action.IMPORTANT"
+                    :aria-label="t('assess.tooltip.important_items')"
                     @click="handleAction(Action.IMPORTANT)"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('assess.tooltip.important_items')"
+                        :disabled="!t('assess.tooltip.important_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.IMPORTANT }}</v-icon>
                 </v-btn>
 
@@ -130,10 +154,16 @@
                     icon
                     size="small"
                     :disabled="selectedCount === 0"
-                    :title="t('assess.tooltip.like_items')"
                     :data-multi-action="Action.LIKE"
+                    :aria-label="t('assess.tooltip.like_items')"
                     @click="handleAction(Action.LIKE)"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('assess.tooltip.like_items')"
+                        :disabled="!t('assess.tooltip.like_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.LIKE }}</v-icon>
                 </v-btn>
 
@@ -142,10 +172,16 @@
                     icon
                     size="small"
                     :disabled="selectedCount === 0"
-                    :title="t('assess.tooltip.dislike_items')"
                     :data-multi-action="Action.DISLIKE"
+                    :aria-label="t('assess.tooltip.dislike_items')"
                     @click="handleAction(Action.DISLIKE)"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('assess.tooltip.dislike_items')"
+                        :disabled="!t('assess.tooltip.dislike_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.UNLIKE }}</v-icon>
                 </v-btn>
 
@@ -155,10 +191,16 @@
                     icon
                     size="small"
                     :disabled="selectedCount === 0"
-                    :title="t('assess.tooltip.analyze_items')"
                     :data-multi-action="Action.CREATE_REPORT"
+                    :aria-label="t('assess.tooltip.analyze_items')"
                     @click="handleAnalyze"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('assess.tooltip.analyze_items')"
+                        :disabled="!t('assess.tooltip.analyze_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.FILE_CHART_OUTLINE }}</v-icon>
                 </v-btn>
 
@@ -169,10 +211,16 @@
                     size="small"
                     color="error"
                     :disabled="selectedCount === 0"
-                    :title="t('assess.tooltip.delete_items')"
                     :data-multi-action="Action.DELETE"
+                    :aria-label="t('assess.tooltip.delete_items')"
                     @click="handleAction(Action.DELETE)"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('assess.tooltip.delete_items')"
+                        :disabled="!t('assess.tooltip.delete_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.DELETE }}</v-icon>
                 </v-btn>
             </template>
@@ -184,9 +232,15 @@
                     icon
                     size="small"
                     :disabled="selectedCount === 0"
-                    :title="t('analyze.tooltip.publish_items')"
+                    :aria-label="t('analyze.tooltip.publish_items')"
                     @click="handlePublish"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('analyze.tooltip.publish_items')"
+                        :disabled="!t('analyze.tooltip.publish_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.PUBLISH }}</v-icon>
                 </v-btn>
 
@@ -197,9 +251,15 @@
                     size="small"
                     color="error"
                     :disabled="selectedCount === 0"
-                    :title="t('analyze.tooltip.delete_items')"
+                    :aria-label="t('analyze.tooltip.delete_items')"
                     @click="handleDelete"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('analyze.tooltip.delete_items')"
+                        :disabled="!t('analyze.tooltip.delete_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.DELETE }}</v-icon>
                 </v-btn>
             </template>
@@ -212,9 +272,15 @@
                     size="small"
                     color="error"
                     :disabled="selectedCount === 0"
-                    :title="t('publish.tooltip.delete_items')"
+                    :aria-label="t('publish.tooltip.delete_items')"
                     @click="handleDelete"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('publish.tooltip.delete_items')"
+                        :disabled="!t('publish.tooltip.delete_items')"
+                        :open-delay="150"
+                    />
                     <v-icon>{{ ICONS.DELETE }}</v-icon>
                 </v-btn>
             </template>

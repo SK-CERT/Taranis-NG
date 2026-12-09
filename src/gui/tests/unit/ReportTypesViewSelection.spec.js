@@ -71,7 +71,7 @@ describe('ReportTypesView selection mode', () => {
 
         const toolbarStore = useReportTypesStore()
 
-        const toggle = () => wrapper.find('button[title="Toggle report type selection mode"]')
+        const toggle = () => wrapper.find('button[aria-label="Toggle report type selection mode"]')
         expect(wrapper.html()).toContain('data-multi="false"')
 
         await toggle().trigger('click')

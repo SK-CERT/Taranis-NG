@@ -168,7 +168,7 @@ test.describe('Workflow - State Workflow', () => {
         await expect(row).toContainText('Product')
 
         // Edit it: the dialog title must be the translated "Edit State Association".
-        await row.locator('button[title="Edit"]').click()
+        await row.locator('button[aria-label="Edit"]').click()
         const editDialog = page.locator('.v-dialog.v-overlay--active')
         await expect(editDialog.locator('.v-toolbar')).toContainText('Edit State Association')
         // Bump the sort order and save.
@@ -180,7 +180,7 @@ test.describe('Workflow - State Workflow', () => {
         // Deleting right after an edit must target the real row, not get clobbered
         // by a deferred reset that would send id=-1.
         const editedRow = page.locator('tbody tr').filter({ hasText: stateName })
-        await editedRow.locator('button[title="Delete"]').click()
+        await editedRow.locator('button[aria-label="Delete"]').click()
         const confirm = page.locator('.v-dialog.v-overlay--active')
         await expect(confirm).toBeVisible()
         await expect(confirm).not.toContainText('delete_confirm')
@@ -198,7 +198,7 @@ test.describe('Workflow - State Workflow', () => {
             .filter({ has: page.locator('.mdi-lock-outline') })
             .first()
         await expect(lockedRow).toBeVisible()
-        await expect(lockedRow.locator('button[title="Edit"]')).toHaveCount(0)
-        await expect(lockedRow.locator('button[title="Delete"]')).toHaveCount(0)
+        await expect(lockedRow.locator('button[aria-label="Edit"]')).toHaveCount(0)
+        await expect(lockedRow.locator('button[aria-label="Delete"]')).toHaveCount(0)
     })
 })

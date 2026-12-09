@@ -3,18 +3,31 @@
         <div class="d-flex align-center flex-wrap ga-2 mb-4">
             <span class="text-body-2 text-medium-emphasis">{{ t('reports.types.labels_in', { language: languageName(language) }) }}</span>
             <v-spacer />
-            <v-btn
-                color="primary"
-                variant="tonal"
-                prepend-icon="mdi-translate"
-                :loading="translating"
-                :disabled="disabled || !aiProviderId"
-                :title="aiProviderId ? undefined : t('reports.types.no_ai_provider')"
-                data-test="translate-labels"
-                @click="translateMissing"
+            <v-tooltip
+                :text="t('reports.types.no_ai_provider')"
+                :disabled="!!aiProviderId"
+                :open-delay="150"
             >
-                {{ t('reports.types.translate_labels') }}
-            </v-btn>
+                <template #activator="{ props: tooltipProps }">
+                    <span
+                        v-bind="tooltipProps"
+                        class="d-inline-flex"
+                    >
+                        <v-btn
+                            :aria-label="t('reports.types.translate_labels')"
+                            color="primary"
+                            variant="tonal"
+                            prepend-icon="mdi-translate"
+                            :loading="translating"
+                            :disabled="disabled || !aiProviderId"
+                            data-test="translate-labels"
+                            @click="translateMissing"
+                        >
+                            {{ t('reports.types.translate_labels') }}
+                        </v-btn>
+                    </span>
+                </template>
+            </v-tooltip>
         </div>
 
         <v-text-field

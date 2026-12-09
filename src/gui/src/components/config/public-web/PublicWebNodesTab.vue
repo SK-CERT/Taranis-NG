@@ -36,18 +36,29 @@
                     @delete="askDeleteNode(node)"
                 >
                     <template #toggle>
-                        <v-switch
-                            :model-value="node.enabled !== false"
-                            color="primary"
-                            density="compact"
-                            hide-details
-                            :disabled="!canUpdate || togglingNode === node.id"
-                            :loading="togglingNode === node.id"
-                            :title="t('public_web.nodes.enabled')"
-                            :aria-label="t('public_web.nodes.enabled')"
-                            data-test="node-enabled"
-                            @update:model-value="(val) => toggleNodeEnabled(node, val)"
-                        />
+                        <v-tooltip
+                            :text="t('public_web.nodes.enabled')"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <span
+                                    v-bind="tooltipProps"
+                                    class="d-inline-flex"
+                                >
+                                    <v-switch
+                                        :model-value="node.enabled !== false"
+                                        color="primary"
+                                        density="compact"
+                                        hide-details
+                                        :disabled="!canUpdate || togglingNode === node.id"
+                                        :loading="togglingNode === node.id"
+                                        :aria-label="t('public_web.nodes.enabled')"
+                                        data-test="node-enabled"
+                                        @update:model-value="(val) => toggleNodeEnabled(node, val)"
+                                    />
+                                </span>
+                            </template>
+                        </v-tooltip>
                     </template>
                     <template #add>
                         <NewPublicWeb

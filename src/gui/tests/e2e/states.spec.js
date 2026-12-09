@@ -150,7 +150,7 @@ test.describe('Workflow - States', () => {
         await expect(newRow).toBeVisible()
 
         // Delete it again (a user-created state is editable, so it exposes a delete action).
-        await newRow.locator('button[title="Delete"]').click()
+        await newRow.locator('button[aria-label="Delete"]').click()
 
         const confirm = page.locator('.v-dialog.v-overlay--active')
         await expect(confirm).toBeVisible()
@@ -180,7 +180,7 @@ test.describe('Workflow - States', () => {
 
         // Edit -> rename -> save. (Opening edit right after create must show the edit
         // dialog, not get clobbered by a deferred reset.)
-        await row.locator('button[title="Edit"]').click()
+        await row.locator('button[aria-label="Edit"]').click()
         dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog.locator('.v-toolbar')).toContainText('Edit state')
         await dialog.locator('input').first().fill(renamed)
@@ -190,7 +190,7 @@ test.describe('Workflow - States', () => {
         await expect(page.locator('tbody tr').filter({ hasText: renamed })).toBeVisible()
 
         // Clean up.
-        await page.locator('tbody tr').filter({ hasText: renamed }).locator('button[title="Delete"]').click()
+        await page.locator('tbody tr').filter({ hasText: renamed }).locator('button[aria-label="Delete"]').click()
         await page.locator('.v-dialog.v-overlay--active').getByRole('button', { name: 'Delete' }).click()
         await expect(page.locator('tbody tr').filter({ hasText: renamed })).toHaveCount(0)
     })
@@ -200,12 +200,12 @@ test.describe('Workflow - States', () => {
         await expect(systemRow).toBeVisible()
         // System states show a lock (identity is fixed) plus an edit button
         // (color/icon may still be customized), but never delete.
-        await expect(systemRow.locator('button[title="Delete"]')).toHaveCount(0)
+        await expect(systemRow.locator('button[aria-label="Delete"]')).toHaveCount(0)
         await expect(systemRow.locator('.mdi-lock-outline')).toBeVisible()
-        await expect(systemRow.locator('button[title="Edit"]')).toHaveCount(1)
+        await expect(systemRow.locator('button[aria-label="Edit"]')).toHaveCount(1)
 
         // Opening the edit dialog: name/description are disabled, color/icon remain editable.
-        await systemRow.locator('button[title="Edit"]').click()
+        await systemRow.locator('button[aria-label="Edit"]').click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible()
         await expect(dialog.locator('input').first()).toBeDisabled()

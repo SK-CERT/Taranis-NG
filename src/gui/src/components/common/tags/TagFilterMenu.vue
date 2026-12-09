@@ -10,9 +10,14 @@
                 size="small"
                 :color="active ? 'primary' : 'default'"
                 :variant="active ? 'flat' : 'outlined'"
-                :title="t('tags.filter')"
                 data-test="tag-filter"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="t('tags.filter')"
+                    :disabled="!t('tags.filter')"
+                    :open-delay="150"
+                />
                 <v-icon>mdi-tag-multiple-outline</v-icon>
                 <span
                     v-if="activeCount > 0"

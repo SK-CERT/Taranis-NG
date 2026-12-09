@@ -234,7 +234,7 @@ describe('SSE resynchronization for Assets and Dashboard', () => {
 
             const chart = wrapper.find('.news-ingestion__chart')
             expect(chart.attributes('aria-label')).toBe('Nachrichteneingang für die letzten 7 Tage')
-            expect(wrapper.find('.news-ingestion__column').attributes('title')).toContain('12.000 Nachrichten')
+            expect(wrapper.find('.news-ingestion__column').findComponent({ name: 'VTooltip' }).props('text')).toContain('12.000 Nachrichten')
             expect(wrapper.find('.news-ingestion__column strong').text()).toBe('12.000')
 
             expect(wrapper.findAllComponents({ name: 'VCard' })[0].props('to')).toBe('/assess')

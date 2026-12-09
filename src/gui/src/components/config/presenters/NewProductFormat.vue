@@ -219,12 +219,20 @@
                                         :removing="isRemoved(param.key)"
                                         @toggle="toggleStoredSecret(param.key, index)"
                                     />
-                                    <v-icon
+                                    <v-tooltip
                                         v-if="param.description"
-                                        color="primary"
-                                        :title="String(param.description)"
-                                        >mdi-help-circle</v-icon
+                                        :text="String(param.description)"
+                                        :open-delay="150"
                                     >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <v-icon
+                                                v-bind="tooltipProps"
+                                                :aria-label="String(param.description)"
+                                                color="primary"
+                                                >mdi-help-circle</v-icon
+                                            >
+                                        </template>
+                                    </v-tooltip>
                                 </template>
                             </v-text-field>
                         </div>

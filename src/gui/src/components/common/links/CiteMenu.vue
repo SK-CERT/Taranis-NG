@@ -15,11 +15,16 @@
                 :size="size"
                 tabindex="-1"
                 :disabled="disabled"
-                :title="t('links.cite')"
                 :aria-label="t('links.cite')"
                 data-test="cite-menu"
                 @mousedown.stop.prevent
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="t('links.cite')"
+                    :disabled="!t('links.cite')"
+                    :open-delay="150"
+                />
                 <v-icon>{{ ICONS.CITE }}</v-icon>
             </v-btn>
         </template>
@@ -70,10 +75,13 @@
                         />
                     </template>
                     <v-list-item-title>
-                        <bdi
-                            dir="ltr"
-                            :title="link.url"
-                            >{{ shortUrl(link.url) }}</bdi
+                        <bdi dir="ltr">
+                            <v-tooltip
+                                activator="parent"
+                                :text="link.url"
+                                :disabled="!link.url"
+                                :open-delay="150"
+                            />{{ shortUrl(link.url) }}</bdi
                         >
                     </v-list-item-title>
                 </v-list-item>
@@ -99,10 +107,13 @@
                             />
                         </template>
                         <v-list-item-title>
-                            <bdi
-                                dir="ltr"
-                                :title="link.url"
-                                >{{ shortUrl(link.url) }}</bdi
+                            <bdi dir="ltr">
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="link.url"
+                                    :disabled="!link.url"
+                                    :open-delay="150"
+                                />{{ shortUrl(link.url) }}</bdi
                             >
                         </v-list-item-title>
                     </v-list-item>

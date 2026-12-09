@@ -101,7 +101,6 @@
                                 <div
                                     class="flex-grow-1"
                                     style="cursor: pointer"
-                                    :title="t('assess.read_news_item')"
                                     @click="openDetail(item)"
                                 >
                                     <!-- Source and Date Info -->
@@ -153,19 +152,29 @@
                                         </v-icon>
                                         {{ aggregateCountMessage(item) }}
                                     </v-btn>
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="t('assess.read_news_item')"
+                                        :open-delay="150"
+                                    />
                                 </div>
 
                                 <!-- Remove Button on the Right, Centered -->
                                 <v-btn
                                     size="small"
                                     variant="text"
-                                    :title="t('common.remove')"
+                                    :aria-label="t('common.remove')"
                                     style="flex-shrink: 0"
                                     @click.stop="handleRemoveItem(item)"
                                 >
                                     <v-icon :color="'error'">
                                         {{ ICONS.REMOVE }}
                                     </v-icon>
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="t('common.remove')"
+                                        :open-delay="150"
+                                    />
                                 </v-btn>
                             </div>
                         </template>

@@ -9,45 +9,57 @@
             bg-color="transparent"
             color="primary"
         >
-            <v-tab
-                value="states"
-                :title="t('workflow.states.tab_description')"
-            >
+            <v-tab value="states">
                 <v-icon
                     :icon="ICONS.STATE_MACHINE"
                     start
                 />
                 {{ t('workflow.states_tab') }}
+                <v-tooltip
+                    activator="parent"
+                    location="bottom"
+                    :text="t('workflow.states.tab_description')"
+                    :open-delay="150"
+                />
             </v-tab>
-            <v-tab
-                value="state-workflow"
-                :title="t('workflow.state_workflow.tab_description')"
-            >
+            <v-tab value="state-workflow">
                 <v-icon
                     :icon="ICONS.SITEMAP"
                     start
                 />
                 {{ t('workflow.state_workflow_tab') }}
+                <v-tooltip
+                    activator="parent"
+                    location="bottom"
+                    :text="t('workflow.state_workflow.tab_description')"
+                    :open-delay="150"
+                />
             </v-tab>
-            <v-tab
-                value="tags"
-                :title="t('workflow.tags.tab_description')"
-            >
+            <v-tab value="tags">
                 <v-icon
                     :icon="ICONS.TAG_MULTIPLE"
                     start
                 />
                 {{ t('workflow.tags_tab') }}
+                <v-tooltip
+                    activator="parent"
+                    location="bottom"
+                    :text="t('workflow.tags.tab_description')"
+                    :open-delay="150"
+                />
             </v-tab>
-            <v-tab
-                value="tag-workflow"
-                :title="t('workflow.tag_workflow.tab_description')"
-            >
+            <v-tab value="tag-workflow">
                 <v-icon
                     :icon="ICONS.TAG_ARROW_RIGHT"
                     start
                 />
                 {{ t('workflow.tag_workflow_tab') }}
+                <v-tooltip
+                    activator="parent"
+                    location="bottom"
+                    :text="t('workflow.tag_workflow.tab_description')"
+                    :open-delay="150"
+                />
             </v-tab>
         </v-tabs>
 

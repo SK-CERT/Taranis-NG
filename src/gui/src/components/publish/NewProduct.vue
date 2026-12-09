@@ -316,20 +316,28 @@
                                         :reviewable="canModify"
                                         @review="reviewField('title')"
                                     />
-                                    <v-btn
+                                    <v-tooltip
                                         v-if="canModify && product.title"
-                                        icon="mdi-translate"
-                                        variant="text"
-                                        density="compact"
-                                        size="small"
-                                        tabindex="-1"
-                                        :loading="translatingKey === 'title'"
-                                        :disabled="translationBusy"
-                                        :title="$t('report_item.translation.translate_field')"
-                                        data-test="translate-product-title"
-                                        @mousedown.stop
-                                        @click.stop="translateField('title')"
-                                    />
+                                        :text="$t('report_item.translation.translate_field')"
+                                        :open-delay="150"
+                                    >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <v-btn
+                                                v-bind="tooltipProps"
+                                                icon="mdi-translate"
+                                                variant="text"
+                                                density="compact"
+                                                size="small"
+                                                tabindex="-1"
+                                                :loading="translatingKey === 'title'"
+                                                :disabled="translationBusy"
+                                                :aria-label="$t('report_item.translation.translate_field')"
+                                                data-test="translate-product-title"
+                                                @mousedown.stop
+                                                @click.stop="translateField('title')"
+                                            />
+                                        </template>
+                                    </v-tooltip>
                                 </template>
                             </v-text-field>
                         </v-col>
@@ -356,20 +364,28 @@
                                             :reviewable="canModify"
                                             @review="reviewField('description')"
                                         />
-                                        <v-btn
+                                        <v-tooltip
                                             v-if="canModify && product.description"
-                                            icon="mdi-translate"
-                                            variant="text"
-                                            density="compact"
-                                            size="small"
-                                            tabindex="-1"
-                                            :loading="translatingKey === 'description'"
-                                            :disabled="translationBusy"
-                                            :title="$t('report_item.translation.translate_field')"
-                                            data-test="translate-product-description"
-                                            @mousedown.stop
-                                            @click.stop="translateField('description')"
-                                        />
+                                            :text="$t('report_item.translation.translate_field')"
+                                            :open-delay="150"
+                                        >
+                                            <template #activator="{ props: tooltipProps }">
+                                                <v-btn
+                                                    v-bind="tooltipProps"
+                                                    icon="mdi-translate"
+                                                    variant="text"
+                                                    density="compact"
+                                                    size="small"
+                                                    tabindex="-1"
+                                                    :loading="translatingKey === 'description'"
+                                                    :disabled="translationBusy"
+                                                    :aria-label="$t('report_item.translation.translate_field')"
+                                                    data-test="translate-product-description"
+                                                    @mousedown.stop
+                                                    @click.stop="translateField('description')"
+                                                />
+                                            </template>
+                                        </v-tooltip>
                                     </template>
                                     <CiteMenu
                                         :links="productCitableLinks"

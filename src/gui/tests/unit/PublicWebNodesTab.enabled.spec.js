@@ -63,7 +63,7 @@ describe('PublicWebNodesTab node switch', () => {
         const off = panel(wrapper, 'Remote')
         expect(nodeSwitch(off).props('modelValue')).toBe(false)
         expect(off.find('[data-test="node-disabled"]').text()).toBe('Disabled')
-        expect(off.find('[data-test="node-status"]').attributes('title')).toBe('Disabled')
+        expect(off.find('[data-test="node-status"]').attributes('aria-label')).toBe('Disabled')
         expect(off.find('[data-test="node-disabled-notice"]').text()).toContain('none of its webs are published')
 
         const on = panel(wrapper, 'Default Public Web')

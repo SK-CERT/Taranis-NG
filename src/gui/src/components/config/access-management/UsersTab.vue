@@ -85,12 +85,17 @@
                 </template>
 
                 <template #item.last_login_at="{ item }">
-                    <span
+                    <v-tooltip
                         v-if="asUserItem(item).last_login_at"
-                        :title="asUserItem(item).last_login_at || ''"
+                        :text="asUserItem(item).last_login_at || ''"
+                        :open-delay="150"
                     >
-                        {{ formatDateTime(asUserItem(item).last_login_at as string) }}
-                    </span>
+                        <template #activator="{ props: tooltipProps }">
+                            <span v-bind="tooltipProps">
+                                {{ formatDateTime(asUserItem(item).last_login_at as string) }}
+                            </span>
+                        </template>
+                    </v-tooltip>
                     <span
                         v-else
                         class="text-medium-emphasis"
@@ -130,17 +135,24 @@
                     </v-chip>
                     <!-- Second factors: TOTP, then each passkey by its authenticator's icon; the
                          browser tooltip names the authenticator, or gives its AAGUID. -->
-                    <v-icon
+                    <v-tooltip
                         v-if="asUserItem(item).mfa?.totp"
-                        size="20"
-                        color="success"
-                        class="me-1"
-                        :title="t('security.totp_title')"
-                        :aria-label="t('security.totp_title')"
-                        role="img"
-                        data-test="user-mfa-totp"
-                        >mdi-cellphone-key</v-icon
+                        :text="t('security.totp_title')"
+                        :open-delay="150"
                     >
+                        <template #activator="{ props: tooltipProps }">
+                            <v-icon
+                                v-bind="tooltipProps"
+                                size="20"
+                                color="success"
+                                class="me-1"
+                                :aria-label="t('security.totp_title')"
+                                role="img"
+                                data-test="user-mfa-totp"
+                                >mdi-cellphone-key</v-icon
+                            >
+                        </template>
+                    </v-tooltip>
                     <PasskeyAuthenticator
                         v-for="passkey in asUserItem(item).mfa?.passkey_details || []"
                         :key="passkey.id"

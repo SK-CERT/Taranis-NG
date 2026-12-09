@@ -29,28 +29,43 @@
                     size="small"
                     :color="filter['read'] === 'ALL' ? 'default' : 'primary'"
                     :variant="filter['read'] === 'ALL' ? 'outlined' : 'flat'"
-                    :title="readFilterTooltip"
+                    :aria-label="readFilterTooltip"
                     @click="cycleFilter('read')"
                 >
                     <v-icon>{{ readFilterIcon }}</v-icon>
+                    <v-tooltip
+                        activator="parent"
+                        :text="readFilterTooltip"
+                        :open-delay="150"
+                    />
                 </v-chip>
                 <v-chip
                     size="small"
                     :color="filter['important'] === 'ALL' ? 'default' : 'primary'"
                     :variant="filter['important'] === 'ALL' ? 'outlined' : 'flat'"
-                    :title="importantFilterTooltip"
+                    :aria-label="importantFilterTooltip"
                     @click="cycleFilter('important')"
                 >
                     <v-icon>{{ importantFilterIcon }}</v-icon>
+                    <v-tooltip
+                        activator="parent"
+                        :text="importantFilterTooltip"
+                        :open-delay="150"
+                    />
                 </v-chip>
                 <v-chip
                     size="small"
                     :color="filter['relevant'] === 'ALL' ? 'default' : 'primary'"
                     :variant="filter['relevant'] === 'ALL' ? 'outlined' : 'flat'"
-                    :title="relevantFilterTooltip"
+                    :aria-label="relevantFilterTooltip"
                     @click="cycleFilter('relevant')"
                 >
                     <v-icon>{{ relevantFilterIcon }}</v-icon>
+                    <v-tooltip
+                        activator="parent"
+                        :text="relevantFilterTooltip"
+                        :open-delay="150"
+                    />
                 </v-chip>
             </div>
         </template>
@@ -62,22 +77,32 @@
                 size="small"
                 :color="filter.sort === 'DATE_DESC' || filter.sort === 'DATE_ASC' ? 'primary' : 'default'"
                 :variant="filter.sort === 'DATE_DESC' || filter.sort === 'DATE_ASC' ? 'flat' : 'outlined'"
-                :title="dateSortTooltip"
+                :aria-label="dateSortTooltip"
                 @click="toggleDateSort"
             >
                 <v-icon start>mdi-clock</v-icon>
                 <v-icon>{{ dateSortIcon }}</v-icon>
+                <v-tooltip
+                    activator="parent"
+                    :text="dateSortTooltip"
+                    :open-delay="150"
+                />
             </v-chip>
             <!-- Relevance sort button (Assess-specific) -->
             <v-chip
                 size="small"
                 :color="filter.sort === 'RELEVANCE_DESC' || filter.sort === 'RELEVANCE_ASC' ? 'primary' : 'default'"
                 :variant="filter.sort === 'RELEVANCE_DESC' || filter.sort === 'RELEVANCE_ASC' ? 'flat' : 'outlined'"
-                :title="relevanceSortTooltip"
+                :aria-label="relevanceSortTooltip"
                 @click="toggleRelevanceSort"
             >
                 <v-icon start>mdi-thumb-up</v-icon>
                 <v-icon>{{ relevanceSortIcon }}</v-icon>
+                <v-tooltip
+                    activator="parent"
+                    :text="relevanceSortTooltip"
+                    :open-delay="150"
+                />
             </v-chip>
         </template>
     </BaseToolbarFilter>
@@ -103,10 +128,15 @@
             icon
             size="small"
             :color="hideReviews ? 'primary' : 'default'"
-            :title="t('assess.tooltip.hide_review')"
+            :aria-label="t('assess.tooltip.hide_review')"
             @click="toggleHideReviews"
         >
             <v-icon>{{ hideReviews ? 'mdi-text-short' : 'mdi-text-long' }}</v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.hide_review')"
+                :open-delay="150"
+            />
         </v-btn>
 
         <!-- Hide Source Links Button -->
@@ -114,10 +144,15 @@
             icon
             size="small"
             :color="hideSourceLinks ? 'primary' : 'default'"
-            :title="t('assess.tooltip.hide_source_link')"
+            :aria-label="t('assess.tooltip.hide_source_link')"
             @click="toggleHideSourceLinks"
         >
             <v-icon>{{ hideSourceLinks ? 'mdi-link-off' : 'mdi-link' }}</v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.hide_source_link')"
+                :open-delay="150"
+            />
         </v-btn>
 
         <!-- Highlight Wordlist Button -->
@@ -125,10 +160,15 @@
             icon
             size="small"
             :color="highlightWordlist ? 'primary' : 'default'"
-            :title="t('assess.tooltip.highlight_wordlist')"
+            :aria-label="t('assess.tooltip.highlight_wordlist')"
             @click="toggleHighlightWordlist"
         >
             <v-icon>{{ 'mdi-alphabetical' }}</v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.highlight_wordlist')"
+                :open-delay="150"
+            />
         </v-btn>
 
         <!-- Compact Mode Button -->
@@ -136,10 +176,15 @@
             icon
             size="small"
             :color="compactMode ? 'primary' : 'default'"
-            :title="t('assess.tooltip.compact_mode')"
+            :aria-label="t('assess.tooltip.compact_mode')"
             @click="toggleCompactMode"
         >
             <v-icon>{{ 'mdi-view-headline' }}</v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.compact_mode')"
+                :open-delay="150"
+            />
         </v-btn>
     </v-toolbar>
 </template>

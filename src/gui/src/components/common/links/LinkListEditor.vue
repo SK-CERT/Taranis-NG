@@ -48,11 +48,17 @@
                         color="primary"
                         density="comfortable"
                         :icon="ICONS.INSERT_LINK"
-                        :title="t('links.insert_here')"
                         :aria-label="t('links.insert_here')"
                         data-test="link-insert"
                         @click="emit('insert', index)"
-                    />
+                    >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t('links.insert_here')"
+                            :disabled="!t('links.insert_here')"
+                            :open-delay="150"
+                        />
+                    </v-btn>
                 </div>
 
                 <AttributeValueLayout
@@ -69,15 +75,23 @@
                         #col_left
                     >
                         <div class="link-list__controls d-flex align-center">
-                            <v-icon
-                                class="drag-handle"
-                                size="small"
-                                draggable="true"
-                                :title="t('report_item.tooltip.drag_to_reorder')"
-                                :icon="ICONS.DRAG_HANDLE"
-                                @dragstart="onDragStart(index, $event)"
-                                @dragend="onDragEnd"
-                            />
+                            <v-tooltip
+                                :text="t('report_item.tooltip.drag_to_reorder')"
+                                :open-delay="150"
+                            >
+                                <template #activator="{ props: tooltipProps }">
+                                    <v-icon
+                                        v-bind="tooltipProps"
+                                        class="drag-handle"
+                                        size="small"
+                                        draggable="true"
+                                        :aria-label="t('report_item.tooltip.drag_to_reorder')"
+                                        :icon="ICONS.DRAG_HANDLE"
+                                        @dragstart="onDragStart(index, $event)"
+                                        @dragend="onDragEnd"
+                                    />
+                                </template>
+                            </v-tooltip>
                             <div class="d-flex flex-column ms-1">
                                 <v-btn
                                     variant="text"
@@ -85,18 +99,32 @@
                                     size="x-small"
                                     :icon="ICONS.ARROW_UP"
                                     :disabled="disabled || index === 0 || link.locked === true"
-                                    :title="t('report_item.tooltip.move_up')"
+                                    :aria-label="t('report_item.tooltip.move_up')"
                                     @click="emit('move', index, index - 1)"
-                                />
+                                >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="t('report_item.tooltip.move_up')"
+                                        :disabled="!t('report_item.tooltip.move_up')"
+                                        :open-delay="150"
+                                    />
+                                </v-btn>
                                 <v-btn
                                     variant="text"
                                     density="compact"
                                     size="x-small"
                                     :icon="ICONS.ARROW_DOWN"
                                     :disabled="disabled || index === values.length - 1 || link.locked === true"
-                                    :title="t('report_item.tooltip.move_down')"
+                                    :aria-label="t('report_item.tooltip.move_down')"
                                     @click="emit('move', index, index + 1)"
-                                />
+                                >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="t('report_item.tooltip.move_down')"
+                                        :disabled="!t('report_item.tooltip.move_down')"
+                                        :open-delay="150"
+                                    />
+                                </v-btn>
                             </div>
                         </div>
                     </template>
@@ -124,9 +152,14 @@
                                     variant="tonal"
                                     color="primary"
                                     class="me-1"
-                                    :title="t('links.cited_hint')"
                                     data-test="link-citations"
-                                    >{{ t('links.cited', { count: citations(link) }) }}</v-chip
+                                >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="t('links.cited_hint')"
+                                        :disabled="!t('links.cited_hint')"
+                                        :open-delay="150"
+                                    />{{ t('links.cited', { count: citations(link) }) }}</v-chip
                                 >
                                 <v-btn
                                     v-if="isHttpUrl(link.value)"
@@ -137,10 +170,16 @@
                                     :href="String(link.value).trim()"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    :title="t('report_item.tooltip.open_link')"
+                                    :aria-label="t('report_item.tooltip.open_link')"
                                     @mousedown.stop
                                     @click.stop
                                 >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="t('report_item.tooltip.open_link')"
+                                        :disabled="!t('report_item.tooltip.open_link')"
+                                        :open-delay="150"
+                                    />
                                     <v-icon>{{ ICONS.OPEN }}</v-icon>
                                 </v-btn>
                                 <AttributeFieldDeleteButton

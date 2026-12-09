@@ -151,30 +151,66 @@
                             </div>
                         </div>
                         <div class="product-preset-row__actions">
-                            <v-btn
-                                icon="mdi-arrow-up"
-                                variant="text"
-                                size="small"
-                                :title="t('product_presets.move_up')"
-                                :disabled="saving || !editable || index === 0"
-                                @click="moveRow(index, -1)"
-                            />
-                            <v-btn
-                                icon="mdi-arrow-down"
-                                variant="text"
-                                size="small"
-                                :title="t('product_presets.move_down')"
-                                :disabled="saving || !editable || index === rows.length - 1"
-                                @click="moveRow(index, 1)"
-                            />
-                            <v-btn
-                                icon="mdi-delete-outline"
-                                variant="text"
-                                size="small"
-                                :title="t('product_presets.remove_format')"
-                                :disabled="saving || !editable"
-                                @click="removeRow(index)"
-                            />
+                            <v-tooltip
+                                :text="t('product_presets.move_up')"
+                                :open-delay="150"
+                            >
+                                <template #activator="{ props: tooltipProps }">
+                                    <span
+                                        v-bind="tooltipProps"
+                                        class="d-inline-flex"
+                                    >
+                                        <v-btn
+                                            :aria-label="t('product_presets.move_up')"
+                                            icon="mdi-arrow-up"
+                                            variant="text"
+                                            size="small"
+                                            :disabled="saving || !editable || index === 0"
+                                            @click="moveRow(index, -1)"
+                                        />
+                                    </span>
+                                </template>
+                            </v-tooltip>
+                            <v-tooltip
+                                :text="t('product_presets.move_down')"
+                                :open-delay="150"
+                            >
+                                <template #activator="{ props: tooltipProps }">
+                                    <span
+                                        v-bind="tooltipProps"
+                                        class="d-inline-flex"
+                                    >
+                                        <v-btn
+                                            :aria-label="t('product_presets.move_down')"
+                                            icon="mdi-arrow-down"
+                                            variant="text"
+                                            size="small"
+                                            :disabled="saving || !editable || index === rows.length - 1"
+                                            @click="moveRow(index, 1)"
+                                        />
+                                    </span>
+                                </template>
+                            </v-tooltip>
+                            <v-tooltip
+                                :text="t('product_presets.remove_format')"
+                                :open-delay="150"
+                            >
+                                <template #activator="{ props: tooltipProps }">
+                                    <span
+                                        v-bind="tooltipProps"
+                                        class="d-inline-flex"
+                                    >
+                                        <v-btn
+                                            :aria-label="t('product_presets.remove_format')"
+                                            icon="mdi-delete-outline"
+                                            variant="text"
+                                            size="small"
+                                            :disabled="saving || !editable"
+                                            @click="removeRow(index)"
+                                        />
+                                    </span>
+                                </template>
+                            </v-tooltip>
                         </div>
                     </div>
 

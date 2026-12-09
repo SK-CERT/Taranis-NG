@@ -39,9 +39,14 @@
                     :color="localFilter.range === day.value ? 'primary' : 'default'"
                     :variant="localFilter.range === day.value ? 'tonal' : 'text'"
                     size="small"
-                    :title="t(day.tooltip)"
                     @click="handleRangeChange(day.value)"
                 >
+                    <v-tooltip
+                        activator="parent"
+                        :text="t(day.tooltip)"
+                        :disabled="!t(day.tooltip)"
+                        :open-delay="150"
+                    />
                     {{ t(day.label) }}
                 </v-chip>
             </div>
@@ -73,9 +78,14 @@
                         color="primary"
                         variant="flat"
                         size="small"
-                        :title="dateSortTooltip"
                         @click="toggleDateSort"
                     >
+                        <v-tooltip
+                            activator="parent"
+                            :text="dateSortTooltip"
+                            :disabled="!dateSortTooltip"
+                            :open-delay="150"
+                        />
                         <v-icon start>{{ ICONS.CLOCK }}</v-icon>
                         <v-icon>{{ dateSortIcon }}</v-icon>
                     </v-chip>

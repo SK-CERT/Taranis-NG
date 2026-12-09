@@ -307,7 +307,7 @@ describe('ContentDataOSINTSource', () => {
         it('offers editing and deleting the node itself', async () => {
             const wrapper = await mountTable([source()])
 
-            const editNode = wrapper.findAll('button').find((b) => b.attributes('title') === 'Edit')
+            const editNode = wrapper.findAll('button').find((b) => b.attributes('aria-label') === 'Edit')
             await editNode?.trigger('click')
 
             expect(wrapper.emitted('edit-node')?.[0]?.[0]).toMatchObject({ id: 'node-1' })
@@ -414,14 +414,14 @@ describe('ContentDataOSINTSource', () => {
         it('cannot collect a source that is already collecting', async () => {
             const wrapper = await mountTable([source({ collecting: true })])
 
-            const collect = wrapper.findAll('button').find((b) => b.attributes('title') === 'Collecting…')
+            const collect = wrapper.findAll('button').find((b) => b.attributes('aria-label') === 'Collecting…')
             expect(collect?.attributes('disabled')).toBeDefined()
         })
 
         it('cannot collect a switched-off source', async () => {
             const wrapper = await mountTable([source({ enabled: false })])
 
-            const collect = wrapper.findAll('button').find((b) => b.attributes('title') === 'Disabled')
+            const collect = wrapper.findAll('button').find((b) => b.attributes('aria-label') === 'Disabled')
             expect(collect?.attributes('disabled')).toBeDefined()
         })
 
@@ -430,7 +430,7 @@ describe('ContentDataOSINTSource', () => {
 
             await wrapper
                 .findAll('button')
-                .find((b) => b.attributes('title') === 'Collect now')
+                .find((b) => b.attributes('aria-label') === 'Collect now')
                 ?.trigger('click')
 
             expect(wrapper.emitted('collect')).toHaveLength(1)

@@ -24,13 +24,21 @@
                     >
                         {{ copied ? t('public_web.templates.builtin_copied') : t('public_web.templates.builtin_copy') }}
                     </v-btn>
-                    <v-btn
-                        icon="mdi-close"
-                        variant="text"
-                        size="small"
-                        :title="t('common.close')"
-                        @click="open = false"
-                    />
+                    <v-tooltip
+                        :text="t('common.close')"
+                        :open-delay="150"
+                    >
+                        <template #activator="{ props: tooltipProps }">
+                            <v-btn
+                                v-bind="tooltipProps"
+                                :aria-label="t('common.close')"
+                                icon="mdi-close"
+                                variant="text"
+                                size="small"
+                                @click="open = false"
+                            />
+                        </template>
+                    </v-tooltip>
                 </template>
             </v-card-item>
             <v-card-text>

@@ -75,7 +75,7 @@ describe('CardCompact localized status and bidi content', () => {
         const wrapper = mountCard({ news_items: [], news_items_count: 12000 })
         const count = wrapper.get('.compact-review-count')
 
-        expect(count.attributes('title')).toBe('12,000 news items')
+        expect(count.findComponent({ name: 'VTooltip' }).props('text')).toBe('12,000 news items')
         expect(count.get('.d-sr-only').text()).toBe('12,000 news items')
         expect(count.get('span[aria-hidden="true"]').text()).toBe('12,000')
         expect(count.get('.v-icon').attributes('aria-hidden')).toBe('true')
@@ -85,7 +85,7 @@ describe('CardCompact localized status and bidi content', () => {
         const wrapper = mountCard({ product_preset_name: 'Weekly bulletin', report_items_count: 2 })
         const count = wrapper.get('.compact-review-count')
 
-        expect(count.attributes('title')).toBe('2 report items')
+        expect(count.findComponent({ name: 'VTooltip' }).props('text')).toBe('2 report items')
         expect(count.get('.d-sr-only').text()).toBe('2 report items')
     })
 
@@ -113,6 +113,8 @@ describe('CardCompact localized status and bidi content', () => {
             state: { display_name: 'قيد المراجعة', description: 'حالة سير العمل' }
         })
         expect(stateCard.findAll('bdi[dir="auto"]').map((node) => node.text())).toContain('قيد المراجعة')
-        expect(stateCard.findComponent({ name: 'VChip' }).attributes('title')).toBe('\u2068حالة سير العمل\u2069')
+        expect(stateCard.findComponent({ name: 'VChip' }).findComponent({ name: 'VTooltip' }).props('text')).toBe(
+            '\u2068حالة سير العمل\u2069'
+        )
     })
 })

@@ -337,10 +337,14 @@
                                         variant="tonal"
                                         prepend-icon="mdi-office-building"
                                         class="mt-1 me-1"
-                                        :title="t('gna.organization.report_organization_hint')"
                                         data-test="report-item-cvd-organization-chip"
                                     >
                                         <bdi dir="auto">{{ cvd_organization.name }}</bdi>
+                                        <v-tooltip
+                                            activator="parent"
+                                            :text="t('gna.organization.report_organization_hint')"
+                                            :open-delay="150"
+                                        />
                                     </v-chip>
                                     <!-- A CVD Report's GCVE identifier, given when it was created. -->
                                     <v-chip
@@ -350,11 +354,15 @@
                                         variant="tonal"
                                         prepend-icon="mdi-identifier"
                                         class="mt-1"
-                                        :title="t('gna.copy_gcve_id')"
                                         data-test="report-item-gcve-id"
                                         @click="copyGcveId"
                                     >
                                         {{ gcve_id }}
+                                        <v-tooltip
+                                            activator="parent"
+                                            :text="t('gna.copy_gcve_id')"
+                                            :open-delay="150"
+                                        />
                                     </v-chip>
                                     <!-- Its CVE ID, reserved through the CVE Services account, and where its record stands. -->
                                     <div
@@ -368,11 +376,15 @@
                                             :color="cveColor"
                                             variant="tonal"
                                             prepend-icon="mdi-shield-star-outline"
-                                            :title="cve_status.last_error || cve_status.rejected_reason || ''"
                                             data-test="report-item-cve-id"
                                         >
                                             <bdi dir="ltr">{{ cve_status.cve_id }}</bdi
                                             >&nbsp;·&nbsp;{{ t('gna.cve.state.' + cveStateKey) }}
+                                            <v-tooltip
+                                                activator="parent"
+                                                :text="cve_status.last_error || cve_status.rejected_reason || ''"
+                                                :open-delay="150"
+                                            />
                                         </v-chip>
                                         <v-btn
                                             v-if="canReserveCve"
@@ -574,11 +586,15 @@
                                                                 <template v-if="isRequiredField(attribute_item.attribute_group_item)">
                                                                     <span
                                                                         class="required-mark"
-                                                                        :title="t('error.required')"
                                                                         aria-hidden="true"
                                                                         data-test="report-item-required-mark"
-                                                                        >*</span
-                                                                    >
+                                                                        >*
+                                                                        <v-tooltip
+                                                                            activator="parent"
+                                                                            :text="t('error.required')"
+                                                                            :open-delay="150"
+                                                                        />
+                                                                    </span>
                                                                     <span class="d-sr-only">{{ t('error.required') }}</span>
                                                                 </template>
                                                                 <!-- Only the GCVE record carries it (x_gcve); a CVE record does not. -->
@@ -588,10 +604,14 @@
                                                                     variant="tonal"
                                                                     color="primary"
                                                                     class="ms-2 flex-shrink-0"
-                                                                    :title="t('gna.field_gcve_only')"
                                                                     data-test="report-item-gcve-only"
-                                                                    >{{ GCVE_LABEL }}</v-chip
-                                                                >
+                                                                    >{{ GCVE_LABEL }}
+                                                                    <v-tooltip
+                                                                        activator="parent"
+                                                                        :text="t('gna.field_gcve_only')"
+                                                                        :open-delay="150"
+                                                                    />
+                                                                </v-chip>
                                                                 <v-tooltip
                                                                     v-if="attribute_item.attribute_group_item.description"
                                                                     location="top"
@@ -632,7 +652,7 @@
                                                                         v-if="!!attribute_item.attribute_group_item.ai_provider_id"
                                                                         variant="text"
                                                                         size="small"
-                                                                        :title="t('report_item.tooltip.auto_generate')"
+                                                                        :aria-label="t('report_item.tooltip.auto_generate')"
                                                                         @click="autoGenerate(attribute_item.attribute_group_item.id)"
                                                                     >
                                                                         <v-icon>
@@ -641,6 +661,11 @@
                                                                                 'mdi-creation'
                                                                             }}
                                                                         </v-icon>
+                                                                        <v-tooltip
+                                                                            activator="parent"
+                                                                            :text="t('report_item.tooltip.auto_generate')"
+                                                                            :open-delay="150"
+                                                                        />
                                                                     </v-btn>
                                                                 </v-col>
                                                             </v-row>

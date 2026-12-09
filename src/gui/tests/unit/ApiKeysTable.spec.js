@@ -44,8 +44,8 @@ describe('ApiKeysTable', () => {
         expect(text).toContain('All')
         expect(text).toContain('Any')
         expect(text).toContain('Never used')
-        expect(wrapper.findAll('[data-test="api-key-scope"]')[0].attributes('title')).toBe('Assess access')
-        expect(wrapper.findAll('[data-test="api-key-ips"]')[0].attributes('title')).toBe('185.10.0.0/16\n8.8.8.8/32')
+        expect(wrapper.findAll('[data-test="api-key-scope"]')[0].attributes('aria-label')).toBe('Assess access')
+        expect(wrapper.findAll('[data-test="api-key-ips"]')[0].attributes('aria-label')).toBe('185.10.0.0/16\n8.8.8.8/32')
     })
 
     it('adds the owner column only for the admin view', () => {

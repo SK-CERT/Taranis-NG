@@ -37,7 +37,7 @@ const latestFilter = (wrapper: VueWrapper): Record<string, unknown> => {
 }
 
 const clickPreference = async (wrapper: VueWrapper, title: string): Promise<void> => {
-    const button = wrapper.find(`[title="${title}"]`)
+    const button = wrapper.find(`[aria-label="${title}"]`)
     expect(button.exists()).toBe(true)
     await button.trigger('click')
 }

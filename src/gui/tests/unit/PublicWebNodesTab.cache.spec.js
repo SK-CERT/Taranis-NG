@@ -63,7 +63,7 @@ describe('PublicWebNodesTab clear cache', () => {
         const loads = getAllPublicWebNodes.mock.calls.length
 
         const button = clearButton(panel(wrapper, 'Default Public Web'))
-        expect(button.attributes('title')).toBe('Clear cache')
+        expect(button.attributes('aria-label')).toBe('Clear cache')
         await button.trigger('click')
         await flushPromises()
 

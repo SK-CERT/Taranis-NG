@@ -9,10 +9,15 @@
             <v-toolbar color="primary">
                 <v-btn
                     icon
-                    :title="t('notification.close')"
+                    :aria-label="t('notification.close')"
                     @click="handleClose"
                 >
                     <v-icon>mdi-close-circle</v-icon>
+                    <v-tooltip
+                        activator="parent"
+                        :text="t('notification.close')"
+                        :open-delay="150"
+                    />
                 </v-btn>
                 <v-toolbar-title
                     ><bdi dir="auto">{{ reportItem.title }}</bdi></v-toolbar-title

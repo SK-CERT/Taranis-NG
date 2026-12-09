@@ -163,18 +163,26 @@
                     >
                     {{ t('gna.organization.publication_title') }}
                     <v-spacer />
-                    <v-btn
+                    <v-tooltip
                         v-if="canUpdate"
-                        variant="tonal"
-                        size="small"
-                        prepend-icon="mdi-check-network-outline"
-                        :loading="checking"
-                        :title="t('gna.organization.check_hint')"
-                        data-test="organization-gcve-check"
-                        @click="check"
+                        :text="t('gna.organization.check_hint')"
+                        :open-delay="150"
                     >
-                        {{ t('gna.organization.check') }}
-                    </v-btn>
+                        <template #activator="{ props: tooltipProps }">
+                            <v-btn
+                                v-bind="tooltipProps"
+                                :aria-label="t('gna.organization.check_hint')"
+                                variant="tonal"
+                                size="small"
+                                prepend-icon="mdi-check-network-outline"
+                                :loading="checking"
+                                data-test="organization-gcve-check"
+                                @click="check"
+                            >
+                                {{ t('gna.organization.check') }}
+                            </v-btn>
+                        </template>
+                    </v-tooltip>
                 </h3>
                 <v-alert
                     v-if="!webs.length"
@@ -250,14 +258,21 @@
                                     </div>
                                 </td>
                                 <td class="text-end">
-                                    <v-btn
-                                        icon="mdi-content-copy"
-                                        size="small"
-                                        variant="text"
-                                        :title="t('gna.web.copy_url')"
-                                        :aria-label="t('gna.web.copy_url')"
-                                        @click="copyUrl(entry.url)"
-                                    />
+                                    <v-tooltip
+                                        :text="t('gna.web.copy_url')"
+                                        :open-delay="150"
+                                    >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <v-btn
+                                                v-bind="tooltipProps"
+                                                icon="mdi-content-copy"
+                                                size="small"
+                                                variant="text"
+                                                :aria-label="t('gna.web.copy_url')"
+                                                @click="copyUrl(entry.url)"
+                                            />
+                                        </template>
+                                    </v-tooltip>
                                 </td>
                             </tr>
                         </tbody>

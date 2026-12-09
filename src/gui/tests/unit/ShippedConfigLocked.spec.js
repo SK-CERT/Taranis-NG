@@ -161,7 +161,12 @@ describe('the switch on a card', () => {
         expect(toggle(wrapper).props('modelValue')).toBe(true)
         expect(toggle(wrapper).props('disabled')).toBe(false)
         const input = wrapper.get('[data-test="card-enabled"] input')
-        expect(input.attributes('title')).toBe('Off: no new reports')
+        expect(
+            wrapper
+                .findAllComponents({ name: 'VTooltip' })
+                .find((tip) => tip.find('[data-test="card-enabled"]').exists())
+                .props('text')
+        ).toBe('Off: no new reports')
         expect(input.attributes('aria-label')).toBe('Advisory')
         await input.setValue(false)
 
@@ -216,9 +221,9 @@ describe('shipped cards', () => {
             { deletePermission: 'CONFIG_REPORT_TYPE_DELETE' }
         )
 
-        const lock = wrapper.getComponent('[data-test="card-locked"]')
+        const lock = wrapper.findAllComponents({ name: 'ActionButton' }).find((button) => button.props('action') === 'lock')
         expect(lock.props('action')).toBe('lock')
-        expect(lock.attributes('title')).toBe('Shipped with Taranis: it can only be switched on or off')
+        expect(lock.findComponent({ name: 'VTooltip' }).props('text')).toBe('Shipped with Taranis: it can only be switched on or off')
         expect(actions(wrapper)).toEqual(['lock'])
         expect(wrapper.get('[data-test="card-disabled"]').text()).toBe('Switched off')
     })

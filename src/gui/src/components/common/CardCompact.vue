@@ -14,15 +14,28 @@
                 class="checkbox-column"
                 @click.stop
             >
-                <v-checkbox
-                    v-model="internalSelected"
-                    density="compact"
-                    hide-details
-                    :disabled="card.locked === true"
-                    :title="card.locked === true ? t('gna.shipped') : undefined"
-                    data-test="card-select"
-                    @update:model-value="emitSelectionChange"
-                />
+                <v-tooltip
+                    :text="card.locked === true ? t('gna.shipped') : undefined"
+                    :disabled="card.locked !== true"
+                    :open-delay="150"
+                >
+                    <template #activator="{ props: tooltipProps }">
+                        <span
+                            v-bind="tooltipProps"
+                            class="d-inline-flex"
+                        >
+                            <v-checkbox
+                                v-model="internalSelected"
+                                density="compact"
+                                hide-details
+                                :disabled="card.locked === true"
+                                :aria-label="card.locked === true ? t('gna.shipped') : undefined"
+                                data-test="card-select"
+                                @update:model-value="emitSelectionChange"
+                            />
+                        </span>
+                    </template>
+                </v-tooltip>
             </div>
 
             <!-- Card -->
@@ -58,18 +71,30 @@
                                 class="compact-card__switch align-self-center"
                                 @click.stop
                             >
-                                <v-switch
-                                    :model-value="card.enabled !== false"
-                                    color="primary"
-                                    density="compact"
-                                    hide-details
-                                    :disabled="!canToggle || toggling"
-                                    :loading="toggling"
-                                    :title="toggleHint || undefined"
-                                    :aria-label="typeValue"
-                                    data-test="card-enabled"
-                                    @update:model-value="(value) => emit('toggle-enabled', card, value === true)"
-                                />
+                                <v-tooltip
+                                    :text="toggleHint || undefined"
+                                    :disabled="!toggleHint"
+                                    :open-delay="150"
+                                >
+                                    <template #activator="{ props: tooltipProps }">
+                                        <span
+                                            v-bind="tooltipProps"
+                                            class="d-inline-flex"
+                                        >
+                                            <v-switch
+                                                :model-value="card.enabled !== false"
+                                                color="primary"
+                                                density="compact"
+                                                hide-details
+                                                :disabled="!canToggle || toggling"
+                                                :loading="toggling"
+                                                :aria-label="typeValue"
+                                                data-test="card-enabled"
+                                                @update:model-value="(value) => emit('toggle-enabled', card, value === true)"
+                                            />
+                                        </span>
+                                    </template>
+                                </v-tooltip>
                             </v-col>
 
                             <!-- Icon/Tag -->
@@ -186,8 +211,13 @@
                                     :color="card.state.color || 'primary'"
                                     variant="tonal"
                                     size="x-small"
-                                    :title="isolateBidi(card.state.description)"
                                 >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="isolateBidi(card.state.description)"
+                                        :disabled="!isolateBidi(card.state.description)"
+                                        :open-delay="150"
+                                    />
                                     <v-icon
                                         v-if="card.state.icon"
                                         start
@@ -254,8 +284,13 @@
                                 <span
                                     v-if="reviewItemCount > 0"
                                     class="compact-review-count"
-                                    :title="reviewItemCountMessage"
                                 >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="reviewItemCountMessage"
+                                        :disabled="!reviewItemCountMessage"
+                                        :open-delay="150"
+                                    />
                                     <span class="d-sr-only">{{ reviewItemCountMessage }}</span>
                                     <v-icon
                                         size="14"

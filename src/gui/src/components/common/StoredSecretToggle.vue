@@ -4,12 +4,17 @@
         variant="text"
         size="small"
         density="comfortable"
-        :title="label"
         :aria-label="label"
         :aria-pressed="removing"
         data-test="stored-secret-toggle"
         @click.stop="emit('toggle')"
     >
+        <v-tooltip
+            activator="parent"
+            :text="label"
+            :disabled="!label"
+            :open-delay="150"
+        />
         <v-icon>{{ removing ? 'mdi-undo' : 'mdi-close' }}</v-icon>
     </v-btn>
 </template>

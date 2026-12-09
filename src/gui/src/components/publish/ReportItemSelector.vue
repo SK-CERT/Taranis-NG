@@ -157,35 +157,55 @@
                         class="drag-handle"
                         size="small"
                         draggable="true"
-                        :title="t('report_item.tooltip.drag_to_reorder')"
+                        :aria-label="t('report_item.tooltip.drag_to_reorder')"
                         :icon="ICONS.DRAG_HANDLE"
                         data-test="report-drag-handle"
                         @dragstart="onDragStart(index, $event)"
                         @dragend="onDragEnd"
-                    />
+                    >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t('report_item.tooltip.drag_to_reorder')"
+                            :open-delay="150"
+                        />
+                    </v-icon>
                     <div class="d-flex flex-column ms-1">
-                        <v-btn
-                            variant="text"
-                            density="compact"
-                            size="x-small"
-                            :icon="ICONS.ARROW_UP"
-                            :disabled="index === 0"
-                            :title="t('report_item.tooltip.move_up')"
-                            :aria-label="t('report_item.tooltip.move_up')"
-                            data-test="report-move-up"
-                            @click="moveReportItem(index, index - 1)"
-                        />
-                        <v-btn
-                            variant="text"
-                            density="compact"
-                            size="x-small"
-                            :icon="ICONS.ARROW_DOWN"
-                            :disabled="index === displayItems.length - 1"
-                            :title="t('report_item.tooltip.move_down')"
-                            :aria-label="t('report_item.tooltip.move_down')"
-                            data-test="report-move-down"
-                            @click="moveReportItem(index, index + 1)"
-                        />
+                        <v-tooltip
+                            :text="t('report_item.tooltip.move_up')"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <v-btn
+                                    v-bind="tooltipProps"
+                                    variant="text"
+                                    density="compact"
+                                    size="x-small"
+                                    :icon="ICONS.ARROW_UP"
+                                    :disabled="index === 0"
+                                    :aria-label="t('report_item.tooltip.move_up')"
+                                    data-test="report-move-up"
+                                    @click="moveReportItem(index, index - 1)"
+                                />
+                            </template>
+                        </v-tooltip>
+                        <v-tooltip
+                            :text="t('report_item.tooltip.move_down')"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <v-btn
+                                    v-bind="tooltipProps"
+                                    variant="text"
+                                    density="compact"
+                                    size="x-small"
+                                    :icon="ICONS.ARROW_DOWN"
+                                    :disabled="index === displayItems.length - 1"
+                                    :aria-label="t('report_item.tooltip.move_down')"
+                                    data-test="report-move-down"
+                                    @click="moveReportItem(index, index + 1)"
+                                />
+                            </template>
+                        </v-tooltip>
                     </div>
                 </div>
                 <div class="report-order__card">

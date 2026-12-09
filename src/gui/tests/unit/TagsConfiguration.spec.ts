@@ -65,9 +65,9 @@ describe('Tags configuration', () => {
         expect(admin!.text()).toContain('Urgent')
         expect(admin!.text()).toContain('#FF0000')
         expect(admin!.find('.mdi-fire').exists()).toBe(true)
-        expect(admin!.find('button[title="Delete"]').exists()).toBe(true)
+        expect(admin!.find('button[aria-label="Delete"]').exists()).toBe(true)
         expect(builtIn!.text()).toContain('Translation outdated')
-        expect(builtIn!.find('button[title="Delete"]').exists()).toBe(false)
+        expect(builtIn!.find('button[aria-label="Delete"]').exists()).toBe(false)
 
         // Search finds a built-in tag by the name shown, not by its stored key.
         wrapper.vm.$.setupState['search'] = 'Translation outdated'
@@ -148,8 +148,8 @@ describe('Tags configuration', () => {
         const entityType = admin!.findComponent({ name: 'EntityTypeChip' })
         expect(entityType.text()).toContain('Report Item')
         expect(entityType.find('.mdi-file-document').exists()).toBe(true)
-        expect(admin!.find('button[title="Delete"]').exists()).toBe(true)
-        expect(builtIn!.find('button[title="Delete"]').exists()).toBe(false)
+        expect(admin!.find('button[aria-label="Delete"]').exists()).toBe(true)
+        expect(builtIn!.find('button[aria-label="Delete"]').exists()).toBe(false)
 
         wrapper.vm.editedItem = { id: -1, tag_id: 1, entity_type: 'product', is_active: true, sort_order: 3 }
         await wrapper.vm.save()
