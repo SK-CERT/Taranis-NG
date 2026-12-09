@@ -64,18 +64,21 @@
                     v-if="reorderable && canEdit"
                     icon="mdi-arrow-up-bold"
                     :title="t('common.up')"
+                    :disabled="rowActionsDisabled"
                     @click="move(index, -1)"
                 />
                 <ActionButton
                     v-if="reorderable && canEdit"
                     icon="mdi-arrow-down-bold"
                     :title="t('common.down')"
+                    :disabled="rowActionsDisabled"
                     @click="move(index, 1)"
                 />
                 <ActionButton
                     v-if="canEdit"
                     action="edit"
                     :title="t('common.edit')"
+                    :disabled="rowActionsDisabled"
                     class="me-1"
                     @click="openDialog(item as Row)"
                 />
@@ -83,6 +86,7 @@
                     v-if="canDelete"
                     action="delete"
                     :title="t('common.delete')"
+                    :disabled="rowActionsDisabled"
                     @click="remove(item as Row, index)"
                 />
             </template>
@@ -178,6 +182,8 @@
             allowAdd?: boolean
             allowEdit?: boolean
             allowDelete?: boolean
+            /** Temporarily disable existing-row controls while keeping the Add button usable. */
+            rowActionsDisabled?: boolean
             reorderable?: boolean
             searchable?: boolean
             /** Use the configuration toolbar and card for a top-level settings list. */
@@ -203,6 +209,7 @@
             allowAdd: true,
             allowEdit: true,
             allowDelete: true,
+            rowActionsDisabled: false,
             reorderable: false,
             searchable: false,
             listToolbar: false,
@@ -261,7 +268,7 @@
                 : props.headers,
             items: rows.value,
             loading: props.loading,
-            rowProps: canEdit.value ? editRowProps : undefined
+            rowProps: canEdit.value && !props.rowActionsDisabled ? editRowProps : undefined
         }
         if (props.server) {
             base['itemsLength'] = props.itemsLength
@@ -289,7 +296,7 @@
     }
 
     const openDialog = (item?: Row): void => {
-        if (item ? !canEdit.value : !canAdd.value) return
+        if (item ? !canEdit.value || props.rowActionsDisabled : !canAdd.value) return
         // The displayed index can change when the table is searched or sorted.
         const index = item ? rows.value.indexOf(item) : -1
         if (item && index < 0) return
@@ -315,6 +322,7 @@
     }
 
     const save = async (): Promise<void> => {
+        if (props.saving || props.saveDisabled) return
         if (editedIndex.value === -1 ? !canAdd.value : !canEdit.value) return
         const result = await formRef.value?.validate()
         if (result && !result.valid) {
@@ -340,7 +348,7 @@
     }
 
     const remove = (item: Row, index: number): void => {
-        if (!canDelete.value) return
+        if (!canDelete.value || props.rowActionsDisabled) return
         if (managedWrites.value) {
             emit('delete', item, index)
             return
@@ -352,7 +360,7 @@
     }
 
     const move = (index: number, offset: number): void => {
-        if (!canEdit.value) return
+        if (!canEdit.value || props.rowActionsDisabled) return
         const target = index + offset
         const list = [...model.value]
         if (target < 0 || target >= list.length) {
