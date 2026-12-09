@@ -2,6 +2,7 @@
     <v-dialog
         v-model="dialog"
         max-width="800"
+        transition="dialog-transition"
         persistent
         scrollable
         @keydown.esc.stop="requestClose"
