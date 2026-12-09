@@ -95,11 +95,17 @@
                 </template>
 
                 <template #item.description="{ item }">
-                    <div :class="{ 'setting-label': !globalSetting }">
-                        <span
-                            v-if="!globalSetting"
-                            class="setting-label__icon"
-                        >
+                    <span
+                        v-if="globalSetting"
+                        class="setting-label__text"
+                    >
+                        {{ settingDescription(item) }}
+                    </span>
+                    <div
+                        v-else
+                        class="setting-label"
+                    >
+                        <span class="setting-label__icon">
                             <v-icon size="20">{{ getSettingIcon(item.key) }}</v-icon>
                         </span>
                         <v-tooltip
@@ -117,6 +123,21 @@
                             </template>
                         </v-tooltip>
                     </div>
+                </template>
+
+                <template #item.default_val="{ item }">
+                    <v-code
+                        v-if="item.default_val"
+                        class="settings-default-code"
+                        dir="auto"
+                    >
+                        {{ item.default_val }}
+                    </v-code>
+                    <span
+                        v-else
+                        class="text-medium-emphasis"
+                        >—</span
+                    >
                 </template>
 
                 <template #item.updated_at="{ item }">
@@ -254,10 +275,11 @@
         if (!props.globalSetting) return [description, value]
 
         return [
-            { ...description, width: '34%' },
-            { ...value, width: '36%' },
-            { title: t('settings.updated_by'), key: 'updated_by', width: '14%' },
-            { title: t('settings.updated_at'), key: 'updated_at', sortable: true, width: '16%' }
+            { ...description, width: '26%' },
+            { ...value, width: '26%' },
+            { title: t('attribute.default_value'), key: 'default_val', sortable: false, width: '24%' },
+            { title: t('settings.updated_by'), key: 'updated_by', width: '11%' },
+            { title: t('settings.updated_at'), key: 'updated_at', sortable: true, width: '13%' }
         ]
     })
 
@@ -514,6 +536,14 @@
 
     .settings-value-chip :deep(.v-chip__content) {
         display: block;
+    }
+
+    .settings-default-code {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
     }
 
     .settings-table--personal {
