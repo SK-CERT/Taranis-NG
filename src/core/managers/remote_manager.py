@@ -64,6 +64,8 @@ class EventThread(threading.Thread):
                     return
                 client = sseclient.SSEClient(response)
                 for event in client.events():
+                    if self.event_handler.is_set():
+                        return
                     try:
                         data = json.loads(event.data)
                         logger.debug(f"SSE event received: {event.event}, data: {data}")
@@ -180,7 +182,11 @@ def disconnect_from_node(node_id: int) -> None:
         node_id (int): The ID of the remote node to disconnect from.
     """
     remote_node = RemoteNode.find(node_id)
-    RemoteApi(remote_node.remote_url, remote_node.api_key).disconnect()
+    if remote_node is None:
+        return
+    disconnect_from_events(remote_node)
+    if remote_node.remote_url and remote_node.api_key:
+        RemoteApi(remote_node.remote_url, remote_node.api_key).disconnect()
 
 
 def initialize(app: Flask) -> None:
