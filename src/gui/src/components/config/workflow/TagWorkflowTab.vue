@@ -85,7 +85,6 @@
         <ConfirmationDialog
             v-model="dialogDelete"
             :message="t('common.messagebox.delete_confirm_item')"
-            max-width="500"
             @confirm="deleteRecord"
         />
 

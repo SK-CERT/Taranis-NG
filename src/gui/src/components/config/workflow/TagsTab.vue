@@ -76,7 +76,6 @@
         <ConfirmationDialog
             v-model="dialogDelete"
             :message="tagName(editedItem)"
-            max-width="500"
             @confirm="deleteRecord"
         />
 

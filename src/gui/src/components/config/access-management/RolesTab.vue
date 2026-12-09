@@ -68,7 +68,6 @@
         <ConfirmationDialog
             v-model="deleteDialog"
             :message="isolateAuto(itemToDelete?.name)"
-            max-width="600px"
             @confirm="confirmDelete"
         />
     </v-container>

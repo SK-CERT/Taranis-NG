@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithPlugins } from '../helpers/mount-helpers'
 import PublicWebNodesTab from '@/components/config/public-web/PublicWebNodesTab.vue'
-import { getAllPublicWebNodes, resetPublicWebNodeCache } from '@/api/config'
+import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
+import { deletePublicWebNode, getAllPublicWebNodes, resetPublicWebNodeCache } from '@/api/config'
 
 // A public-web node's cache can be cleared on demand, so a change shows now rather than when
 // the node's cache would expire.
@@ -44,7 +45,7 @@ async function mountTab() {
 const panel = (wrapper, name) => wrapper.findAll('.v-expansion-panel').find((candidate) => candidate.text().includes(name))
 const clearButton = (panelWrapper) => panelWrapper.find('[data-test="node-clear-cache"]')
 
-describe('PublicWebNodesTab clear cache', () => {
+describe('PublicWebNodesTab node actions', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         permissions.update = true
@@ -90,5 +91,25 @@ describe('PublicWebNodesTab clear cache', () => {
         permissions.update = false
         const readOnly = await mountTab()
         expect(clearButton(panel(readOnly, 'Default Public Web')).exists()).toBe(false)
+    })
+
+    it('uses the shared confirmation before deleting a node', async () => {
+        const wrapper = await mountTab()
+        const remove = panel(wrapper, 'Default Public Web').get('button[aria-label="Delete"]')
+        const dialog = wrapper.getComponent(ConfirmationDialog)
+
+        await remove.trigger('click')
+        expect(dialog.props('modelValue')).toBe(true)
+        expect(dialog.props('maxWidth')).toBe('400px')
+        dialog.vm.$emit('update:modelValue', false)
+        await flushPromises()
+        expect(dialog.props('modelValue')).toBe(false)
+        expect(deletePublicWebNode).not.toHaveBeenCalled()
+
+        await remove.trigger('click')
+        dialog.vm.$emit('confirm')
+        await flushPromises()
+        expect(deletePublicWebNode).toHaveBeenCalledOnce()
+        expect(deletePublicWebNode).toHaveBeenCalledWith(NODES[0])
     })
 })
