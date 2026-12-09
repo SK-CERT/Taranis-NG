@@ -162,31 +162,12 @@
         </v-expansion-panels>
 
         <!-- Delete confirmation -->
-        <v-dialog
+        <ConfirmationDialog
             v-model="confirmDelete.show"
-            max-width="420"
-        >
-            <v-card>
-                <v-card-title>{{ t('public_web.confirm_delete_title') }}</v-card-title>
-                <v-card-text>{{ confirmDelete.message }}</v-card-text>
-                <v-card-actions>
-                    <v-spacer />
-                    <v-btn
-                        variant="text"
-                        @click="confirmDelete.show = false"
-                    >
-                        {{ t('common.cancel') }}
-                    </v-btn>
-                    <v-btn
-                        color="error"
-                        variant="tonal"
-                        @click="performDelete"
-                    >
-                        {{ t('common.delete') }}
-                    </v-btn>
-                </v-card-actions>
-            </v-card>
-        </v-dialog>
+            :message="confirmDelete.message"
+            title-key="public_web.confirm_delete_title"
+            @confirm="performDelete"
+        />
     </v-container>
 </template>
 
@@ -205,6 +186,7 @@
     } from '@/api/config'
     import { ICONS } from '@/config/ui-constants'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
+    import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import NewPublicWebNode from '@/components/config/public-web/NewPublicWebNode.vue'
     import NodePanelTitle from '@/components/common/nodes/NodePanelTitle.vue'
@@ -396,8 +378,6 @@
         } catch (error) {
             console.error('Error deleting:', error)
             notifyDeleteError(error)
-        } finally {
-            confirmDelete.value.show = false
         }
     }
 

@@ -70,7 +70,6 @@
         <ConfirmationDialog
             v-model="deleteDialog"
             :message="itemToDelete?.name || ''"
-            max-width="600px"
             @confirm="confirmDelete"
         />
     </v-container>

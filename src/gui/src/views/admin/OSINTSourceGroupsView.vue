@@ -94,7 +94,6 @@
 
         <ConfirmationDialog
             v-model="deleteDialog"
-            max-width="400"
             @confirm="confirmDelete"
         >
             <bdi dir="auto">{{ groupToDelete?.name }}</bdi>

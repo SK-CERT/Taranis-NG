@@ -1331,7 +1331,7 @@
         "processing_items": "{count} item verwerken… | {count} items verwerken…",
         "deleting_items": "{count} item verwijderen… | {count} items verwijderen…",
         "messagebox": {
-            "delete": "Weet u zeker dat u het volgende item wilt verwijderen?",
+            "delete": "Item verwijderen?",
             "delete_confirm": "Weet u zeker dat u \"{name}\" wilt verwijderen?",
             "delete_confirm_item": "Weet u zeker dat u dit item wilt verwijderen?",
             "remove": "Weet u zeker dat u het volgende item wilt weghalen?"

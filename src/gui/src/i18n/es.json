@@ -1331,7 +1331,7 @@
         "processing_items": "Procesando {count} elemento… | Procesando {count} elementos…",
         "deleting_items": "Eliminando {count} elemento… | Eliminando {count} elementos…",
         "messagebox": {
-            "delete": "¿Seguro que quiere eliminar el siguiente elemento?",
+            "delete": "¿Eliminar el elemento?",
             "delete_confirm": "¿Seguro que quiere eliminar «{name}»?",
             "delete_confirm_item": "¿Seguro que quiere eliminar este elemento?",
             "remove": "¿Seguro que quiere quitar el siguiente elemento?"

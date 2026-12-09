@@ -1331,7 +1331,7 @@
         "processing_items": "Nezpracovávají se žádné položky… | Zpracovává se {count} položka… | Zpracovávají se {count} položky… | Zpracovává se {count} položek…",
         "deleting_items": "Neodstraňují se žádné položky… | Odstraňuje se {count} položka… | Odstraňují se {count} položky… | Odstraňuje se {count} položek…",
         "messagebox": {
-            "delete": "Jste si jisti, že chcete smazat tuto položku?",
+            "delete": "Smazat položku?",
             "delete_confirm": "Opravdu chcete smazat „{name}“?",
             "delete_confirm_item": "Opravdu chcete smazat tuto položku?",
             "remove": "Jste si jisti, že chcete odstranit tuto položku?"

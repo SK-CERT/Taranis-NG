@@ -75,6 +75,11 @@ describe('DeleteConfirmationDialog', () => {
 
     // ── Props ─────────────────────────────────────
     describe('props', () => {
+        it('should default to a 400px maximum width', () => {
+            const wrapper = mountDialog()
+            expect(wrapper.findComponent(VDialogStub).props('maxWidth')).toBe('400px')
+        })
+
         it('should pass maxWidth to VDialog', () => {
             const wrapper = mountDialog({ maxWidth: '600px' })
             const dialog = wrapper.findComponent(VDialogStub)

@@ -112,7 +112,7 @@
 
         <ConfirmationDialog
             v-model="deleteOpen"
-            max-width="600px"
+            :max-width="mode === 'self' ? '600px' : undefined"
             @confirm="confirmDelete"
         >
             {{ t('api_keys.delete_message', { name: toDelete?.name || '' }) }}

@@ -1331,7 +1331,7 @@
         "processing_items": "正在处理 {count} 个条目… | 正在处理 {count} 个条目…",
         "deleting_items": "正在删除 {count} 个条目… | 正在删除 {count} 个条目…",
         "messagebox": {
-            "delete": "确定要删除以下条目吗？",
+            "delete": "删除此条目吗？",
             "delete_confirm": "确定要删除“{name}”吗？",
             "delete_confirm_item": "确定要删除此条目吗？",
             "remove": "确定要移除以下条目吗？"

@@ -1331,7 +1331,7 @@
         "processing_items": "Processing {count} item… | Processing {count} items…",
         "deleting_items": "Deleting {count} item… | Deleting {count} items…",
         "messagebox": {
-            "delete": "Are you sure you want to delete following item?",
+            "delete": "Delete item?",
             "delete_confirm": "Are you sure you want to delete \"{name}\"?",
             "delete_confirm_item": "Are you sure you want to delete this item?",
             "remove": "Are you sure you want to remove following item?"

@@ -1331,7 +1331,7 @@
         "processing_items": "pagh Doch vumlI'… | {count} Doch vumlI'… | {count} Doch vumlI'…",
         "deleting_items": "pagh Doch Qaw'lI'… | {count} Doch Qaw'lI'… | {count} Doch Qaw'lI'…",
         "messagebox": {
-            "delete": "Dochvam DaQaw'qang'a'?",
+            "delete": "Dochvam DaQaw''a'?",
             "delete_confirm": "\"{name}\" DaQaw'qang'a'?",
             "delete_confirm_item": "Dochvam DaQaw'qang'a'?",
             "remove": "Dochvam Dateqqang'a'?"

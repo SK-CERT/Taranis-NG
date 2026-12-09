@@ -1331,7 +1331,7 @@
         "processing_items": "İşlenen öğe yok… | {count} öğe işleniyor… | {count} öğe işleniyor…",
         "deleting_items": "Silinen öğe yok… | {count} öğe siliniyor… | {count} öğe siliniyor…",
         "messagebox": {
-            "delete": "Aşağıdaki öğeyi silmek istediğinizden emin misiniz?",
+            "delete": "Öğe silinsin mi?",
             "delete_confirm": "“{name}” öğesini silmek istediğinizden emin misiniz?",
             "delete_confirm_item": "Bu öğeyi silmek istediğinizden emin misiniz?",
             "remove": "Aşağıdaki öğeyi kaldırmak istediğinizden emin misiniz?"

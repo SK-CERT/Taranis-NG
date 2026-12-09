@@ -1331,7 +1331,7 @@
         "processing_items": "Brak elementów do przetworzenia | Przetwarzanie {count} elementu… | Przetwarzanie {count} elementów… | Przetwarzanie {count} elementów…",
         "deleting_items": "Brak elementów do usunięcia | Usuwanie {count} elementu… | Usuwanie {count} elementów… | Usuwanie {count} elementów…",
         "messagebox": {
-            "delete": "Czy na pewno usunąć poniższy element?",
+            "delete": "Usunąć element?",
             "delete_confirm": "Czy na pewno usunąć „{name}”?",
             "delete_confirm_item": "Czy na pewno usunąć ten element?",
             "remove": "Czy na pewno odłączyć poniższy element?"

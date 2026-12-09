@@ -1331,7 +1331,7 @@
         "processing_items": "Đang xử lý {count} mục… | Đang xử lý {count} mục…",
         "deleting_items": "Đang xóa {count} mục… | Đang xóa {count} mục…",
         "messagebox": {
-            "delete": "Bạn có chắc muốn xóa mục sau không?",
+            "delete": "Xóa mục này?",
             "delete_confirm": "Bạn có chắc muốn xóa «{name}» không?",
             "delete_confirm_item": "Bạn có chắc muốn xóa mục này không?",
             "remove": "Bạn có chắc muốn gỡ mục sau không?"
