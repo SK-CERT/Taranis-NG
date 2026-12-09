@@ -5,7 +5,7 @@ description = "Taranis-NG Core service."
 requires-python = "==3.14.*"
 dependencies = [
     "alembic==1.20.1",
-    "Authlib==1.7.2",
+    "authlib==1.9.1",
     "beautifulsoup4==4.15.0",
     "cryptography==51.0.1",
     # GCVE records (managers.gcve_publication): CVSS scores and the CVE Record Format schema.
