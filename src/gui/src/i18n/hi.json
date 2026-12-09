@@ -1564,6 +1564,7 @@
         "format": "प्रारूप",
         "channels": "चैनल",
         "format_only": "केवल प्रारूप",
+        "default_checked": "प्रवर्णित",
         "add_format": "प्रारूप जोड़ें",
         "move_up": "ऊपर ले जाएँ",
         "move_down": "नीचे ले जाएँ",

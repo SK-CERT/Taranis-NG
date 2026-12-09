@@ -1564,6 +1564,7 @@
         "format": "Formát",
         "channels": "Kanály",
         "format_only": "Len formát",
+        "default_checked": "Predvolené",
         "add_format": "Pridať formát",
         "move_up": "Posunúť nahor",
         "move_down": "Posunúť nadol",

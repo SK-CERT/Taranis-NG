@@ -1564,6 +1564,7 @@
         "format": "Định dạng",
         "channels": "Kênh",
         "format_only": "Chỉ định dạng",
+        "default_checked": "Đã chọn sẵn",
         "add_format": "Thêm định dạng",
         "move_up": "Di chuyển lên",
         "move_down": "Di chuyển xuống",

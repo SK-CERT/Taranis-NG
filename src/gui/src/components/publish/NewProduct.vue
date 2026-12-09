@@ -707,6 +707,7 @@
         product_format_title: string
         publishing_channel_id: string | null
         publishing_channel_name: string | null
+        default_checked?: boolean
     }
 
     /** What the product is published as. */
@@ -1477,9 +1478,12 @@
         }
     }
 
-    // Every channel of the product preset is ticked to begin with.
-    function tickAllDeliveries(): void {
-        tickedDeliveryIds.value = channelDeliveries.value.map((delivery) => delivery.id)
+    // The channels the product preset leaves ticked when a product is published. A delivery that
+    // stores nothing is ticked, as every one was before the product preset had a say.
+    function applyDefaultDeliveries(): void {
+        tickedDeliveryIds.value = channelDeliveries.value
+            .filter((delivery) => delivery.default_checked !== false)
+            .map((delivery) => delivery.id)
     }
 
     // The product's product preset, once both the product and the user's product presets are loaded.
@@ -1487,7 +1491,7 @@
         const productPresetId = product.value.product_preset_id
         if (productPresetId === undefined || selectedProductPreset.value?.id === productPresetId) return
         selectedProductPreset.value = productPresets.value.find((productPreset) => productPreset.id === productPresetId) || null
-        tickAllDeliveries()
+        applyDefaultDeliveries()
     }
 
     function handleProductPresetChange(): void {
@@ -1496,7 +1500,7 @@
             // Webs picked from another product preset's: on every web of this one.
             product.value.public_web_ids = []
             product.value.public_web_enabled = true
-            tickAllDeliveries()
+            applyDefaultDeliveries()
             handleUpdateRecord()
         }
     }

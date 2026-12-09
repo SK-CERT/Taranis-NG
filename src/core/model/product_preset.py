@@ -73,6 +73,7 @@ class ProductPresetDelivery(db.Model):
         product_format_id: The format the product is rendered in.
         publishing_channel_id: The channel the rendered product is sent to;
             None for a format that is only previewed.
+        default_checked: Whether publishing a product ticks this delivery to begin with.
     """
 
     __tablename__ = "product_preset_delivery"
@@ -96,6 +97,7 @@ class ProductPresetDelivery(db.Model):
     # sending somewhere.
     product_format_id = db.Column(db.Integer, db.ForeignKey("product_format.id"), nullable=False)
     publishing_channel_id = db.Column(db.String(64), db.ForeignKey("publishing_channel.id"), nullable=True)
+    default_checked = db.Column(db.Boolean, nullable=False, default=True, server_default=true())
 
     product_format = db.relationship(ProductFormat, lazy="joined", viewonly=True)
     publishing_channel = db.relationship(PublishingChannel, lazy="joined", viewonly=True)
@@ -106,12 +108,15 @@ class ProductPresetDelivery(db.Model):
         publishing_channel_id: str | None = None,
         position: int = 0,
         language: str | None = None,
+        *,
+        default_checked: bool = True,
     ) -> None:
         """Initialize a delivery."""
         self.product_format_id = product_format_id
         self.publishing_channel_id = publishing_channel_id
         self.position = position
         self.language = language
+        self.default_checked = default_checked
 
     @property
     def key(self) -> tuple[str | None, int, str | None]:
@@ -344,7 +349,8 @@ class ProductPreset(db.Model):
             if channel_id is not None and db.session.get(PublishingChannel, channel_id) is None:
                 msg = f"Channel {channel_id} does not exist."
                 raise ProductPresetValidationError(msg)
-            delivery = ProductPresetDelivery(format_id, channel_id, position, language)
+            default_checked = submitted.get("default_checked") is True
+            delivery = ProductPresetDelivery(format_id, channel_id, position, language, default_checked=default_checked)
             if delivery.key in keys:
                 msg = "A format is listed twice in the same language with the same channel."
                 raise ProductPresetValidationError(msg)
@@ -418,6 +424,7 @@ class ProductPreset(db.Model):
             stored = existing.get(delivery.key)
             if stored is not None:
                 stored.position = delivery.position
+                stored.default_checked = delivery.default_checked
                 kept.append(stored)
             else:
                 kept.append(delivery)

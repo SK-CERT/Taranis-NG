@@ -1,7 +1,7 @@
 <template>
     <v-dialog
         v-model="dialog"
-        max-width="1000"
+        max-width="1200"
         persistent
         scrollable
         @keydown.esc.stop="requestClose"
@@ -129,6 +129,26 @@
                                 class="product-preset-row__channels"
                                 :disabled="saving || !editable"
                             />
+                            <div
+                                v-if="row.channel_ids.length > 0"
+                                data-test="delivery-defaults"
+                            >
+                                <v-checkbox
+                                    v-for="channelId in row.channel_ids"
+                                    :key="channelId"
+                                    :model-value="row.default_checked[channelId] === true"
+                                    :disabled="saving || !editable"
+                                    hide-details
+                                    density="compact"
+                                    class="product-preset-row__default"
+                                    :data-test="`delivery-default-${channelId}`"
+                                    @update:model-value="(value: boolean | null) => setDefault(row, channelId, value)"
+                                >
+                                    <template #label>
+                                        <bdi dir="auto">{{ t('product_presets.default_checked') }}</bdi>
+                                    </template>
+                                </v-checkbox>
+                            </div>
                         </div>
                         <div class="product-preset-row__actions">
                             <v-btn
@@ -349,6 +369,22 @@
         rows.value.push(newFormatRow())
     }
 
+    // A channel chosen after the row was loaded has no stored value: ticked, as publishing was
+    // always all of them until an admin says otherwise.
+    function ensureDefaultChecked(): void {
+        for (const row of rows.value) {
+            for (const channelId of row.channel_ids) {
+                if (row.default_checked[channelId] === undefined) row.default_checked[channelId] = true
+            }
+        }
+    }
+
+    // The checkbox is bound one-way, as a stored value is never undefined; VCheckbox can hand back
+    // null, which means the same as unticked.
+    function setDefault(row: ProductPresetFormatRow, channelId: string, value: boolean | null): void {
+        row.default_checked[channelId] = value === true
+    }
+
     function removeRow(index: number): void {
         rows.value.splice(index, 1)
     }
@@ -449,6 +485,16 @@
         save: persist,
         close: closeDialog
     })
+
+    // A channel added to a row has no stored default until this gives it one; the boxes read it,
+    // and so does the dirty check - hence watching rather than only setting it on save.
+    watch(
+        rows,
+        () => {
+            ensureDefaultChecked()
+        },
+        { deep: true }
+    )
 
     watch(
         () => props.editItem,

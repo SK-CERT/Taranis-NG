@@ -112,7 +112,11 @@ def run_pytest(
         # cwd is the project dir so pytest picks up that project's own
         # [tool.pytest.ini_options] - testpaths and the pythonpath that makes its flat
         # layout importable without installing it.
-        result = subprocess.run([str(python), "-m", "pytest", *pytest_args], cwd=REPO_ROOT / "src" / suite, check=False)
+        result = subprocess.run(
+            [str(python), "-m", "pytest", *pytest_args],
+            cwd=REPO_ROOT / "src" / suite,
+            check=False,
+        )
         if result.returncode != 0:
             failed.append(suite)
     if failed:

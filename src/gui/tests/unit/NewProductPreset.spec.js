@@ -49,9 +49,23 @@ const OPTIONS = {
     ]
 }
 
-// A delivery: the product in a language (null: its own) and a format, to a channel.
-const pair = (product_format_id, publishing_channel_id, language = null) => ({ language, product_format_id, publishing_channel_id })
-const row = (uid, product_format_id, channel_ids, language = OWN_LANGUAGE) => ({ uid, language, product_format_id, channel_ids })
+// A delivery: the product in a language (null: its own) and a format, to a channel. Every delivery
+// that sends somewhere stores whether publishing ticks it; a format-only one sends nowhere, so it
+// stores nothing.
+const pair = (product_format_id, publishing_channel_id, language = null, default_checked = true) => ({
+    language,
+    product_format_id,
+    publishing_channel_id,
+    ...(publishing_channel_id ? { default_checked } : {})
+})
+// A row: a format and its channels, with each channel's ticked-by-default value; absent means ticked.
+const row = (uid, product_format_id, channel_ids, language = OWN_LANGUAGE, defaults = {}) => ({
+    uid,
+    language,
+    product_format_id,
+    channel_ids,
+    default_checked: Object.fromEntries(channel_ids.map((channel) => [channel, defaults[channel] !== false]))
+})
 
 const mounted = []
 
@@ -121,6 +135,31 @@ describe('product preset rows', () => {
     it('starts a row in the language the product is written in', () => {
         expect(newFormatRow().language).toBe(OWN_LANGUAGE)
         expect(deliveriesToRows([pair(1, 'sftp')])[0].language).toBe(OWN_LANGUAGE)
+    })
+    it('keeps each channel of a row ticked or unticked on its own', () => {
+        // One format to three channels, one of them left out of publishing by default.
+        const rows = deliveriesToRows([pair(1, 'mail-1'), pair(1, 'mail-2', null, false), pair(1, 'sftp')])
+
+        expect(rows[0].default_checked).toEqual({ 'mail-1': true, 'mail-2': false, 'sftp': true })
+        expect(rowsToDeliveries(rows)).toEqual([pair(1, 'mail-1'), pair(1, 'mail-2', null, false), pair(1, 'sftp')])
+    })
+
+    it('treats a stored delivery without a default as ticked, and a channel just added as ticked', () => {
+        // A preset stored before the default existed: no field on its deliveries at all.
+        const rows = deliveriesToRows([
+            { product_format_id: 1, language: null, publishing_channel_id: 'mail-1' },
+            { product_format_id: 1, language: null, publishing_channel_id: 'mail-2' }
+        ])
+        expect(rows[0].default_checked).toEqual({ 'mail-1': true, 'mail-2': true })
+
+        // A channel picked after loading has no stored value either.
+        rows[0].channel_ids.push('sftp')
+        rows[0].default_checked.sftp ??= true
+        expect(rowsToDeliveries(rows).map((delivery) => [delivery.publishing_channel_id, delivery.default_checked])).toEqual([
+            ['mail-1', true],
+            ['mail-2', true],
+            ['sftp', true]
+        ])
     })
 })
 

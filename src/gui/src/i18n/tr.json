@@ -1564,6 +1564,7 @@
         "format": "Biçim",
         "channels": "Kanallar",
         "format_only": "Yalnızca biçim",
+        "default_checked": "Önden seçili",
         "add_format": "Biçim ekle",
         "move_up": "Yukarı taşı",
         "move_down": "Aşağı taşı",

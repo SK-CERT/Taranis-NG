@@ -1564,6 +1564,7 @@
         "format": "Format",
         "channels": "Kanały",
         "format_only": "Tylko format",
+        "default_checked": "Wstępnie zaznaczone",
         "add_format": "Dodaj format",
         "move_up": "Przenieś w górę",
         "move_down": "Przenieś w dół",
