@@ -7,6 +7,7 @@ import {
     isLinkKey,
     linkToken,
     numberLinks,
+    parseLinkList,
     shortUrl,
     splitReferences
 } from '@/utils/linkReferences'
@@ -133,5 +134,52 @@ describe('URL helpers', () => {
 
     it('shortens a URL to host and path', () => {
         expect(shortUrl('https://www.example.com/a/b/')).toBe('example.com/a/b')
+    })
+})
+
+describe('parsing a pasted list of links', () => {
+    it('takes one link per line, whatever the line endings', () => {
+        expect(parseLinkList('https://a.example/1\nhttps://b.example/2\r\nhttps://c.example/3\rhttps://d.example/4')).toEqual([
+            'https://a.example/1',
+            'https://b.example/2',
+            'https://c.example/3',
+            'https://d.example/4'
+        ])
+    })
+
+    it('drops list bullets, numbering, wrappers and labels around the URLs', () => {
+        const text = [
+            '- https://a.example/x',
+            '* <https://b.example/y>',
+            '1. [Advisory](https://c.example/z)',
+            'Source: https://d.example/q.'
+        ].join('\n')
+
+        expect(parseLinkList(text)).toEqual(['https://a.example/x', 'https://b.example/y', 'https://c.example/z', 'https://d.example/q'])
+    })
+
+    it('takes every URL of a line', () => {
+        expect(parseLinkList('see https://a.example/1, https://b.example/2; and https://c.example/3')).toEqual([
+            'https://a.example/1',
+            'https://b.example/2',
+            'https://c.example/3'
+        ])
+    })
+
+    it('keeps a parenthesis the URL opens itself, and drops one that only wraps it', () => {
+        expect(
+            parseLinkList('https://en.wikipedia.org/wiki/Log4Shell_(vulnerability)\n(https://x.example/p)\n"https://y.example/q"')
+        ).toEqual(['https://en.wikipedia.org/wiki/Log4Shell_(vulnerability)', 'https://x.example/p', 'https://y.example/q'])
+    })
+
+    it('leaves out the lines without a URL when the text has URLs, and repeats', () => {
+        expect(parseLinkList('References:\n\nhttps://a.example\n   \nsee below\nhttps://a.example\n- https://b.example\n')).toEqual([
+            'https://a.example',
+            'https://b.example'
+        ])
+    })
+
+    it('takes the lines as they are when the text has no URL at all', () => {
+        expect(parseLinkList('  www.example.com  \n\nCVE-2026-0001\nwww.example.com')).toEqual(['www.example.com', 'CVE-2026-0001'])
     })
 })

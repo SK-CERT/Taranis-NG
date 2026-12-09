@@ -64,6 +64,12 @@ type UseAttributesProps = {
     language?: string | null
 }
 
+/** What a value holds, apart from its record (id, version, lock): what reordering moves. */
+export type ValuePayload = {
+    value: unknown
+    value_description: string | undefined
+}
+
 type EnumSelectedData = {
     index: number
     value: unknown
@@ -634,8 +640,7 @@ export function useAttributes<T extends UseAttributesProps>(props: Readonly<T>) 
             }
         }
 
-        type Payload = { value: unknown; value_description: string | undefined }
-        const payloads: Payload[] = props.values.map((val) => ({
+        const payloads: ValuePayload[] = props.values.map((val) => ({
             value: val.value,
             value_description: val.value_description
         }))
@@ -645,6 +650,14 @@ export function useAttributes<T extends UseAttributesProps>(props: Readonly<T>) 
         }
         payloads.splice(to, 0, moved)
 
+        await applyPayloads(payloads)
+    }
+
+    /**
+     * Lay `payloads` over the values in order - the records (ids, locks) stay where they are, see
+     * {@link move} - and save each value whose payload changed, one after the other.
+     */
+    const applyPayloads = async (payloads: ValuePayload[]) => {
         const changed: number[] = []
         props.values.forEach((val, index) => {
             const payload = payloads[index]
@@ -825,6 +838,7 @@ export function useAttributes<T extends UseAttributesProps>(props: Readonly<T>) 
         enumSelected,
         move,
         moveUp,
-        moveDown
+        moveDown,
+        applyPayloads
     }
 }

@@ -399,6 +399,7 @@
                                 @insert="insertProductLink"
                                 @remove="removeProductLink"
                                 @move="moveProductLink"
+                                @paste="pasteProductLinks"
                                 @blur="handleUpdateRecord"
                             />
                         </v-col>
@@ -649,7 +650,7 @@
     import ReferencePreview from '@/components/common/links/ReferencePreview.vue'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
     import { useCitingField } from '@/composables/useCitingField'
-    import { citedKeys, generateLinkKey, numberLinks, type ExternalLink, type LinkValue } from '@/utils/linkReferences'
+    import { citedKeys, generateLinkKey, numberLinks, type ExternalLink, type LinkPaste, type LinkValue } from '@/utils/linkReferences'
 
     // The texts of a product that are translated.
     const PRODUCT_FIELDS = ['title', 'description'] as const
@@ -1175,6 +1176,18 @@
 
     function insertProductLink(index: number): void {
         productLinks.value.splice(index, 0, { value: '', value_description: generateLinkKey(takenLinkKeys()) })
+    }
+
+    /** Several links pasted at once (see LinkListEditor): fill the rows `fill`, insert the rest at `insertAt`. */
+    function pasteProductLinks({ fill, insertAt, urls }: LinkPaste): void {
+        fill.forEach((index, n) => {
+            const link = productLinks.value[index]
+            if (link) link.value = urls[n]
+        })
+        urls.slice(fill.length).forEach((url, n) => {
+            productLinks.value.splice(insertAt + n, 0, { value: url, value_description: generateLinkKey(takenLinkKeys()) })
+        })
+        void handleUpdateRecord()
     }
 
     function removeProductLink(index: number): void {

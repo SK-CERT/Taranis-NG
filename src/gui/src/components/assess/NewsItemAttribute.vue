@@ -9,6 +9,18 @@
                 <span>&nbsp;</span>
                 <span v-if="!attribute.binary_mime_type">
                     <bdi dir="auto">{{ attribute.value }}</bdi>
+                    <v-btn
+                        v-if="attribute.value"
+                        :icon="copied ? 'mdi-check' : 'mdi-content-copy'"
+                        :color="copied ? 'success' : undefined"
+                        :title="t('assess.copy_value')"
+                        :aria-label="t('assess.copy_value')"
+                        variant="text"
+                        size="x-small"
+                        class="ms-1 news-item-attribute__copy"
+                        data-test="news-item-attribute-copy"
+                        @click="copyValue"
+                    />
                 </span>
                 <span
                     v-else
@@ -35,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-    import { computed } from 'vue'
+    import { onBeforeUnmount, ref } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useAuthStore } from '@/stores/auth'
     import { downloadAttachment } from '@/api/analyze'
@@ -65,6 +77,24 @@
             newsItemData: () => ({})
         }
     )
+
+    const copied = ref(false)
+    let copiedTimer: ReturnType<typeof setTimeout> | undefined
+
+    async function copyValue() {
+        clearTimeout(copiedTimer)
+        try {
+            await navigator.clipboard.writeText(props.attribute.value ?? '')
+            copied.value = true
+            copiedTimer = setTimeout(() => (copied.value = false), 2000)
+            window.dispatchEvent(new CustomEvent('notification', { detail: { type: 'success', loc: 'assess.value_copied' } }))
+        } catch {
+            copied.value = false
+            window.dispatchEvent(new CustomEvent('notification', { detail: { type: 'error', loc: 'assess.copy_failed' } }))
+        }
+    }
+
+    onBeforeUnmount(() => clearTimeout(copiedTimer))
 
     async function downloadFile() {
         const apiBase = import.meta.env.VITE_APP_TARANIS_NG_CORE_API || ''

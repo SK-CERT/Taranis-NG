@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { computed, defineComponent, h, reactive } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
@@ -46,7 +46,7 @@ const linkValue = (id, url, key) => ({ id, index: id, value: url, value_descript
  * Mounts a report form in miniature: a link attribute and a text attribute sharing one
  * link-references context, as NewReportItem provides it.
  */
-function mountForm({ links, text = '', edit = false, newsItemLinks = [] }) {
+function mountForm({ links, text = '', edit = false, newsItemLinks = [], group = {} }) {
     const linkValues = reactive(links)
     const textValues = reactive([{ id: 50, index: 0, value: text, locked: false, user: null }])
 
@@ -61,7 +61,7 @@ function mountForm({ links, text = '', edit = false, newsItemLinks = [] }) {
             const common = { edit, modify: true, reportItemId: edit ? 42 : null }
             return () =>
                 h('div', [
-                    h(AttributeLink, { ...common, attributeGroup: linkGroup(), values: linkValues }),
+                    h(AttributeLink, { ...common, attributeGroup: linkGroup(group), values: linkValues }),
                     h(AttributeText, { ...common, attributeGroup: textGroup(), values: textValues })
                 ])
         }
@@ -203,6 +203,197 @@ describe('AttributeLink', () => {
         expect(pairs(linkValues)).toEqual([
             [VENDOR, 'aaaaaa'],
             [NEWS, 'bbbbbb']
+        ])
+    })
+})
+
+describe('pasting a list of links', () => {
+    const PASTED = ['https://a.example/1', 'https://b.example/2', 'https://c.example/3']
+    let notifications
+
+    const onNotification = (event) => notifications.push(event.detail)
+
+    /** Paste `text` into the input of row `row`; `select` selects its whole text first. */
+    const paste = async (wrapper, row, text, { select = false } = {}) => {
+        const input = wrapper.findAll('[data-test="link-row"] input')[row].element
+        input.focus()
+        if (select) input.setSelectionRange(0, input.value.length)
+        else input.setSelectionRange(input.value.length, input.value.length)
+        const event = new Event('paste', { bubbles: true, cancelable: true })
+        event.clipboardData = { getData: (type) => (type === 'text/plain' ? text : '') }
+        input.dispatchEvent(event)
+        await flushPromises()
+        return event
+    }
+
+    const isKey = (key) => /^[a-z0-9]{6}$/.test(key)
+
+    /** A fake core: each add gets the next id and a key of its own. */
+    const fakeCore = (firstId) => {
+        let nextId = firstId
+        vi.mocked(updateReportItem).mockImplementation(async (_id, data) => {
+            if (!data.add) return { data: {} }
+            const id = nextId++
+            return { data: { attribute_id: id, attribute_value: '', attribute_value_description: `srv${id}k`, attribute_version: 1 } }
+        })
+        vi.mocked(getReportItemData).mockImplementation(async (_id, data) => ({ data: data ?? {} }))
+    }
+
+    const requests = () =>
+        vi
+            .mocked(updateReportItem)
+            .mock.calls.map(([, data]) =>
+                data.add ? ['add'] : data.update ? ['update', data.attribute_id, data.attribute_value, data.value_description] : ['other']
+            )
+
+    beforeEach(() => {
+        setActivePinia(createPinia())
+        vi.clearAllMocks()
+        vi.spyOn(AuthService, 'hasPermission').mockReturnValue(true)
+        notifications = []
+        window.addEventListener('notification', onNotification)
+    })
+
+    afterEach(() => {
+        window.removeEventListener('notification', onNotification)
+        vi.mocked(updateReportItem).mockResolvedValue({ data: {} })
+        vi.mocked(getReportItemData).mockResolvedValue({ data: {} })
+    })
+
+    it('gives every pasted link a row of its own, starting with the empty row pasted into', async () => {
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, '', 'aaaaaa')] })
+
+        const event = await paste(wrapper, 0, `${PASTED.join('\n')}\n`)
+
+        expect(event.defaultPrevented).toBe(true)
+        expect(linkValues.map((value) => value.value)).toEqual(PASTED)
+        expect(linkValues[0].value_description).toBe('aaaaaa')
+        const keys = linkValues.map((value) => value.value_description)
+        expect(keys.every(isKey)).toBe(true)
+        expect(new Set(keys).size).toBe(3)
+        expect(wrapper.findAll('[data-test="link-row"] input').map((input) => input.element.value)).toEqual(PASTED)
+        expect(notifications).toEqual([])
+    })
+
+    it('leaves the paste of a single link to the browser', async () => {
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, '', 'aaaaaa')] })
+
+        const event = await paste(wrapper, 0, `${VENDOR}\n`)
+
+        expect(event.defaultPrevented).toBe(false)
+        expect(linkValues).toHaveLength(1)
+    })
+
+    it('keeps the text of a row pasted into and puts the links right after it', async () => {
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa'), linkValue(2, NVD, 'bbbbbb')] })
+
+        await paste(wrapper, 0, PASTED.slice(0, 2).join('\n'))
+
+        expect(linkValues.map((value) => value.value)).toEqual([VENDOR, PASTED[0], PASTED[1], NVD])
+        expect(pairs(linkValues)[0]).toEqual([VENDOR, 'aaaaaa'])
+        expect(pairs(linkValues)[3]).toEqual([NVD, 'bbbbbb'])
+    })
+
+    it('replaces the text of a row that is wholly selected', async () => {
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa'), linkValue(2, NVD, 'bbbbbb')] })
+
+        await paste(wrapper, 0, PASTED.slice(0, 2).join('\n'), { select: true })
+
+        expect(linkValues.map((value) => value.value)).toEqual([PASTED[0], PASTED[1], NVD])
+        expect(linkValues[0].value_description).toBe('aaaaaa')
+    })
+
+    it('fills the empty rows below first', async () => {
+        const { wrapper, linkValues } = mountForm({
+            links: [linkValue(1, '', 'aaaaaa'), linkValue(2, '', 'bbbbbb'), linkValue(3, NVD, 'cccccc')]
+        })
+
+        await paste(wrapper, 0, PASTED.join('\n'))
+
+        expect(linkValues.map((value) => value.value)).toEqual([...PASTED, NVD])
+        expect(linkValues.map((value) => value.value_description).slice(0, 2)).toEqual(['aaaaaa', 'bbbbbb'])
+        expect(pairs(linkValues)[3]).toEqual([NVD, 'cccccc'])
+    })
+
+    it('skips the links already listed, and says so', async () => {
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, PASTED[1], 'aaaaaa'), linkValue(2, '', 'bbbbbb')] })
+
+        await paste(wrapper, 1, PASTED.join('\n'))
+
+        expect(linkValues.map((value) => value.value)).toEqual([PASTED[1], PASTED[0], PASTED[2]])
+        expect(notifications).toEqual([{ type: 'info', message: 'Already in the list, not added again: 1.' }])
+    })
+
+    it('adds no more links than the attribute takes, and says so', async () => {
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa')], group: { max_occurrence: 2 } })
+
+        await paste(wrapper, 0, PASTED.join('\n'))
+
+        expect(linkValues.map((value) => value.value)).toEqual([VENDOR, PASTED[0]])
+        expect(notifications).toEqual([{ type: 'info', message: 'Not added, the list is full (at most 2): 2.' }])
+    })
+
+    it('saves the links pasted into the last row without moving the others', async () => {
+        fakeCore(3)
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa'), linkValue(2, '', 'bbbbbb')], edit: true })
+
+        await paste(wrapper, 1, PASTED.join('\n'))
+
+        expect(pairs(linkValues)).toEqual([
+            [VENDOR, 'aaaaaa'],
+            [PASTED[0], 'bbbbbb'],
+            [PASTED[1], 'srv3k'],
+            [PASTED[2], 'srv4k']
+        ])
+        expect(requests()).toEqual([
+            ['update', 2, PASTED[0], 'bbbbbb'],
+            ['add'],
+            ['add'],
+            ['update', 3, PASTED[1], 'srv3k'],
+            ['update', 4, PASTED[2], 'srv4k']
+        ])
+    })
+
+    it('puts links pasted in the middle in place with one pass over the rows below', async () => {
+        fakeCore(3)
+        const { wrapper, linkValues } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa'), linkValue(2, NVD, 'bbbbbb')], edit: true })
+
+        await paste(wrapper, 0, PASTED.slice(0, 2).join('\n'))
+
+        expect(pairs(linkValues)).toEqual([
+            [VENDOR, 'aaaaaa'],
+            [PASTED[0], 'srv3k'],
+            [PASTED[1], 'srv4k'],
+            [NVD, 'bbbbbb']
+        ])
+        expect(linkValues.map((value) => value.id)).toEqual([1, 2, 3, 4])
+        expect(requests()).toEqual([
+            ['add'],
+            ['add'],
+            ['update', 2, PASTED[0], 'srv3k'],
+            ['update', 3, PASTED[1], 'srv4k'],
+            ['update', 4, NVD, 'bbbbbb']
+        ])
+    })
+
+    it('leaves the new links at the end when somebody else holds a row below', async () => {
+        fakeCore(3)
+        const { wrapper, linkValues } = mountForm({
+            links: [linkValue(1, VENDOR, 'aaaaaa'), { ...linkValue(2, NVD, 'bbbbbb'), locked: true }],
+            edit: true
+        })
+
+        await paste(wrapper, 0, PASTED.slice(0, 2).join('\n'))
+
+        expect(pairs(linkValues)).toEqual([
+            [VENDOR, 'aaaaaa'],
+            [NVD, 'bbbbbb'],
+            [PASTED[0], 'srv3k'],
+            [PASTED[1], 'srv4k']
+        ])
+        expect(requests().filter(([kind]) => kind === 'update')).toEqual([
+            ['update', 3, PASTED[0], 'srv3k'],
+            ['update', 4, PASTED[1], 'srv4k']
         ])
     })
 })

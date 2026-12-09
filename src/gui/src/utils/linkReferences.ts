@@ -75,6 +75,51 @@ export const isHttpUrl = (value: unknown): value is string => {
     }
 }
 
+/** An http(s) URL in running text: it ends at whitespace, quotes and angle brackets. */
+const URL_IN_TEXT_RE = /https?:\/\/[^\s<>"'`]+/gi
+
+/** Characters that end a sentence or close a wrapper rather than belong to the URL before them. */
+const URL_TRAILING_PUNCTUATION = '.,;:!?]>"\''
+
+/** Strip what follows a URL in text: punctuation, and a ")" the URL does not open itself. */
+const trimUrlEnd = (url: string): string => {
+    let end = url.length
+    for (;;) {
+        const last = url[end - 1]
+        if (last === undefined) break
+        if (URL_TRAILING_PUNCTUATION.includes(last)) {
+            end--
+        } else if (last === ')' && (url.slice(0, end).match(/\(/g) ?? []).length < (url.slice(0, end).match(/\)/g) ?? []).length) {
+            end--
+        } else {
+            break
+        }
+    }
+    return url.slice(0, end)
+}
+
+/**
+ * The links in pasted text. Lines that hold http(s) URLs give those URLs, so list bullets,
+ * numbering, <…>, Markdown links and "Source: …" prefixes fall away, and so do lines without a
+ * URL, such as a "References" heading. Text without any URL gives its lines as they are. Blank
+ * lines and repeats are left out.
+ */
+export const parseLinkList = (text: string): string[] => {
+    const lines = text
+        .split(/\r\n|\r|\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    const urls = lines.flatMap((line) => Array.from(line.matchAll(URL_IN_TEXT_RE), (match) => trimUrlEnd(match[0])).filter(isHttpUrl))
+    return [...new Set(urls.length > 0 ? urls : lines)]
+}
+
+/** Links pasted into a link list: the first fill the rows `fill`, the rest become new rows at `insertAt`. */
+export type LinkPaste = {
+    fill: number[]
+    insertAt: number
+    urls: string[]
+}
+
 /** The URL of a link: a LINK value is the URL, a CVD Report's REFERENCE an object holding it. */
 const urlOf = (link: LinkValue): string => {
     if (typeof link.value !== 'string') return ''
