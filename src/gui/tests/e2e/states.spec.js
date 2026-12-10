@@ -81,12 +81,12 @@ test.describe('Workflow - States', () => {
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
         // The prompt appears instead of closing immediately.
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
 
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
         await expect(page.locator('tbody tr').filter({ hasText: 'Cancelled State' })).toHaveCount(0)
     })
 
@@ -97,14 +97,14 @@ test.describe('Workflow - States', () => {
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
 
         // Continue editing dismisses the prompt and leaves the edit dialog open with data intact.
         await prompt.getByRole('button', { name: 'Continue editing' }).click()
         await expect(prompt).toHaveCount(0)
 
-        const editDialog = page.locator('.v-overlay--active')
+        const editDialog = page.locator('.v-dialog.v-overlay--active')
         await expect(editDialog).toBeVisible()
         await expect(editDialog.locator('input').first()).toHaveValue('Kept State')
     })
@@ -112,15 +112,16 @@ test.describe('Workflow - States', () => {
     test('should prompt when pressing Escape with unsaved changes', async ({ page }) => {
         await page.getByRole('button', { name: 'Add New' }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
-        await dialog.locator('input').first().fill('Escaped State')
+        const displayName = dialog.getByRole('textbox', { name: 'Display name', exact: true })
+        await displayName.fill('Escaped State')
 
-        await page.keyboard.press('Escape')
+        await displayName.press('Escape')
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         // Discard via the prompt.
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('cancel without edits closes immediately (no false prompt)', async ({ page }) => {
@@ -131,7 +132,7 @@ test.describe('Workflow - States', () => {
         await expect(dialog).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('should create a new state and remove it again', async ({ page }) => {

@@ -94,11 +94,11 @@ test.describe('Presenters', () => {
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('cancel without edits closes immediately (no false prompt) for a new presenters node', async ({ page }) => {
@@ -111,6 +111,6 @@ test.describe('Presenters', () => {
         await expect(dialog).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 })

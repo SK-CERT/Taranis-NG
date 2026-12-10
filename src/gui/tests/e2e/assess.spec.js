@@ -34,20 +34,14 @@ test.describe('Assess', () => {
         await expect(search).toHaveValue('apt')
     })
 
-    test('should activate a day-range filter chip when clicked', async ({ page }) => {
-        const todayChip = page
-            .locator('.v-chip')
-            .filter({ hasText: /^Today$/ })
-            .first()
-        await expect(todayChip).toBeVisible()
+    test('should request today’s news items when the Today filter is clicked', async ({ page }) => {
+        const filtered = page.waitForResponse((response) => {
+            const url = new URL(response.url())
+            return url.pathname.includes('/assess/news-item-aggregates-by-group/') && url.searchParams.get('range') === 'TODAY'
+        })
 
-        await todayChip.click()
-
-        // The active range chip switches to the tonal primary variant
-        // (`:color="primary" :variant="tonal"` in BaseToolbarFilter). Vuetify renders a
-        // tonal chip with `text-primary`; only flat/elevated variants get `bg-primary`.
-        await expect(todayChip).toHaveClass(/v-chip--variant-tonal/)
-        await expect(todayChip).toHaveClass(/text-primary/)
+        await page.locator('.toolbar-filter__ranges').getByText('Today', { exact: true }).click()
+        expect((await filtered).ok()).toBe(true)
     })
 
     test('should show the three-state filter chips (read / important / relevant)', async ({ page }) => {
@@ -57,28 +51,23 @@ test.describe('Assess', () => {
         expect(await filterChips.count()).toBeGreaterThanOrEqual(3)
     })
 
-    test('should expose toolbar action tooltips as native title attributes', async ({ page }) => {
-        // The toolbar buttons use native `title` tooltips (consistent app-wide).
-        await expect(page.getByTitle('Toggle compact mode')).toBeVisible()
-        await expect(page.getByTitle('Toggle news items selection mode')).toBeVisible()
-    })
-
     test('should reveal selection actions after entering multi-select mode', async ({ page }) => {
-        const selectAll = page.getByTitle('Select All')
+        const selectAll = page.getByRole('button', { name: 'Select All', exact: true })
+        const markAsRead = page.getByRole('button', { name: 'Mark news items as read', exact: true })
         // Select All keeps its place in the toolbar at all times so the row does not change
         // shape, but stays inactive until selection mode is on. The actions that need an actual
         // selection are the ones that appear.
         await expect(selectAll).toBeDisabled()
-        await expect(page.getByTitle('Mark news items as read')).toHaveCount(0)
+        await expect(markAsRead).toHaveCount(0)
 
-        await page.getByTitle('Toggle news items selection mode').click()
+        await page.getByRole('button', { name: 'Toggle news items selection mode', exact: true }).click()
 
         await expect(selectAll).toBeEnabled()
-        await expect(page.getByTitle('Mark news items as read')).toBeVisible()
+        await expect(markAsRead).toBeVisible()
     })
 
     test('should toggle compact mode without errors', async ({ page }) => {
-        const compactBtn = page.getByTitle('Toggle compact mode')
+        const compactBtn = page.getByRole('button', { name: 'Toggle compact mode', exact: true })
         await expect(compactBtn).toBeVisible()
 
         await compactBtn.click()

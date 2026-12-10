@@ -106,11 +106,11 @@ test.describe('Workflow - State Workflow', () => {
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('should keep editing when choosing "Continue editing" on the prompt', async ({ page }) => {
@@ -120,14 +120,14 @@ test.describe('Workflow - State Workflow', () => {
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
 
         await prompt.getByRole('button', { name: 'Continue editing' }).click()
         await expect(prompt).toHaveCount(0)
 
         // The edit dialog stays open with the edit intact.
-        const editDialog = page.locator('.v-overlay--active')
+        const editDialog = page.locator('.v-dialog.v-overlay--active')
         await expect(editDialog).toBeVisible()
         await expect(editDialog.locator('input[type="number"]')).toHaveValue('9')
     })
@@ -140,7 +140,7 @@ test.describe('Workflow - State Workflow', () => {
         await expect(dialog).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('should create, edit and delete a state association', async ({ page }) => {

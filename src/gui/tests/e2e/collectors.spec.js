@@ -28,7 +28,7 @@ const panelAddSource = (page) =>
         .getByRole('button', { name: 'Add source' })
 
 // Sources are table rows now, not cards; each row carries its own collect/edit/delete actions.
-const sourceRow = (page, name) => page.locator('tbody tr').filter({ hasText: name })
+const sourceRow = (page, name) => page.locator('tbody tr').filter({ has: page.getByRole('cell', { name, exact: true }) })
 
 async function deleteSource(page, name) {
     await sourceRow(page, name).first().locator('button[aria-label="Delete"]').click()
@@ -104,11 +104,11 @@ test.describe('Collectors', () => {
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('cancel without edits closes immediately (no false prompt) for a new collectors node', async ({ page }) => {
@@ -120,7 +120,7 @@ test.describe('Collectors', () => {
         await expect(dialog).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     // ── OSINT source edit path ───────────────────
@@ -149,7 +149,7 @@ test.describe('Collectors', () => {
         await fillRequiredParameters(dialog)
         await dialog.getByRole('button', { name: 'Save' }).click()
         await expect(dialog).toHaveCount(0, { timeout: 10000 })
-        await expect(page.getByText(sourceName).first()).toBeVisible({ timeout: 5000 })
+        await expect(sourceRow(page, sourceName)).toBeVisible({ timeout: 5000 })
     }
 
     test('should edit an existing OSINT source and save without crashing (last_attempted payload regression)', async ({ page }) => {
@@ -176,7 +176,7 @@ test.describe('Collectors', () => {
 
         // Success: dialog closes (no backend 500 / error alert), and the rename persists.
         await expect(dialog).toHaveCount(0, { timeout: 10000 })
-        await expect(page.getByText(renamed).first()).toBeVisible({ timeout: 5000 })
+        await expect(sourceRow(page, renamed)).toBeVisible({ timeout: 5000 })
         // No error notification should surface from the failed update path.
         await expect(page.locator('.v-snackbar').filter({ hasText: /error/i })).toHaveCount(0)
 
@@ -198,12 +198,12 @@ test.describe('Collectors', () => {
         await nameInput.fill(`${sourceName} dirty`)
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible({ timeout: 5000 })
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0, { timeout: 5000 })
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0, { timeout: 5000 })
         // Original name is unchanged.
-        await expect(page.getByText(sourceName).first()).toBeVisible({ timeout: 5000 })
+        await expect(sourceRow(page, sourceName)).toBeVisible({ timeout: 5000 })
 
         await deleteSource(page, sourceName)
     })
@@ -250,7 +250,7 @@ test.describe('Collectors', () => {
         // The new source appears in its node's table. The row shows the name but not the feed
         // URL (there is no URL column), so only assert the name — asserting the URL would never
         // match and would time out.
-        await expect(page.getByText(sourceName).first()).toBeVisible({ timeout: 5000 })
+        await expect(sourceRow(page, sourceName)).toBeVisible({ timeout: 5000 })
 
         await deleteSource(page, sourceName)
     })

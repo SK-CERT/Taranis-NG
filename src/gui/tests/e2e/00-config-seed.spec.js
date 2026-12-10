@@ -259,6 +259,6 @@ test.describe('Configure environment: nodes + product format + publishing channe
         await expect(dialog).toHaveCount(0, { timeout: 10000 })
 
         // Verify the source appears in the list.
-        await expect(page.getByText(sourceName)).toBeVisible({ timeout: 5000 })
+        await expect(panel.getByRole('cell', { name: sourceName, exact: true })).toBeVisible({ timeout: 5000 })
     })
 })

@@ -76,10 +76,10 @@ test.describe('Access Management', () => {
 
         // Vuetify keeps a booted dialog's root mounted, so match on the active-overlay class
         // (toggled with open state) rather than :visible, which still matches a closed dialog.
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 })
