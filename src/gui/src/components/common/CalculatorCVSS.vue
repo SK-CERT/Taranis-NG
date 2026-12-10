@@ -492,7 +492,7 @@
     const metricGroups = computed(() => {
         if (!cvssInstance.value) return []
 
-        const registeredComponents = cvssInstance.value.getRegisteredComponents() as Array<[any, HotMetric[]]>
+        const registeredComponents = cvssInstance.value.getRegisteredComponents() as Array<[ any, HotMetric[] ]>
         const groups: Array<{
             name: string
             label: string
