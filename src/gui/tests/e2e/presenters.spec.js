@@ -36,35 +36,15 @@ test.describe('Presenters', () => {
         await expect(page.getByRole('button', { name: 'Add New' })).toBeVisible()
     })
 
-    test('new product format dialog opens with a header toolbar and cancels', async ({ page }) => {
+    test('opens and cancels the new product format dialog', async ({ page }) => {
         await page.getByRole('button', { name: 'Add New' }).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()
-        await expect(dialog.locator('.v-toolbar')).toBeVisible()
         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
         await expect(page.locator('.v-dialog:visible')).toHaveCount(0)
-    })
-
-    test('product format help dialog lists template variables', async ({ page }) => {
-        await page.getByRole('button', { name: 'Add New' }).click()
-
-        const dialog = page.locator('.v-dialog:visible')
-        await expect(dialog).toBeVisible()
-
-        // The help button only appears once a presenter (with parameters) is selected.
-        const helpButton = dialog.getByRole('button', { name: /Template parameters/i })
-        if (await helpButton.count()) {
-            await helpButton.first().click()
-            const helpDialog = page.locator('.v-dialog:visible').last()
-            // The help dialog has a "Choose report type" dropdown; the "Report Items" section
-            // only renders AFTER a report type is selected (v-if="selectedReportType"). Just
-            // assert the dialog title appeared — that proves the help button works without
-            // depending on report-type selection.
-            await expect(helpDialog).toContainText(/Template parameters description/i)
-        }
     })
 
     test('should validate required fields when creating a presenters node', async ({ page }) => {

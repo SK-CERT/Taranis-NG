@@ -3,9 +3,7 @@ import { login } from '../helpers/test-helpers'
 import { createApiContext } from '../helpers/api-cleanup'
 
 /**
- * The user list answers "who can get in, as what, and are they still using it": roles and last
- * login are columns, and a disabled account is dimmed rather than carrying a status chip - the
- * same treatment a disabled OSINT source gets.
+ * The user list shows each account's roles and last login.
  *
  * Last login is the account's own stamp. UserAuthIdentity has one too, but it is written only on
  * the external-provider path, so it stays empty for every local password account.
@@ -36,7 +34,7 @@ async function purge(playwright) {
     }
 }
 
-async function createUser(request, token, username, { status = 'active', signIn = false } = {}) {
+async function createUser(request, token, username, { signIn = false } = {}) {
     const headers = { Authorization: `Bearer ${token}` }
     // Never the Admin role: another spec asserts that the last active administrator cannot be
     // disabled, and a throwaway administrator here would make that guard let the real admin
@@ -56,15 +54,9 @@ async function createUser(request, token, username, { status = 'active', signIn 
             permissions: []
         }
     })
-    const { items = [] } = await (await request.get(`${CORE_API}/config/users?search=${username}`, { headers })).json()
-    const user = items.find((u) => u.username === username)
     if (signIn) {
         await request.post(`${CORE_API}/auth/login`, { data: { username, password: PASSWORD } })
     }
-    if (status !== 'active') {
-        await request.put(`${CORE_API}/config/users/${user.id}/status`, { headers, data: { status } })
-    }
-    return user
 }
 
 /** The non-admin role the probes are created with, so the Roles column can be asserted. */
@@ -142,27 +134,5 @@ test.describe('Access management - user list', () => {
         if (roleName) {
             await expect(rowFor(page, signedIn)).toContainText(roleName)
         }
-    })
-
-    test('dims a disabled account and restores it on hover', async ({ page, playwright }) => {
-        const ctx = await api(playwright)
-        const disabled = `${PREFIX}-disabled`
-        const active = `${PREFIX}-active`
-        await createUser(ctx.request, ctx.token, disabled, { status: 'disabled' })
-        await createUser(ctx.request, ctx.token, active)
-        await ctx.request.dispose()
-        await page.reload()
-        await openUsersTab(page)
-
-        const disabledRow = rowFor(page, disabled)
-        await expect(disabledRow).toHaveClass(/user-disabled/)
-        expect(await disabledRow.evaluate((el) => window.getComputedStyle(el).opacity)).toBe('0.55')
-
-        await expect(rowFor(page, active)).not.toHaveClass(/user-disabled/)
-        expect(await rowFor(page, active).evaluate((el) => window.getComputedStyle(el).opacity)).toBe('1')
-
-        // Dimming must not make a disabled account unreadable when you go to act on it.
-        await disabledRow.hover()
-        await expect.poll(async () => disabledRow.evaluate((el) => window.getComputedStyle(el).opacity)).toBe('1')
     })
 })

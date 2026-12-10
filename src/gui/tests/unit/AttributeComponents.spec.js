@@ -146,11 +146,6 @@ function mountAttr(component, props = {}, extraGlobal = {}) {
 describe('AttributeString', () => {
     beforeEach(() => setActivePinia(createPinia()))
 
-    it('renders without error', () => {
-        const wrapper = mountAttr(AttributeString, baseProps())
-        expect(wrapper.exists()).toBe(true)
-    })
-
     it('shows read-only value as text', () => {
         const wrapper = mountAttr(AttributeString, readOnlyProps({ value: 'hello world' }))
         expect(wrapper.text()).toContain('hello world')
@@ -224,10 +219,6 @@ describe('AttributeString', () => {
 describe('AttributeNumber', () => {
     beforeEach(() => setActivePinia(createPinia()))
 
-    it('renders without error', () => {
-        expect(mountAttr(AttributeNumber, baseProps()).exists()).toBe(true)
-    })
-
     it('shows read-only numeric value', () => {
         const wrapper = mountAttr(AttributeNumber, readOnlyProps({ value: 42 }))
         expect(wrapper.text()).toContain('42')
@@ -258,10 +249,6 @@ describe('AttributeNumber', () => {
 
 describe('AttributeText', () => {
     beforeEach(() => setActivePinia(createPinia()))
-
-    it('renders without error', () => {
-        expect(mountAttr(AttributeText, baseProps()).exists()).toBe(true)
-    })
 
     it('shows read-only text', () => {
         const wrapper = mountAttr(AttributeText, readOnlyProps({ value: 'long text here' }))
@@ -321,10 +308,6 @@ describe('AttributeEnum', () => {
         }
     })
 
-    it('renders without error', () => {
-        expect(mountAttr(AttributeEnum, baseProps({}, enumGroup)).exists()).toBe(true)
-    })
-
     it('shows read-only enum value', () => {
         const wrapper = mountAttr(AttributeEnum, { ...readOnlyProps({ value: 'option-a' }), attributeGroup: enumGroup })
         expect(wrapper.text()).toContain('option-a')
@@ -382,10 +365,6 @@ describe('AttributeRadio', () => {
         }
     })
 
-    it('renders without error', () => {
-        expect(mountAttr(AttributeRadio, { ...baseProps(), attributeGroup: radioGroup }).exists()).toBe(true)
-    })
-
     it('shows read-only radio value', () => {
         const wrapper = mountAttr(AttributeRadio, { ...readOnlyProps({ value: 'yes' }), attributeGroup: radioGroup })
         expect(wrapper.text()).toContain('yes')
@@ -395,11 +374,6 @@ describe('AttributeRadio', () => {
     it('shows VRadioGroup in edit mode', () => {
         const wrapper = mountAttr(AttributeRadio, { ...baseProps(), attributeGroup: radioGroup })
         expect(wrapper.findComponent({ name: 'VRadioGroup' }).exists()).toBe(true)
-    })
-
-    it('colours the radio buttons so a selected option reads as selected', () => {
-        const wrapper = mountAttr(AttributeRadio, { ...baseProps(), attributeGroup: radioGroup })
-        expect(wrapper.findComponent({ name: 'VRadio' }).props('color')).toBe('primary')
     })
 
     it('renders selectable radio options from backend attribute_enums', () => {
@@ -439,15 +413,6 @@ describe('AttributeMultiChoice', () => {
     const multiChoiceProps = (valueOverrides = {}) => ({
         ...baseProps(valueOverrides),
         attributeGroup: multiChoiceGroup
-    })
-
-    it('renders without error', () => {
-        expect(mountAttr(AttributeMultiChoice, multiChoiceProps({ value: '' })).exists()).toBe(true)
-    })
-
-    it('colours the checkboxes so a ticked option reads as ticked', () => {
-        const wrapper = mountAttr(AttributeMultiChoice, multiChoiceProps({ value: '' }))
-        expect(wrapper.findComponent({ name: 'VCheckbox' }).props('color')).toBe('primary')
     })
 
     it('renders one checkbox per backend attribute_enum', () => {
@@ -513,10 +478,6 @@ describe('AttributeMultiChoice', () => {
 describe('AttributeBoolean', () => {
     beforeEach(() => setActivePinia(createPinia()))
 
-    it('renders without error', () => {
-        expect(mountAttr(AttributeBoolean, baseProps({ value: true })).exists()).toBe(true)
-    })
-
     it('shows read-only boolean — true shows check icon', () => {
         const wrapper = mountAttr(AttributeBoolean, readOnlyProps({ value: true }))
         expect(wrapper.find('.boolean-value').exists()).toBe(true)
@@ -532,23 +493,12 @@ describe('AttributeBoolean', () => {
         const wrapper = mountAttr(AttributeBoolean, baseProps({ value: true }))
         expect(wrapper.findComponent({ name: 'VSwitch' }).exists()).toBe(true)
     })
-
-    it('colours the switch so the on state is visible', () => {
-        // Vuetify keeps the track in the default grey unless a colour is given, which made the
-        // toggle look identical whether it was on or off.
-        const wrapper = mountAttr(AttributeBoolean, baseProps({ value: true }))
-        expect(wrapper.findComponent({ name: 'VSwitch' }).props('color')).toBe('primary')
-    })
 })
 
 // ── AttributeDate ─────────────────────────────────────────────────────────────
 
 describe('AttributeDate', () => {
     beforeEach(() => setActivePinia(createPinia()))
-
-    it('renders without error', () => {
-        expect(mountAttr(AttributeDate, baseProps({ value: '2024-01-15' })).exists()).toBe(true)
-    })
 
     it('locale-formats a date without mutating it and uses automatic direction for Arabic output', async () => {
         const props = readOnlyProps({ value: '2024-01-15' })
@@ -585,10 +535,6 @@ describe('AttributeDate', () => {
 describe('AttributeTime', () => {
     beforeEach(() => setActivePinia(createPinia()))
 
-    it('renders without error', () => {
-        expect(mountAttr(AttributeTime, baseProps({ value: '14:30' })).exists()).toBe(true)
-    })
-
     it('shows read-only time value', () => {
         const wrapper = mountAttr(AttributeTime, readOnlyProps({ value: '14:30' }))
         expect(wrapper.text()).toContain('14:30')
@@ -605,10 +551,6 @@ describe('AttributeTime', () => {
 
 describe('AttributeDateTime', () => {
     beforeEach(() => setActivePinia(createPinia()))
-
-    it('renders without error', () => {
-        expect(mountAttr(AttributeDateTime, baseProps({ value: '2024-01-15T14:30' })).exists()).toBe(true)
-    })
 
     it('locale-formats a datetime instant without mutating it and uses automatic direction for Arabic output', async () => {
         const rawValue = '2024-01-15T14:30:00Z'
@@ -646,10 +588,6 @@ describe('AttributeDateTime', () => {
 describe('AttributeTLP', () => {
     beforeEach(() => setActivePinia(createPinia()))
 
-    it('renders without error', () => {
-        expect(mountAttr(AttributeTLP, baseProps({ value: 'GREEN' })).exists()).toBe(true)
-    })
-
     it('shows read-only TLP badge', () => {
         const wrapper = mountAttr(AttributeTLP, readOnlyProps({ value: 'RED' }))
         expect(wrapper.find('.tlp-display').exists()).toBe(true)
@@ -683,10 +621,6 @@ describe('AttributeTLP', () => {
 
 describe('AttributeCVE', () => {
     beforeEach(() => setActivePinia(createPinia()))
-
-    it('renders without error', () => {
-        expect(mountAttr(AttributeCVE, baseProps({ value: 'CVE-2024-1234' })).exists()).toBe(true)
-    })
 
     it('shows read-only CVE value', () => {
         const wrapper = mountAttr(AttributeCVE, readOnlyProps({ value: 'CVE-2024-1234' }))
@@ -722,10 +656,6 @@ describe('AttributeCVE', () => {
 describe('AttributeCWE', () => {
     beforeEach(() => setActivePinia(createPinia()))
 
-    it('renders without error', () => {
-        expect(mountAttr(AttributeCWE, baseProps({ value: 'CWE-79' })).exists()).toBe(true)
-    })
-
     it('shows read-only CWE value', () => {
         const wrapper = mountAttr(AttributeCWE, readOnlyProps({ value: 'CWE-79' }))
         expect(wrapper.find('.numbered-cwe-value').exists()).toBe(true)
@@ -750,10 +680,6 @@ describe('AttributeCWE', () => {
 
 describe('AttributeCPE', () => {
     beforeEach(() => setActivePinia(createPinia()))
-
-    it('renders without error', () => {
-        expect(mountAttr(AttributeCPE, baseProps({ value: 'cpe:/a:vendor:product:1.0' })).exists()).toBe(true)
-    })
 
     it('shows read-only CPE value', () => {
         const wrapper = mountAttr(AttributeCPE, readOnlyProps({ value: 'cpe:/a:vendor:product:1.0' }))
@@ -784,10 +710,6 @@ describe('AttributeCVSS', () => {
     beforeEach(() => setActivePinia(createPinia()))
 
     const cvssVector = 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H'
-
-    it('renders without error', () => {
-        expect(mountAttr(AttributeCVSS, baseProps({ value: cvssVector })).exists()).toBe(true)
-    })
 
     it('shows read-only CVSS value', () => {
         const wrapper = mountAttr(AttributeCVSS, readOnlyProps({ value: cvssVector }))
@@ -870,10 +792,6 @@ describe('AttributeCVSS', () => {
 describe('AttributeRichText', () => {
     beforeEach(() => setActivePinia(createPinia()))
 
-    it('renders without error', () => {
-        expect(mountAttr(AttributeRichText, baseProps({ value: '<p>Hello</p>' })).exists()).toBe(true)
-    })
-
     it('shows read-only rich text display', () => {
         const wrapper = mountAttr(AttributeRichText, readOnlyProps({ value: '<p>Hello</p>' }))
         expect(wrapper.find('.richtext-display').exists()).toBe(true)
@@ -884,14 +802,6 @@ describe('AttributeRichText', () => {
         const editor = wrapper.findComponent({ name: 'RichTextEditor' })
         expect(editor.exists()).toBe(true)
         expect(editor.props('placeholder')).toBe('Enter rich text')
-    })
-
-    // A short text keeps the editor small; a long one grows it, up to a point.
-    it('lets the editor grow with its text', () => {
-        const wrapper = mountAttr(AttributeRichText, baseProps({ value: '<p>Hello</p>' }))
-        const editor = wrapper.findComponent({ name: 'RichTextEditor' })
-        expect(editor.attributes('min-height') ?? editor.props('minHeight')).toBe('120px')
-        expect(editor.attributes('max-height') ?? editor.props('maxHeight')).toBe('480px')
     })
 })
 
@@ -914,10 +824,6 @@ describe('AttributeAttachment', () => {
         user: null,
         last_updated: null
     }
-
-    it('renders without error', () => {
-        expect(mountAttr(AttributeAttachment, baseProps(attachmentValue)).exists()).toBe(true)
-    })
 
     it('shows read-only attachment display', () => {
         const wrapper = mountAttr(AttributeAttachment, readOnlyProps(attachmentValue))

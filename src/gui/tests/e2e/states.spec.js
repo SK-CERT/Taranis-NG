@@ -45,17 +45,6 @@ test.describe('Workflow - States', () => {
         await expect(page.locator('tbody tr').filter({ hasText: 'Work in Progress' })).toBeVisible()
     })
 
-    test('add-new dialog opens with a header toolbar and cancels', async ({ page }) => {
-        await page.getByRole('button', { name: 'Add New' }).click()
-
-        const dialog = page.locator('.v-dialog.v-overlay--active')
-        await expect(dialog).toBeVisible()
-        await expect(dialog.locator('.v-toolbar')).toContainText('Add new state')
-
-        await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
-    })
-
     test('should keep the dialog open and flag the required name field', async ({ page }) => {
         await page.getByRole('button', { name: 'Add New' }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active')

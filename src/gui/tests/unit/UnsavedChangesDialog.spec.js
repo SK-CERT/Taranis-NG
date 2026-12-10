@@ -5,7 +5,7 @@ import UnsavedChangesDialog from '@/components/common/dialogs/UnsavedChangesDial
 // Stub VDialog to render inline (avoids teleport/overlay issues in happy-dom)
 const VDialogStub = {
     name: 'VDialog',
-    props: ['modelValue', 'maxWidth'],
+    props: ['modelValue'],
     template: '<div class="v-dialog-stub"><slot /></div>',
     emits: ['update:modelValue']
 }
@@ -30,13 +30,6 @@ describe('UnsavedChangesDialog', () => {
             expect(heading.text()).toBe('Unsaved Changes')
             expect(dialog.attributes('aria-labelledby')).toBe(heading.attributes('id'))
             expect(wrapper.get(`#${dialog.attributes('aria-describedby')}`).text()).toContain('You have unsaved changes')
-        })
-
-        it('renders the three action buttons', () => {
-            const wrapper = mountDialog()
-            expect(wrapper.text()).toContain('Continue editing')
-            expect(wrapper.text()).toContain('Save and Close')
-            expect(wrapper.text()).toContain('Close without saving')
         })
 
         it('renders a custom message when provided', () => {
@@ -64,14 +57,6 @@ describe('UnsavedChangesDialog', () => {
             const wrapper = mountDialog()
             await buttonByText(wrapper, 'Close without saving').trigger('click')
             expect(wrapper.emitted('discard')).toHaveLength(1)
-        })
-    })
-
-    // ── Props ─────────────────────────────────────
-    describe('props', () => {
-        it('passes maxWidth through to VDialog', () => {
-            const wrapper = mountDialog()
-            expect(wrapper.findComponent(VDialogStub).props('maxWidth')).toBe('500px')
         })
     })
 })

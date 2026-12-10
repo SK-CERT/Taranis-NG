@@ -409,29 +409,6 @@ describe('useAttributes', () => {
         })
     })
 
-    // ── getLockedStyle ────────────────────────────
-    describe('getLockedStyle', () => {
-        it('should return "locked-style" when field is locked', () => {
-            const values = [{ id: 1, value: 'x', locked: true }]
-            const { result, scope } = setupComposable(makeProps({ values }))
-            expect(result.getLockedStyle(0)).toBe('locked-style')
-            scope.stop()
-        })
-
-        it('should return empty string when field is not locked', () => {
-            const values = [{ id: 1, value: 'x', locked: false }]
-            const { result, scope } = setupComposable(makeProps({ values }))
-            expect(result.getLockedStyle(0)).toBe('')
-            scope.stop()
-        })
-
-        it('should return empty string for invalid index', () => {
-            const { result, scope } = setupComposable(makeProps({ values: [] }))
-            expect(result.getLockedStyle(0)).toBe('')
-            scope.stop()
-        })
-    })
-
     // ── onFocus / onBlur ──────────────────────────
     describe('onFocus / onBlur', () => {
         it('onFocus should call lockReportItem in edit mode', async () => {

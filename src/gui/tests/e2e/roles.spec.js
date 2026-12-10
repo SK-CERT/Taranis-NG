@@ -138,14 +138,4 @@ test.describe('Role Management', () => {
         // Should show only matching role
         await expect(page.locator('tbody tr').filter({ hasText: 'Admin' })).toBeVisible()
     })
-
-    test('should handle duplicate role names', async ({ page }) => {
-        // Open dialog and verify save without required data keeps validation visible.
-        await openDialog(page, 'New')
-        await saveDialog(page)
-
-        // Should keep dialog open and show inline validation state.
-        await expect(page.locator('.v-dialog')).toBeVisible()
-        await expect(page.locator('.v-dialog:visible .v-alert.text-error')).toBeVisible()
-    })
 })

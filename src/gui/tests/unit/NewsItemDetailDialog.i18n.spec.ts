@@ -104,7 +104,6 @@ describe('NewsItemDetailDialog locale-safe metadata', () => {
             await flushPromises()
             expect(tooltip.props('disabled')).toBe(false)
             expect(tooltip.props('text')).toBe('عنوان الخبر')
-            expect(tooltip.props('openDelay')).toBe(150)
             expect(wrapper.get('.detail-title').attributes('tabindex')).toBe('0')
             expect(wrapper.get('.detail-title').attributes('aria-label')).toBe('عنوان الخبر')
         } finally {

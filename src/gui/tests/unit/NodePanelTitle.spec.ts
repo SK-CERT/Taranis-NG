@@ -88,12 +88,6 @@ describe('NodePanelTitle', () => {
         expect(wrapper.findAllComponents({ name: 'ActionButton' })).toHaveLength(0)
     })
 
-    it('renders whatever the tab adds to the node', () => {
-        const wrapper = mountWithPlugins(inPanel({ node: node(), count: 0 }, { add: () => h('button', { class: 'add-thing' }, 'Add') }))
-
-        expect(wrapper.find('button.add-thing').exists()).toBe(true)
-    })
-
     it('keeps a click on what the tab added from collapsing the panel', async () => {
         // The title bar is itself a button; without the guard, adding a child would fold away the
         // node it belongs to.

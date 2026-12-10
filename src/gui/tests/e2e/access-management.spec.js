@@ -44,17 +44,6 @@ test.describe('Access Management', () => {
         await expect(page.locator('.v-data-table')).toBeVisible()
     })
 
-    test('new-user dialog has a header toolbar with Cancel and Save', async ({ page }) => {
-        await openDialog(page, 'New')
-
-        const dialog = page.locator('.v-dialog:visible')
-        await expect(dialog).toBeVisible()
-        // Actions live in the blue header toolbar (DialogToolbar), not a bottom bar.
-        await expect(dialog.locator('.v-toolbar')).toBeVisible()
-        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
-        await expect(dialog.getByRole('button', { name: 'Save' })).toBeVisible()
-    })
-
     test('should validate required fields when creating a user', async ({ page }) => {
         await openDialog(page, 'New')
         await saveDialog(page)

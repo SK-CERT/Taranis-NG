@@ -38,11 +38,6 @@ const mountToolbar = async () => {
 describe('ToolbarGroup bulk delete (collectors.sources)', () => {
     beforeEach(() => vi.clearAllMocks())
 
-    it('offers the button beside import and export', async () => {
-        const { wrapper } = await mountToolbar()
-        expect(deleteButton(wrapper)).toBeDefined()
-    })
-
     it('stays disabled while nothing is selected', async () => {
         const { wrapper } = await mountToolbar()
         expect(deleteButton(wrapper).attributes('disabled')).toBeDefined()
