@@ -403,14 +403,16 @@ wheels = [
 
 [[package]]
 name = "py3-validate-email"
-version = "0.2.6"
+version = "1.0.5.post2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dnspython" },
     { name = "filelock" },
     { name = "idna" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/d7/b052b0dd02ff1d186c59103660f83a35cff4f5d81ca7ee9ea1ae3264bced/py3-validate-email-0.2.6.tar.gz", hash = "sha256:73a5f587a9e651a25daa88c24e8303092704ab1551355aba5a4fd898b67c81b7", size = 10863, upload-time = "2020-04-13T09:01:27.946Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/87/ac/2b032c39f0f7dac58ab9f3e0636f3ce9862d4db15ff6fad91c9a2f08edc8/py3_validate_email-1.0.5.post2-py3-none-any.whl", hash = "sha256:5305f657451d4719471439fa153918b47fd8c350bba0828ebbbe6c4e8207ad48", size = 35615, upload-time = "2024-06-01T18:55:13.457Z" },
+]
 
 [[package]]
 name = "pycparser"
