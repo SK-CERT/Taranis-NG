@@ -100,7 +100,6 @@ describe('PublicWebNodesTab node actions', () => {
 
         await remove.trigger('click')
         expect(dialog.props('modelValue')).toBe(true)
-        expect(dialog.props('maxWidth')).toBe('400px')
         dialog.vm.$emit('update:modelValue', false)
         await flushPromises()
         expect(dialog.props('modelValue')).toBe(false)

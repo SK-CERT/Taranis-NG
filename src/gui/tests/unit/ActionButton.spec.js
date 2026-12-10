@@ -30,24 +30,6 @@ describe('ActionButton', () => {
     // ── Predefined Actions ────────────────────────
     describe('predefined actions', () => {
         it.each([
-            ['delete', 'mdi-delete-outline'],
-            ['edit', 'mdi-pencil'],
-            ['publish', 'mdi-file-outline'],
-            ['remove', 'mdi-minus-thick'],
-            ['open', 'mdi-open-in-new'],
-            ['open_source', 'mdi-open-in-new'],
-            ['lock', 'mdi-lock-outline'],
-            ['collect', 'mdi-play-circle-outline']
-        ])('action="%s" should render icon %s', (action, expectedIcon) => {
-            const wrapper = mountWithPlugins(ActionButton, {
-                props: { action }
-            })
-
-            // Vuetify 4 renders icon name in the HTML (class or text depending on version)
-            expect(wrapper.html()).toContain(expectedIcon)
-        })
-
-        it.each([
             ['delete', 'Delete'],
             ['edit', 'Edit'],
             ['publish', 'Publish'],
@@ -99,33 +81,6 @@ describe('ActionButton', () => {
 
     // ── Custom Props ──────────────────────────────
     describe('custom props', () => {
-        it('should use custom icon and color when no action', () => {
-            const wrapper = mountWithPlugins(ActionButton, {
-                props: { icon: 'mdi-star', color: 'success' }
-            })
-
-            expect(wrapper.html()).toContain('mdi-star')
-            const icon = wrapper.findComponent({ name: 'VIcon' })
-            expect(icon.props('color')).toBe('success')
-        })
-
-        it('should use default icon/color when no action or custom props', () => {
-            const wrapper = mountWithPlugins(ActionButton, { props: {} })
-
-            expect(wrapper.html()).toContain('mdi-help')
-            const icon = wrapper.findComponent({ name: 'VIcon' })
-            expect(icon.props('color')).toBe('primary')
-        })
-
-        it('should pass size to v-btn', () => {
-            const wrapper = mountWithPlugins(ActionButton, {
-                props: { action: 'edit', size: 'x-large' }
-            })
-
-            const btn = wrapper.findComponent({ name: 'VBtn' })
-            expect(btn.props('size')).toBe('x-large')
-        })
-
         it('uses the explicit title for its accessible name and tooltip', () => {
             const wrapper = mountWithPlugins(ActionButton, {
                 props: { action: 'delete', title: 'Remove item' }

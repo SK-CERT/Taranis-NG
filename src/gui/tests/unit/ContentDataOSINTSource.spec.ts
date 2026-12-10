@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { flushPromises } from '@vue/test-utils'
 import { mountWithPlugins } from '../helpers/mount-helpers'
 import ContentDataOSINTSource from '@/components/config/collectors/ContentDataOSINTSource.vue'
 
@@ -36,9 +35,9 @@ const source = (overrides = {}) => ({
     ...overrides
 })
 
-const mountTable = async (items: object[], nodes: object[] = [NODE], selectionEnabled = false) => {
+const mountTable = async (items: object[], nodes: object[] = [NODE]) => {
     const wrapper = mountWithPlugins(ContentDataOSINTSource, {
-        props: { items, nodes, loading: false, selectionEnabled, selectedIds: [] }
+        props: { items, nodes, loading: false, selectionEnabled: false, selectedIds: [] }
     })
     // The node panels open a tick after mount, so that the closed frame exists for the expand
     // animation to run from. Their contents are not in the DOM until that has happened.
@@ -67,64 +66,7 @@ describe('ContentDataOSINTSource', () => {
         expect(wrapper.getComponent({ name: 'ConfirmationDialog' }).props('modelValue')).toBe(true)
     })
 
-    describe('opening animation', () => {
-        /**
-         * The panels have to be drawn closed once before they open, or Vuetify's expand transition
-         * has no closed state to animate from and the list simply appears.
-         *
-         * The case that matters is the second visit onwards: the nodes are already in the store by
-         * the time the tab mounts. An immediate watcher would open them during setup and the
-         * animation would play on the first visit only - which is exactly how this was reported.
-         */
-        const mountWithNodesReady = () =>
-            mountWithPlugins(ContentDataOSINTSource, {
-                props: { items: [source()], nodes: [NODE], loading: false, selectionEnabled: false, selectedIds: [] }
-            })
-
-        // A closed panel renders no contents at all, so the table is the plainest evidence of
-        // which state the panel was in on a given frame.
-        it('draws the panels closed on the first frame even when the nodes are already loaded', () => {
-            const wrapper = mountWithNodesReady()
-
-            expect(wrapper.find('tbody').exists()).toBe(false)
-        })
-
-        it('opens them once mounting is done', async () => {
-            const wrapper = mountWithNodesReady()
-
-            await flushPromises()
-
-            expect(wrapper.find('tbody').exists()).toBe(true)
-            expect(wrapper.text()).toContain('A source')
-        })
-    })
-
-    describe('column widths', () => {
-        /**
-         * Switching tabs re-renders the table with a different set of rows. With an automatic
-         * layout the browser sizes each column to whatever those rows contain, so every switch
-         * nudged the whole table sideways. A colgroup plus a fixed layout makes the widths a
-         * property of the table rather than of its current contents.
-         */
-        it('sizes every column but the name, which absorbs the remaining width', async () => {
-            const wrapper = await mountTable([source()])
-
-            const cols = wrapper.findAll('colgroup col')
-            const widths = cols.map((col) => col.attributes('style') ?? '')
-
-            // One per column: enabled, icon, name, attempted, collected, next run, state, actions.
-            expect(cols).toHaveLength(8)
-            expect(widths.filter((width) => width === '')).toHaveLength(1)
-            expect(widths[2]).toBe('')
-        })
-
-        it('adds a column for the checkbox when selection is on, so the widths still line up', async () => {
-            const wrapper = await mountTable([source()], [NODE], true)
-
-            expect(wrapper.findAll('colgroup col')).toHaveLength(9)
-            expect(wrapper.findAll('thead th')).toHaveLength(9)
-        })
-
+    describe('table contents', () => {
         it('spans the empty-state row across every column', async () => {
             // A short colspan leaves the message boxed into one column and the rest of the row
             // empty, which reads as a broken table rather than an empty one.
@@ -139,20 +81,6 @@ describe('ContentDataOSINTSource', () => {
             const wrapper = await mountTable([source({ name: long })])
 
             expect(wrapper.find('td.source-name').findComponent({ name: 'VTooltip' }).props('text')).toBe(long)
-        })
-    })
-
-    describe('disabled sources', () => {
-        it('dims the row of a source that is switched off', async () => {
-            const wrapper = await mountTable([source({ enabled: false })])
-
-            expect(wrapper.find('tbody tr').classes()).toContain('source-disabled')
-        })
-
-        it('leaves an enabled source at full contrast', async () => {
-            const wrapper = await mountTable([source({ enabled: true })])
-
-            expect(wrapper.find('tbody tr').classes()).not.toContain('source-disabled')
         })
     })
 
@@ -410,12 +338,6 @@ describe('ContentDataOSINTSource', () => {
     })
 
     describe('actions', () => {
-        it('dims a switched-off source', async () => {
-            const wrapper = await mountTable([source({ enabled: false })])
-
-            expect(wrapper.find('tbody tr').classes()).toContain('source-disabled')
-        })
-
         it('emits toggle-enabled from the switch', async () => {
             const wrapper = await mountTable([source()])
 

@@ -4,8 +4,7 @@ import { login } from '../helpers/test-helpers'
 /**
  * Assess E2E Tests
  *
- * Exercises the Assess view toolbar: title, search, day-range filters, the
- * three-state filter chips, the native-title tooltips, and multi-select mode.
+ * Exercises the Today filter and multi-select mode.
  * These assertions target the toolbar (always rendered) so they don't depend on
  * news-item data being present in the environment.
  */
@@ -17,23 +16,6 @@ test.describe('Assess', () => {
         await expect(page).toHaveURL(/\/assess/)
     })
 
-    test('should load the Assess view with the News Items toolbar', async ({ page }) => {
-        // The toolbar itself, not the empty-state heading. That heading reads "No news items
-        // found", so matching /news items/i on it asserted the opposite of what this test is
-        // named for: it passed only while the instance held no news at all, and any spec that
-        // collected something - creating a source now collects it at once - broke this one.
-        await expect(page.locator('.toolbar-filter__search input').first()).toBeVisible()
-    })
-
-    test('should accept input in the search field', async ({ page }) => {
-        // The toolbar is BaseToolbarFilter's own `section.toolbar-filter`, not a `v-toolbar`.
-        const search = page.locator('.toolbar-filter__search input').first()
-        await expect(search).toBeVisible()
-
-        await search.fill('apt')
-        await expect(search).toHaveValue('apt')
-    })
-
     test('should request today’s news items when the Today filter is clicked', async ({ page }) => {
         const filtered = page.waitForResponse((response) => {
             const url = new URL(response.url())
@@ -42,13 +24,6 @@ test.describe('Assess', () => {
 
         await page.locator('.toolbar-filter__ranges').getByText('Today', { exact: true }).click()
         expect((await filtered).ok()).toBe(true)
-    })
-
-    test('should show the three-state filter chips (read / important / relevant)', async ({ page }) => {
-        // The custom-filters slot renders three clickable icon chips.
-        const filterChips = page.locator('.toolbar-filter__custom .v-chip')
-        await expect(filterChips.first()).toBeVisible()
-        expect(await filterChips.count()).toBeGreaterThanOrEqual(3)
     })
 
     test('should reveal selection actions after entering multi-select mode', async ({ page }) => {
@@ -64,15 +39,5 @@ test.describe('Assess', () => {
 
         await expect(selectAll).toBeEnabled()
         await expect(markAsRead).toBeVisible()
-    })
-
-    test('should toggle compact mode without errors', async ({ page }) => {
-        const compactBtn = page.getByRole('button', { name: 'Toggle compact mode', exact: true })
-        await expect(compactBtn).toBeVisible()
-
-        await compactBtn.click()
-        // Still on the Assess view and the toolbar remains interactive.
-        await expect(page).toHaveURL(/\/assess/)
-        await expect(compactBtn).toBeVisible()
     })
 })

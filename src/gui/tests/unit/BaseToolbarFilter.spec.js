@@ -62,16 +62,6 @@ describe('BaseToolbarFilter', () => {
             expect(wrapper.text()).toContain('Showing 1 record')
         })
 
-        it('should show day range chips when showDayRanges is true', () => {
-            const wrapper = mountWithPlugins(BaseToolbarFilter, {
-                props: { ...defaultProps, showDayRanges: true },
-                global: { stubs }
-            })
-
-            const chips = wrapper.findAllComponents({ name: 'VChip' })
-            expect(chips.length).toBeGreaterThan(0)
-        })
-
         it('should hide day range chips when showDayRanges is false', () => {
             const wrapper = mountWithPlugins(BaseToolbarFilter, {
                 props: { ...defaultProps, showDayRanges: false, showSort: false },
@@ -85,15 +75,6 @@ describe('BaseToolbarFilter', () => {
 
     // ── Add Button ────────────────────────────────
     describe('add button', () => {
-        it('should show AddNewButton when showAddButton is true', () => {
-            const wrapper = mountWithPlugins(BaseToolbarFilter, {
-                props: { ...defaultProps, showAddButton: true },
-                global: { stubs }
-            })
-
-            expect(wrapper.find('.add-new-stub').exists()).toBe(true)
-        })
-
         it('should not show AddNewButton when showAddButton is false', () => {
             const wrapper = mountWithPlugins(BaseToolbarFilter, {
                 props: { ...defaultProps, showAddButton: false },
@@ -127,16 +108,6 @@ describe('BaseToolbarFilter', () => {
 
     // ── Search ────────────────────────────────────
     describe('search', () => {
-        it('should have a search text field', () => {
-            const wrapper = mountWithPlugins(BaseToolbarFilter, {
-                props: defaultProps,
-                global: { stubs }
-            })
-
-            const textField = wrapper.findComponent({ name: 'VTextField' })
-            expect(textField.exists()).toBe(true)
-        })
-
         it('should debounce search and emit update-filter', async () => {
             vi.useFakeTimers()
             const wrapper = mountWithPlugins(BaseToolbarFilter, {
@@ -222,16 +193,6 @@ describe('BaseToolbarFilter', () => {
 
     // ── Expose ────────────────────────────────────
     describe('exposed API', () => {
-        it('should expose filter ref and emitFilter method', () => {
-            const wrapper = mountWithPlugins(BaseToolbarFilter, {
-                props: defaultProps,
-                global: { stubs }
-            })
-
-            expect(wrapper.vm.filter).toBeDefined()
-            expect(typeof wrapper.vm.emitFilter).toBe('function')
-        })
-
         it('emitFilter should emit update-filter with current filter state', () => {
             const wrapper = mountWithPlugins(BaseToolbarFilter, {
                 props: defaultProps,

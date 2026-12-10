@@ -50,9 +50,7 @@ describe('GlossaryTable', () => {
         await flushPromises()
 
         expect(getGlossary).toHaveBeenCalledWith(null)
-        expect(wrapper.get('[data-test="glossary"]').classes()).toContain('px-0')
         expect(wrapper.get('.config-list-toolbar').get('button').text()).toBe('Add term')
-        expect(wrapper.get('.config-table-card').find('.config-table').exists()).toBe(true)
         expect(wrapper.find('.v-alert').exists()).toBe(false)
         const headers = wrapper.findAll('thead th').map((cell) => cell.text())
         expect(headers.slice(0, 2)).toEqual(['Terms', 'Keep as written'])

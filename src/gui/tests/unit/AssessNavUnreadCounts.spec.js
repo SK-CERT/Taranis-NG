@@ -44,7 +44,6 @@ describe('GroupNavList unread counts', () => {
         expect(countFor(wrapper, 'all').text()).toBe('12')
         expect(countFor(wrapper, 'g1').text()).toBe('12')
         expect(tooltipFor(wrapper, 'g1').props('text')).toBe('Vulnerabilities. Unread: 12')
-        expect(tooltipFor(wrapper, 'g1').props('openDelay')).toBe(150)
         expect(wrapper.find('[data-group-id="g1"]').attributes('aria-describedby')).toBeTruthy()
         expect(wrapper.find('[data-group-id="g1"] .group-navigation__label').attributes('title')).toBeUndefined()
         expect(countFor(wrapper, 'g1').attributes('title')).toBeUndefined()

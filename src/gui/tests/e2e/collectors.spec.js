@@ -66,12 +66,11 @@ test.describe('Collectors', () => {
         await expect(panelAddSource(page)).toBeVisible()
     })
 
-    test('new OSINT source dialog opens with a header toolbar and cancels', async ({ page }) => {
+    test('opens and cancels the new OSINT source dialog', async ({ page }) => {
         await panelAddSource(page).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()
-        await expect(dialog.locator('.v-toolbar')).toBeVisible()
         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()

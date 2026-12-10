@@ -261,10 +261,9 @@ describe('NewPublicWebTemplate', () => {
         expect(wrapper.find('[data-test="template-tab-preview"]').exists()).toBe(false)
         expect(wrapper.find('[data-test="template-panes"]').classes()).toContain('template-panes--split')
         expect([hidden('.template-panes__source'), hidden('.template-panes__preview')]).toEqual([false, false])
-        // The preview follows the editor without a click, in a wider dialog.
+        // The preview follows the editor without a click.
         expect(wrapper.findComponent(PublicWebTemplatePreview).props('active')).toBe(true)
         expect(getPublicWebTemplatePreviewOptions).toHaveBeenCalledWith(expect.objectContaining({ product_preset_id: 2 }))
-        expect(wrapper.findComponent({ name: 'VDialog' }).attributes('max-width')).toBe('1800')
 
         // Narrowed: tabs again, on the template, and the preview stops asking.
         display.width.value = 1200

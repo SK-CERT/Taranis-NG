@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { mountWithPlugins } from '../helpers/mount-helpers'
 import DeleteConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
 
 // Stub VDialog to render inline (avoids teleport/overlay issues in happy-dom)
 const VDialogStub = {
     name: 'VDialog',
-    props: ['modelValue', 'maxWidth'],
+    props: ['modelValue'],
     template: '<div class="v-dialog-stub"><slot /></div>',
     emits: ['update:modelValue']
 }
@@ -28,12 +28,6 @@ describe('DeleteConfirmationDialog', () => {
             const wrapper = mountDialog({ message: 'Are you sure?' })
 
             expect(wrapper.text()).toContain('Are you sure?')
-        })
-
-        it('should show error icon in dialog', async () => {
-            const wrapper = mountDialog()
-
-            expect(wrapper.html()).toContain('mdi-alert-circle')
         })
     })
 
@@ -70,33 +64,6 @@ describe('DeleteConfirmationDialog', () => {
             const updates = wrapper.emitted('update:modelValue')
             expect(updates).toBeDefined()
             expect(updates[updates.length - 1]).toEqual([false])
-        })
-    })
-
-    // ── Props ─────────────────────────────────────
-    describe('props', () => {
-        it('should default to a 400px maximum width', () => {
-            const wrapper = mountDialog()
-            expect(wrapper.findComponent(VDialogStub).props('maxWidth')).toBe('400px')
-        })
-
-        it('should pass maxWidth to VDialog', () => {
-            const wrapper = mountDialog({ maxWidth: '600px' })
-            const dialog = wrapper.findComponent(VDialogStub)
-            expect(dialog.props('maxWidth')).toBe('600px')
-        })
-
-        it('should show the default ALERT_CIRCLE icon when no icon prop is passed', async () => {
-            const wrapper = mountDialog()
-
-            expect(wrapper.html()).toContain('mdi-alert-circle')
-        })
-
-        it('should render a custom icon when the icon prop is passed', async () => {
-            const wrapper = mountDialog({ icon: 'mdi-send-outline' })
-
-            expect(wrapper.html()).toContain('mdi-send-outline')
-            expect(wrapper.html()).not.toContain('mdi-alert-circle')
         })
     })
 

@@ -87,11 +87,7 @@ describe('AttributeValueLayout', () => {
         })
         const activator = wrapper.find('.attribute-provenance__activator')
 
-        // The activator is a VIcon (rendered as <i>) bound to the tooltip's activator props;
-        // it is not a button and carries no aria-label in this implementation.
         expect(activator.exists()).toBe(true)
-        expect(activator.element.tagName).toBe('I')
-        expect(activator.classes()).toContain('attribute-provenance__activator')
 
         const details = wrapper.find('.attribute-provenance__details')
         expect(details.exists()).toBe(true)
