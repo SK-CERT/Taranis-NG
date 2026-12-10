@@ -17,6 +17,13 @@ dependencies = [
     "taranis-ng-shared==26.10.1"
 ]
 
+[tool.uv]
+# keep updated deeper dependencies when main dependency is rebuild and has old requirement (security)
+override-dependencies = [
+    # envelope > py3-validate-email > filelock
+    { package = { name = "py3-validate-email", version = "1.0.5.post2" }, dependencies = [ "filelock>=4.4.2" ]},
+]
+
 [build-system]
 requires = ["setuptools>=82.0.1"]
 build-backend = "setuptools.build_meta"
