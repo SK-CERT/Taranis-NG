@@ -100,6 +100,10 @@ updates:
     directory: "/src/gui"
     schedule:
       interval: "weekly"
+    groups:
+      tiptap:
+        patterns:
+          - "@tiptap/*"
     cooldown:
       exclude:
         - "vuetify"
