@@ -41,7 +41,7 @@ dependencies = [
     "tqdm==4.70.1",
     "werkzeug==3.1.9",
     "langchain==1.5.2",
-    "langchain-openai==1.8.7",
+    "langchain-openai==1.8.8",
     "pycountry==26.2.16",
     "taranis-ng-shared==26.10.1",
 ]
