@@ -28,7 +28,7 @@
     },
     "dependencies": {
         "@mdi/font": "^7.4.47",
-        "@simplewebauthn/browser": "^14.0.0",
+        "@simplewebauthn/browser": "^14.2.0",
         "@tanstack/vue-virtual": "^3.13.57",
         "@tiptap/extensions": "^3.35.2",
         "@tiptap/pm": "^3.35.2",
