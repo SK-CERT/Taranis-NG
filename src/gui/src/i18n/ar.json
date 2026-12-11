@@ -1153,6 +1153,7 @@
         "input_too_long": "طول القيمة {count} حرفًا؛ والحد الأقصى {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "تحديث القيمة",
+        "celebration_preview": "معاينة الرسوم الاحتفالية",
         "description": "الوصف",
         "value": "القيمة",
         "updated_by": "حدّثه",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "تغييرات الحالة المتسلسلة تلقائياً",
+        "CELEBRATIONS_ENABLED": "رسوم متحركة احتفالية عند نشر منتج",
+        "CELEBRATIONS": "رسوم متحركة احتفالية",
         "DARK_THEME": "السمة الداكنة",
         "DATE_FORMAT": "تنسيق التاريخ",
         "HOTKEYS": "تفعيل مفاتيح الاختصار",

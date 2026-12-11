@@ -1153,6 +1153,7 @@
         "input_too_long": "Длина значения — {count} символов; максимально допустимо {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Обновить значение",
+        "celebration_preview": "Показать праздничную анимацию",
         "description": "Описание",
         "value": "Значение",
         "updated_by": "Обновил",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Автоматическое каскадное изменение состояний",
+        "CELEBRATIONS_ENABLED": "Праздничные анимации при публикации продукта",
+        "CELEBRATIONS": "Праздничные анимации",
         "DARK_THEME": "Темная тема",
         "DATE_FORMAT": "Формат даты",
         "HOTKEYS": "Включить сочетания клавиш",

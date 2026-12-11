@@ -114,17 +114,23 @@ async function chooseProductPreset(wrapper, productPreset) {
 describe('NewProduct product presets', () => {
     const notifications = []
     const recordNotification = (event) => notifications.push(event.detail)
+    // What CelebrationOverlay is asked for when a product goes out.
+    const celebrations = []
+    const recordCelebration = (event) => celebrations.push(event.detail)
 
     beforeEach(() => {
         vi.clearAllMocks()
         withoutPermissions.clear()
         notifications.length = 0
+        celebrations.length = 0
         window.addEventListener('notification', recordNotification)
+        window.addEventListener('celebration', recordCelebration)
         vi.mocked(getAllUserProductPresets).mockResolvedValue({ data: { items: [ADVISORY, PREVIEW_ONLY] } })
     })
 
     afterEach(() => {
         window.removeEventListener('notification', recordNotification)
+        window.removeEventListener('celebration', recordCelebration)
         mounted.splice(0).forEach((wrapper) => wrapper.unmount())
     })
 
@@ -233,6 +239,8 @@ describe('NewProduct product presets', () => {
         expect(product.public_web_ids).toEqual([])
         expect(deliveryIds).toEqual([11, 13])
         expect(notifications).toEqual([{ type: 'success', loc: 'product.publish_successful' }])
+        // Everything went out: one celebration is asked for (whether it plays is the overlay's call).
+        expect(celebrations).toEqual([{}])
     })
 
     it('names the deliveries that failed when the others went out', async () => {
@@ -260,6 +268,7 @@ describe('NewProduct product presets', () => {
         expect(notifications[0].params.deliveries).toContain('VAMP')
         expect(notifications[0].params.deliveries).not.toContain('jen JARA')
         expect(wrapper.vm.showError).toBe(false)
+        expect(celebrations).toEqual([])
     })
 
     it('names a ticked delivery core did not report, e.g. one an admin has since changed', async () => {
@@ -282,6 +291,19 @@ describe('NewProduct product presets', () => {
         expect(notifications[0].loc).toBe('product.publish_failed_deliveries')
         expect(notifications[0].params.deliveries).toContain('VAMP')
         expect(notifications[0].params.deliveries).not.toContain('jen JARA')
+        expect(celebrations).toEqual([])
+    })
+
+    it('does not celebrate a publish that failed outright', async () => {
+        vi.mocked(publishProduct).mockRejectedValue(new Error('network down'))
+        const wrapper = mountNewProduct()
+        await flushPromises()
+        await chooseProductPreset(wrapper, ADVISORY)
+
+        await wrapper.vm.handlePublish()
+
+        expect(notifications).toEqual([{ type: 'error', loc: 'product.publish_error' }])
+        expect(celebrations).toEqual([])
     })
 
     it('refuses to publish with nothing ticked', async () => {

@@ -37,14 +37,28 @@
                 <template #item.value="{ item }">
                     <!-- Boolean setting (switch) -->
                     <template v-if="item.type === 'B'">
-                        <v-switch
-                            :model-value="item.value === 'true'"
-                            color="primary"
-                            hide-details
-                            density="compact"
-                            :disabled="!canEditSettings"
-                            @update:model-value="(val) => updateSetting(item, val ? 'true' : 'false')"
-                        />
+                        <div class="setting-switch">
+                            <v-switch
+                                :model-value="item.value === 'true'"
+                                color="primary"
+                                hide-details
+                                density="compact"
+                                :disabled="!canEditSettings"
+                                @update:model-value="(val) => updateSetting(item, val ? 'true' : 'false')"
+                            />
+                            <!-- Shows what the setting switches on, whatever it is set to. -->
+                            <v-btn
+                                v-if="isCelebrationSetting(item.key)"
+                                icon="mdi-play-circle-outline"
+                                variant="text"
+                                size="small"
+                                color="primary"
+                                :aria-label="t('settings.celebration_preview')"
+                                :title="t('settings.celebration_preview')"
+                                data-test="celebration-preview"
+                                @click="previewCelebration"
+                            />
+                        </div>
                     </template>
 
                     <!-- Select with options -->
@@ -151,6 +165,8 @@
     import { resolveFamily, themeFamilies } from '@/themes'
     import { Settings, type SettingKey } from '@/types/settings'
     import { checkSettingValue, type SettingType, type SettingValueProblem } from '@/utils/settingValue'
+    import { celebrate } from '@/composables/useCelebration'
+    import { nextCreature, type CreatureId } from '@/components/celebration/creatures'
     import SearchField from '@/components/common/SearchField.vue'
     import { format } from 'date-fns'
 
@@ -241,6 +257,8 @@
         [Settings.PASSKEY_AUTHENTICATOR_LOOKUP]: 'mdi-key-variant',
         [Settings.PASSKEY_AUTHENTICATOR_LIST_URL]: 'mdi-link-variant',
         [Settings.GCVE_GNA_DIRECTORY_URL]: 'mdi-domain',
+        [Settings.CELEBRATIONS_ENABLED]: 'mdi-party-popper',
+        [Settings.CELEBRATIONS]: 'mdi-party-popper',
         [Settings.CONTENT_DEFAULT_LANGUAGE]: 'mdi-file-document-edit-outline',
         [Settings.DARK_THEME]: 'mdi-theme-light-dark',
         [Settings.HOTKEYS]: 'mdi-keyboard-outline',
@@ -252,6 +270,15 @@
     }
 
     const getSettingIcon = (key: SettingKey): string => settingIcons[key] || 'mdi-tune-variant'
+
+    const isCelebrationSetting = (key: SettingKey): boolean => key === Settings.CELEBRATIONS_ENABLED || key === Settings.CELEBRATIONS
+
+    // The preview goes through the cast one creature at a time, so a few clicks show them all.
+    let previewed: CreatureId | null = null
+    const previewCelebration = (): void => {
+        previewed = nextCreature(previewed).id
+        celebrate({ creature: previewed, force: true })
+    }
 
     const getSelectIcon = (item: SettingsRecord): string | undefined => {
         if (item.key === Settings.UI_LANGUAGE) return 'mdi-web'
@@ -319,10 +346,13 @@
         date_format = settingsStore.getDateTimeFormat
 
         const settingsRecords = allSettings as SettingsRecord[]
+        const celebrationsEnabled = settingsRecords.some((item) => item.key === Settings.CELEBRATIONS_ENABLED && item.value === 'true')
         const filtered = settingsRecords.filter((item) => {
             const settingsItem = item as SettingsRecord
             // Edited in the Theme tab; its value is a JSON blob, useless as a text row.
             if (settingsItem.key === Settings.CUSTOM_THEME) return false
+            // A user's own switch means nothing until the application allows celebrations.
+            if (settingsItem.key === Settings.CELEBRATIONS && !celebrationsEnabled) return false
             return settingsItem.is_global === props.globalSetting
         })
 
@@ -435,6 +465,17 @@
 <style scoped>
     .settings-search-row {
         margin-bottom: 0.25rem;
+    }
+
+    /* A switch, and beside it whatever goes with the setting (the celebration preview). */
+    .setting-switch {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .setting-switch :deep(.v-switch) {
+        flex: 0 0 auto;
     }
 
     .settings-table--personal {

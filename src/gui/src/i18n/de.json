@@ -1153,6 +1153,7 @@
         "input_too_long": "Der Wert ist {count} Zeichen lang; maximal sind {max} zulässig.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Wert aktualisieren",
+        "celebration_preview": "Jubelanimation ansehen",
         "description": "Beschreibung",
         "value": "Wert",
         "updated_by": "Aktualisiert von",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Automatische kaskadierende Statusänderungen",
+        "CELEBRATIONS_ENABLED": "Jubelanimationen beim Veröffentlichen eines Produkts",
+        "CELEBRATIONS": "Jubelanimationen",
         "DARK_THEME": "Dunkles Design",
         "DATE_FORMAT": "Datumsformat",
         "HOTKEYS": "Tastenkürzel aktivieren",

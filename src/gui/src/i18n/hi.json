@@ -1153,6 +1153,7 @@
         "input_too_long": "मान {count} वर्ण लंबा है; अधिकतम {max} है।",
         "language_name_with_code": "{name} ({code})",
         "update_value": "मान अपडेट करें",
+        "celebration_preview": "उत्सव एनिमेशन का पूर्वावलोकन करें",
         "description": "विवरण",
         "value": "मान",
         "updated_by": "अपडेट करने वाला",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "स्वचालित क्रमिक स्थिति बदलाव",
+        "CELEBRATIONS_ENABLED": "उत्पाद प्रकाशित होने पर उत्सव एनिमेशन",
+        "CELEBRATIONS": "उत्सव एनिमेशन",
         "DARK_THEME": "गहरी थीम",
         "DATE_FORMAT": "तिथि प्रारूप",
         "HOTKEYS": "हॉटकी सक्षम करें",

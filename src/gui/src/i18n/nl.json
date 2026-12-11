@@ -1153,6 +1153,7 @@
         "input_too_long": "De waarde is {count} tekens lang; het maximum is {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Waarde bijwerken",
+        "celebration_preview": "Feestanimatie bekijken",
         "description": "Beschrijving",
         "value": "Waarde",
         "updated_by": "Bijgewerkt door",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Automatische trapsgewijze statuswijzigingen",
+        "CELEBRATIONS_ENABLED": "Feestanimaties bij het publiceren van een product",
+        "CELEBRATIONS": "Feestanimaties",
         "DARK_THEME": "Donker thema",
         "DATE_FORMAT": "Datumnotatie",
         "HOTKEYS": "Sneltoetsen inschakelen",

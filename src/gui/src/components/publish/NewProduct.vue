@@ -633,6 +633,7 @@
     import { getEntityTypeStates } from '@/api/state'
     import { useAuth } from '@/composables/useAuth'
     import { useSpellcheck } from '@/composables/useSpellcheck'
+    import { celebrate } from '@/composables/useCelebration'
     import { navigateReservedTabOrCurrentWindow, openBlankTabWithoutOpener } from '@/utils/window'
     import StateSelector from '@/components/common/StateSelector.vue'
     import ContentLanguageSelect from '@/components/common/ContentLanguageSelect.vue'
@@ -1735,6 +1736,8 @@
                 ? { type: 'success', loc: 'product.publish_successful' }
                 : { type: 'error', loc: 'product.publish_failed_deliveries', params: { deliveries: listOf(failed.map(deliveryLabel)) } }
         window.dispatchEvent(new CustomEvent('notification', { detail }))
+        // Everything went out: worth a celebration, where the application and the user allow one.
+        if (failed.length === 0) celebrate()
     }
 
     async function saveAndPublish(): Promise<void> {

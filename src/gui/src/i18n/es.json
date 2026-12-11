@@ -1153,6 +1153,7 @@
         "input_too_long": "El valor tiene {count} caracteres; el máximo es {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Actualizar valor",
+        "celebration_preview": "Ver una animación de celebración",
         "description": "Descripción",
         "value": "Valor",
         "updated_by": "Actualizado por",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Cambios de estado en cascada automáticos",
+        "CELEBRATIONS_ENABLED": "Animaciones de celebración al publicar un producto",
+        "CELEBRATIONS": "Animaciones de celebración",
         "DARK_THEME": "Tema oscuro",
         "DATE_FORMAT": "Formato de fecha",
         "HOTKEYS": "Activar atajos",

@@ -21,6 +21,7 @@ const sharedGlobals = {
     EventListener: 'readonly',
     EventSource: 'readonly',
     HTMLElement: 'readonly',
+    HTMLCanvasElement: 'readonly',
     HTMLIFrameElement: 'readonly',
     Element: 'readonly',
     Node: 'readonly',

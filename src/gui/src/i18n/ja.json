@@ -1153,6 +1153,7 @@
         "input_too_long": "値は {count} 文字です。上限は {max} 文字です。",
         "language_name_with_code": "{name}（{code}）",
         "update_value": "値を更新",
+        "celebration_preview": "お祝いアニメーションをプレビュー",
         "description": "説明",
         "value": "値",
         "updated_by": "更新者",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "状態変更を自動的に連鎖",
+        "CELEBRATIONS_ENABLED": "プロダクト公開時のお祝いアニメーション",
+        "CELEBRATIONS": "お祝いアニメーション",
         "DARK_THEME": "ダークテーマ",
         "DATE_FORMAT": "日付形式",
         "HOTKEYS": "ホットキーを有効化",
