@@ -2,7 +2,7 @@
     <v-expansion-panel-title>
         <v-icon
             :icon="disabled ? 'mdi-pause-circle-outline' : node.status === 'green' ? 'mdi-circle' : 'mdi-circle-outline'"
-            :color="disabled ? undefined : statusColor"
+            :color="disabled ? '' : statusColor"
             size="x-small"
             class="me-2"
             :class="{ 'text-medium-emphasis': disabled }"

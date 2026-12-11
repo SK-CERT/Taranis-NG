@@ -85,7 +85,7 @@
                     <v-text-field
                         v-model="localItem.api_key"
                         :label="t('settings.api_key')"
-                        :placeholder="keyStored ? t('common.stored_secret') : undefined"
+                        :placeholder="keyStored ? t('common.stored_secret') : ''"
                         :persistent-placeholder="keyStored"
                         :type="showApiKey ? 'text' : 'password'"
                         :append-inner-icon="showApiKey ? 'mdi-eye-off' : 'mdi-eye'"

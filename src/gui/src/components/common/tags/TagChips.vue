@@ -7,8 +7,8 @@
         <v-chip
             v-for="tag in adminTags"
             :key="`tag-${tag.id}`"
-            :color="tag.color || undefined"
-            :prepend-icon="tag.icon || undefined"
+            :color="tag.color || ''"
+            :prepend-icon="tag.icon || ''"
             :size="size"
             :title="tag.description || tagName(tag)"
             label
@@ -20,8 +20,8 @@
         <v-chip
             v-for="chip in statusChips"
             :key="`status-${chip.language}`"
-            :color="chip.tag.color || undefined"
-            :prepend-icon="chip.tag.icon || undefined"
+            :color="chip.tag.color || ''"
+            :prepend-icon="chip.tag.icon || ''"
             :size="size"
             :title="chip.title"
             label

@@ -59,7 +59,7 @@
                                     class="mdi-icon-picker__icon"
                                     :class="{ 'mdi-icon-picker__icon--selected': icon === modelValue }"
                                     :variant="icon === modelValue ? 'tonal' : 'text'"
-                                    :color="icon === modelValue ? 'primary' : undefined"
+                                    :color="icon === modelValue ? 'primary' : ''"
                                     :title="icon"
                                     :aria-label="icon"
                                     block

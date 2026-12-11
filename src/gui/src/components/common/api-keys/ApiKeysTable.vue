@@ -63,7 +63,7 @@
             <v-chip
                 size="small"
                 variant="tonal"
-                :color="asKey(item).restricted ? 'primary' : undefined"
+                :color="asKey(item).restricted ? 'primary' : ''"
                 :title="scopeTitle(asKey(item))"
                 data-test="api-key-scope"
             >
@@ -79,7 +79,7 @@
             <v-chip
                 size="small"
                 variant="tonal"
-                :color="asKey(item).allowed_ips.length ? 'primary' : undefined"
+                :color="asKey(item).allowed_ips.length ? 'primary' : ''"
                 :title="asKey(item).allowed_ips.join('\n')"
                 data-test="api-key-ips"
             >

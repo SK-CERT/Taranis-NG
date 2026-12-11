@@ -15,7 +15,7 @@
                 role="listitem"
                 size="x-small"
                 variant="tonal"
-                :href="isHttpUrl(entry.link.url) ? entry.link.url : undefined"
+                :href="isHttpUrl(entry.link.url) ? entry.link.url : ''"
                 target="_blank"
                 rel="noopener noreferrer"
                 :title="entry.link.url"

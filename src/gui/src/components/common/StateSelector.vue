@@ -18,7 +18,7 @@
                     v-if="item"
                     #prepend
                 >
-                    <v-icon :color="asStateItem(item).color">
+                    <v-icon :color="asStateItem(item).color || ''">
                         {{ asStateItem(item).icon }}
                     </v-icon>
                 </template>
@@ -27,7 +27,7 @@
         <template #selection="{ item }">
             <template v-if="item">
                 <v-icon
-                    :color="asStateItem(item).color"
+                    :color="asStateItem(item).color || ''"
                     class="me-2"
                 >
                     {{ asStateItem(item).icon }}

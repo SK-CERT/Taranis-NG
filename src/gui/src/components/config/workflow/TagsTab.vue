@@ -48,7 +48,7 @@
                 <template #item.icon="{ item }">
                     <v-icon
                         v-if="item.icon"
-                        :color="item.color || undefined"
+                        :color="item.color || ''"
                     >
                         {{ item.icon }}
                     </v-icon>

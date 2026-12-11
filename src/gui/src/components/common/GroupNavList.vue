@@ -14,7 +14,7 @@
         >
             <div class="group-navigation__content ma-1">
                 <v-icon
-                    :color="group.color || undefined"
+                    :color="group.color || ''"
                     size="22"
                 >
                     {{ group.icon }}

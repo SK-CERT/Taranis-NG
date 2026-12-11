@@ -50,7 +50,8 @@ const kk: typeof en = {
         itemsSelected: '{0} таңдалды',
         header: 'Айды енгізу',
         range: {
-            title: 'Айларды енгізу'
+            title: 'Айларды енгізу',
+            header: 'Айды енгізу'
         },
         ariaLabel: {
             previousYear: 'Алдыңғы жыл',
@@ -216,6 +217,9 @@ const kk: typeof en = {
             hexaInput: 'Мөлдірлігі бар HEX мәні',
             changeFormat: 'Түс пішімін өзгерту'
         }
+    },
+    passwordInput: {
+        toggle: 'Құпиясөзді көрсету'
     }
 }
 

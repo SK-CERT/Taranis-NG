@@ -1,7 +1,7 @@
 <template>
     <v-icon
         v-if="tag && tag.icon"
-        :color="tag.color || undefined"
+        :color="tag.color || ''"
         :title="tagName(tag)"
         size="small"
         :data-test="`tab-status-${status}`"

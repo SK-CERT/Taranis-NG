@@ -12,7 +12,7 @@
                     <v-btn
                         v-if="attribute.value"
                         :icon="copied ? 'mdi-check' : 'mdi-content-copy'"
-                        :color="copied ? 'success' : undefined"
+                        :color="copied ? 'success' : ''"
                         :title="t('assess.copy_value')"
                         :aria-label="t('assess.copy_value')"
                         variant="text"

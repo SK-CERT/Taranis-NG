@@ -57,7 +57,7 @@
                             variant="outlined"
                             density="compact"
                             hide-details
-                            :prepend-inner-icon="getSelectIcon(item)"
+                            :prepend-inner-icon="getSelectIcon(item) || ''"
                             :disabled="!canEditSettings"
                             @update:model-value="(val) => updateSetting(item, val)"
                         />

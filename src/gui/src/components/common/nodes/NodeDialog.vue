@@ -65,7 +65,7 @@
                         density="comfortable"
                         :type="showApiKey ? 'text' : 'password'"
                         :rules="config.apiKeyRequired && !keyStored ? [(v) => isNonBlankNodeApiKey(v) || t('error.required')] : []"
-                        :placeholder="keyStored ? t('common.stored_secret') : undefined"
+                        :placeholder="keyStored ? t('common.stored_secret') : ''"
                         :persistent-placeholder="keyStored"
                         :append-inner-icon="showApiKey ? 'mdi-eye-off' : 'mdi-eye'"
                         :disabled="saving"

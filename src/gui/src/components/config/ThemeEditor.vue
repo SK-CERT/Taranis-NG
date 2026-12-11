@@ -89,7 +89,7 @@
                                 />
                             </template>
                             <v-color-picker
-                                :model-value="values[token.key]"
+                                :model-value="values[token.key] || ''"
                                 :mode="token.allowsAlpha ? 'hexa' : 'hex'"
                                 :modes="token.allowsAlpha ? ['hexa'] : ['hex']"
                                 show-swatches

@@ -50,7 +50,7 @@
                     <template #append-inner>
                         <v-btn
                             :icon="copied ? 'mdi-check' : 'mdi-content-copy'"
-                            :color="copied ? 'success' : undefined"
+                            :color="copied ? 'success' : ''"
                             :title="t('api_keys.copy')"
                             :aria-label="t('api_keys.copy')"
                             variant="text"
