@@ -13,9 +13,14 @@
             block
             :disabled="disabled"
             :aria-label="`${label}: ${modelValue}`"
-            :title="hideLabel ? label : undefined"
             @click="openPicker"
         >
+            <v-tooltip
+                activator="parent"
+                :text="hideLabel ? label : undefined"
+                :disabled="!(hideLabel ? label : undefined)"
+                :open-delay="150"
+            />
             <v-icon
                 :icon="modelValue"
                 size="24"
@@ -60,11 +65,16 @@
                                     :class="{ 'mdi-icon-picker__icon--selected': icon === modelValue }"
                                     :variant="icon === modelValue ? 'tonal' : 'text'"
                                     :color="icon === modelValue ? 'primary' : undefined"
-                                    :title="icon"
                                     :aria-label="icon"
                                     block
                                     @click="selectIcon(icon)"
                                 >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="icon"
+                                        :disabled="!icon"
+                                        :open-delay="150"
+                                    />
                                     <v-icon
                                         :icon="icon"
                                         size="26"

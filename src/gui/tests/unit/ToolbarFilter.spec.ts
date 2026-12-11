@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { mount } from '@vue/test-utils'
@@ -80,4 +80,22 @@ describe('ToolbarFilter prepend slot', () => {
         expect(wrapper.find('button.probe').exists()).toBe(false)
         expect(wrapper.findComponent({ name: 'SearchField' }).exists()).toBe(true)
     })
+})
+
+it('updates the search model immediately and debounces the filter event', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountFilter({ 'search': '', 'onUpdate:search': () => {} })
+    try {
+        const search = wrapper.findComponent({ name: 'SearchField' })
+        search.vm.$emit('update:modelValue', 'admin')
+        expect(wrapper.emitted('update:search')).toEqual([['admin']])
+        expect(wrapper.emitted('update-filter')).toBeUndefined()
+
+        await wrapper.setProps({ search: 'admin' })
+        vi.advanceTimersByTime(800)
+        expect(wrapper.emitted('update-filter')).toEqual([[{ search: 'admin' }]])
+    } finally {
+        wrapper.unmount()
+        vi.useRealTimers()
+    }
 })

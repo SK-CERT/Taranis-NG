@@ -60,10 +60,11 @@ describe('NewsItemAttribute copy to clipboard', () => {
     })
 
     it('is labelled for assistive technology', () => {
-        const button = mountAttribute({}).find(COPY)
+        const wrapper = mountAttribute({})
+        const button = wrapper.find(COPY)
 
-        expect(button.attributes('aria-label')).toBe(button.attributes('title'))
-        expect(button.attributes('aria-label')).toBeTruthy()
+        expect(button.attributes('aria-label')).toBe('Copy value')
+        expect(wrapper.findComponent({ name: 'VTooltip' }).props('text')).toBe('Copy value')
     })
 
     it('offers no copy for an empty value or a file attachment', () => {

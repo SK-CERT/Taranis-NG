@@ -197,6 +197,23 @@ describe('fine-grained nested row actions', () => {
         expect(wrapper.vm.canEdit).toBe(false)
         expect(wrapper.vm.canDelete).toBe(false)
     })
+
+    it('saves an edit to the source row even when search changes its displayed index', async () => {
+        const wrapper = mountTable({
+            server: false,
+            searchable: true,
+            search: 'CVE-2',
+            modelValue: [{ value: 'CVE-1' }, { value: 'CVE-2' }]
+        })
+
+        await wrapper.get('tbody td').trigger('click')
+        expect(wrapper.vm.editedItem.value).toBe('CVE-2')
+        wrapper.vm.editedItem.value = 'CVE-3'
+        wrapper.getComponent(DialogToolbarStub).vm.$emit('save')
+        await flushPromises()
+
+        expect(wrapper.emitted('update:modelValue')).toEqual([[[{ value: 'CVE-1' }, { value: 'CVE-3' }]]])
+    })
 })
 
 describe('configuration permission coverage matrix', () => {

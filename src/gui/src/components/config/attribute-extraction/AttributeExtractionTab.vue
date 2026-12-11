@@ -1,31 +1,41 @@
 <template>
-    <v-container fluid>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
         <EditableEntityTable
             v-model="rows"
             v-model:dialog="dialog"
-            server
-            :items="rows"
+            managed
+            list-toolbar
             :title="t('attribute_extraction.title')"
             :headers="headers"
             :default-item="defaultRule"
             :add-title="t('attribute_extraction.add')"
+            add-button-label="attribute_extraction.add"
             :edit-title="t('attribute_extraction.edit')"
             :allow-add="canCreate"
             :allow-edit="canUpdate"
             :allow-delete="canDelete"
+            :row-actions-disabled="rulesBusy"
+            :save-disabled="rulesBusy"
             :loading="loading"
             :saving="saving"
             dialog-max-width="800"
-            searchable
             :no-data-text="t('attribute_extraction.none')"
             @save="onSave"
             @delete="onDelete"
         >
             <template #item.enabled="{ item }">
-                <v-icon
-                    :icon="asRule(item).enabled ? 'mdi-check-circle' : 'mdi-minus-circle-outline'"
-                    :color="asRule(item).enabled ? 'success' : 'disabled'"
-                    size="small"
+                <v-switch
+                    :model-value="asRule(item).enabled"
+                    :aria-label="asRule(item).name"
+                    :disabled="!canToggle || asRule(item).id == null"
+                    :loading="togglingRule === asRule(item).id"
+                    color="primary"
+                    density="compact"
+                    hide-details
+                    @update:model-value="(enabled) => toggleRuleEnabled(asRule(item), enabled === true)"
                 />
             </template>
 
@@ -155,7 +165,6 @@
         <ConfirmationDialog
             v-model="deleteDialog"
             :message="isolateAuto(ruleToDelete?.name)"
-            max-width="600px"
             @confirm="confirmDelete"
         />
     </v-container>
@@ -165,12 +174,11 @@
     import { computed, onMounted, ref, watch } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useConfigStore } from '@/stores/config'
-    import { useSettingsStore } from '@/stores/settings'
-    import { Settings } from '@/types/settings'
     import { createNewAttributeExtractionRule, deleteAttributeExtractionRule, updateAttributeExtractionRule } from '@/api/config'
     import EditableEntityTable from '@/components/common/EditableEntityTable.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import { useAuth } from '@/composables/useAuth'
+    import { useOptimisticToggle } from '@/composables/useOptimisticToggle'
 
     type GroupRef = { id: string }
 
@@ -189,7 +197,6 @@
 
     const { t } = useI18n()
     const configStore = useConfigStore()
-    const settingsStore = useSettingsStore()
     const { checkPermission } = useAuth()
 
     const canCreate = computed(() => checkPermission('CONFIG_ATTRIBUTE_EXTRACTION_CREATE'))
@@ -206,7 +213,12 @@
     const dialogError = ref('')
     // The table deletes on a single click, and a rule is live configuration every collector runs.
     const deleteDialog = ref(false)
+    const deleting = ref(false)
     const ruleToDelete = ref<ExtractionRule | null>(null)
+
+    const { busyId: togglingRule, toggle } = useOptimisticToggle()
+    const rulesBusy = computed(() => loading.value || deleting.value || togglingRule.value !== null)
+    const canToggle = computed(() => canUpdate.value && !rulesBusy.value && !saving.value)
 
     const FIRST_STRONG_ISOLATE = '\u2068'
     const POP_DIRECTIONAL_ISOLATE = '\u2069'
@@ -226,14 +238,14 @@
         return data?.error || String(error)
     }
 
-    const headers = [
+    const headers = computed(() => [
         { title: t('attribute_extraction.enabled'), key: 'enabled', sortable: false, width: '90px' },
         { title: t('attribute_extraction.name'), key: 'name' },
         { title: t('attribute_extraction.attribute_key'), key: 'attribute_key' },
         { title: t('attribute_extraction.pattern'), key: 'pattern', sortable: false },
         { title: t('attribute_extraction.source_groups'), key: 'osint_source_groups', sortable: false },
-        { title: t('settings.actions'), key: 'actions', sortable: false, width: '110px' }
-    ]
+        { title: t('common.actions'), key: 'actions', sortable: false, align: 'end' as const, width: '110px' }
+    ])
 
     const asRule = (item: unknown): ExtractionRule => item as ExtractionRule
 
@@ -262,12 +274,16 @@
     // Patterns are validated by the server only: they are Python regular expressions, and a
     // browser RegExp rejects valid Python syntax such as (?P<name>...) and inline flags (?i).
 
+    const loadRules = async (): Promise<void> => {
+        await configStore.loadAttributeExtractionRules({ search: '' })
+        rows.value = ((configStore.attributeExtractionRules?.items ?? []) as Record<string, unknown>[]).map(fromApi)
+    }
+
     const loadData = async (): Promise<void> => {
         loading.value = true
         errorMessage.value = ''
         try {
-            await configStore.loadAttributeExtractionRules({ search: '' })
-            rows.value = ((configStore.attributeExtractionRules?.items ?? []) as Record<string, unknown>[]).map(fromApi)
+            await loadRules()
             await configStore.loadOSINTSourceGroups({ search: '' })
         } catch (error) {
             errorMessage.value = apiErrorMessage(error)
@@ -286,6 +302,22 @@
         ...(rule as unknown as ExtractionRule),
         osint_source_groups: ((rule['osint_source_groups'] as GroupRef[] | undefined) ?? []).map((group) => String(group.id))
     })
+
+    const toggleRuleEnabled = async (item: ExtractionRule, enabled: boolean): Promise<void> => {
+        const { id } = item
+        if (!canToggle.value || id == null) return
+        errorMessage.value = ''
+        await toggle(item as ExtractionRule & { id: number }, enabled, {
+            save: (value) => updateAttributeExtractionRule(toPayload({ ...item, enabled: value })),
+            reload: () =>
+                loadRules().catch((error: unknown) => {
+                    errorMessage.value = apiErrorMessage(error)
+                }),
+            onError: (error) => {
+                errorMessage.value = apiErrorMessage(error)
+            }
+        })
+    }
 
     const onSave = async (item: ExtractionRule, { isNew }: { isNew: boolean }): Promise<void> => {
         saving.value = true
@@ -313,6 +345,7 @@
 
     const confirmDelete = async (): Promise<void> => {
         if (!ruleToDelete.value) return
+        deleting.value = true
         errorMessage.value = ''
         try {
             await deleteAttributeExtractionRule(ruleToDelete.value)
@@ -320,6 +353,7 @@
         } catch (error) {
             errorMessage.value = apiErrorMessage(error)
         } finally {
+            deleting.value = false
             ruleToDelete.value = null
         }
     }
@@ -329,6 +363,8 @@
 
 <style scoped>
     .pattern-cell {
+        display: block;
+        min-inline-size: 15rem;
         font-size: 0.8rem;
         word-break: break-all;
     }

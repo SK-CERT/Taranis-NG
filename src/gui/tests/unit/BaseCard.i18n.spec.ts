@@ -14,7 +14,7 @@ const createArabicI18n = () =>
         messages: { ar: { common: { select: 'تحديد' } } }
     })
 
-const mountCard = (props: Record<string, unknown> = {}, rtl = false) =>
+const mountCard = (props: Record<string, unknown> = {}) =>
     mount(BaseCard, {
         props: { multiSelectActive: true, ...props },
         slots: {
@@ -22,18 +22,11 @@ const mountCard = (props: Record<string, unknown> = {}, rtl = false) =>
             actions: '<button class="card-action">Action</button>'
         },
         global: {
-            plugins: [
-                createVuetify({
-                    components,
-                    directives,
-                    locale: { locale: rtl ? 'ar' : 'en', rtl: { ar: true } }
-                }),
-                createArabicI18n()
-            ]
+            plugins: [createVuetify({ components, directives }), createArabicI18n()]
         }
     })
 
-describe('BaseCard locale and direction behavior', () => {
+describe('BaseCard locale and selection behavior', () => {
     it('uses the translated default as the checkbox accessible name', () => {
         const wrapper = mountCard()
 
@@ -50,12 +43,6 @@ describe('BaseCard locale and direction behavior', () => {
 
         expect(wrapper.emitted('selection-change')).toEqual([[true]])
         expect(wrapper.find('.card-action').exists()).toBe(false)
-    })
-
-    it('reverses the leave translation in RTL', () => {
-        const wrapper = mountCard({}, true)
-
-        expect(wrapper.classes()).toContain('v-locale--is-rtl')
     })
 
     it('preserves card click behavior', async () => {

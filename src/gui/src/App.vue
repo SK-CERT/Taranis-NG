@@ -26,7 +26,9 @@
                 document-scroll
             >
                 <template #content>
-                    <router-view />
+                    <v-defaults-provider :defaults="configurationDefaults">
+                        <router-view />
+                    </v-defaults-provider>
                 </template>
             </ViewLayout>
             <router-view v-else-if="isAuth || route.path === '/login'" />
@@ -75,6 +77,7 @@
     const isAuth = computed(() => authStore.isAuthenticated)
     const showNavigation = computed(() => isAuth.value && route.value.name !== 'dashboard')
     const isConfigurationRoute = computed(() => route.value.path === '/config' || route.value.path.startsWith('/config/'))
+    const configurationDefaults = { VDialog: { transition: 'dialog-transition' } }
 
     // vue-i18n and Vuetify keep separate locale state. Keep both, as well as the
     // browser's language metadata and writing direction, aligned at runtime.
@@ -450,41 +453,40 @@
         box-shadow: 0 4px 8px -4px rgba(var(--v-shadow-color), 0.28);
     }
 
-    .configuration-view .v-data-table .v-data-table__th {
+    :is(.configuration-view .v-data-table .v-data-table__th, .config-table.v-table th) {
         height: 36px !important;
         padding-inline: 10px !important;
         font-size: 0.74rem;
     }
 
-    .configuration-view .v-data-table .v-data-table__td {
+    :is(.configuration-view .v-data-table:where(:not(.config-table)) .v-data-table__td, .config-table.v-table td) {
         height: 40px !important;
         padding: 4px 10px !important;
     }
 
-    .configuration-view .v-data-table thead tr {
+    :is(.configuration-view .v-data-table, .config-table.v-table) thead tr {
         height: 36px !important;
     }
 
-    .configuration-view .v-data-table tbody tr {
+    :is(.configuration-view .v-data-table, .config-table.v-table) tbody tr {
         height: 40px !important;
     }
 
-    .configuration-view .v-data-table .v-btn--icon {
+    :is(.configuration-view .v-data-table, .config-table.v-table) .v-btn--icon {
         width: 30px !important;
         height: 30px !important;
         min-width: 30px !important;
     }
 
-    .configuration-view .v-data-table .v-btn--icon .v-icon {
+    :is(.configuration-view .v-data-table, .config-table.v-table) .v-btn--icon .v-icon {
         font-size: 20px !important;
     }
 
-    .configuration-view .v-data-table .v-input,
-    .configuration-view .v-data-table .v-field {
+    :is(.configuration-view .v-data-table, .config-table.v-table) :is(.v-input, .v-field) {
         --v-input-control-height: 32px;
     }
 
-    .configuration-view .v-data-table,
+    .configuration-view .v-data-table:not(.config-table),
     .settings-table {
         overflow: hidden;
         border: 2px solid var(--review-panel-border) !important;
@@ -498,12 +500,43 @@
     }
 
     .configuration-view .v-data-table tbody tr,
+    .config-table.v-table tbody tr,
     .settings-table tbody tr {
         background: var(--review-list-row);
     }
 
     .configuration-view .v-data-table tbody tr:hover,
+    .config-table.v-table tbody tr:hover,
     .settings-table tbody tr:hover {
         background: var(--review-list-row-hover);
+    }
+
+    /* A table card owns the frame. The table wrapper handles scrolling so wide
+       columns and long lists stay inside the card. Collector panels use the same frame. */
+    .config-table-card:is(.v-card, .v-expansion-panel) {
+        min-width: 0;
+        margin-block-start: 8px;
+        border: 1px solid var(--review-list-border);
+        border-radius: 6px;
+        background: var(--review-list-row);
+        box-shadow: none;
+    }
+
+    .config-table.v-table .v-table__wrapper {
+        max-height: min(65dvh, 48rem);
+        overflow: auto;
+    }
+
+    .config-table.v-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        white-space: nowrap;
+        background: var(--filter-controls-bg);
+    }
+
+    .config-table__actions {
+        text-align: end;
+        white-space: nowrap;
     }
 </style>

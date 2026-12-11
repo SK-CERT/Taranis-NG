@@ -104,13 +104,11 @@ test.describe('Configure environment: nodes + product format + publishing channe
 
     test('should add a collectors node via the GUI', async ({ page }) => {
         await login(page)
-        // Collectors nodes no longer have a tab of their own: they are managed from the OSINT
-        // Sources tab, where the toolbar's Add New adds a node and each node's own panel has an
-        // Add New for a source. Scope to the toolbar so those two never resolve together.
+        // The toolbar on the OSINT Sources tab manages collector nodes.
         await page.goto('/config/collectors')
         await page.getByRole('tab', { name: 'OSINT Sources' }).waitFor({ state: 'visible', timeout: 10000 })
 
-        await page.locator('.config-list-toolbar').getByRole('button', { name: 'Add New' }).click()
+        await page.locator('.config-list-toolbar').getByRole('button', { name: 'Add collector' }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible({ timeout: 5000 })
 
@@ -227,7 +225,7 @@ test.describe('Configure environment: nodes + product format + publishing channe
 
         // A source is added from the panel of the node that will collect it.
         const panel = page.locator('.v-expansion-panel').filter({ hasText: 'E2E Collectors Node' })
-        await panel.locator('.v-expansion-panel-title').getByRole('button', { name: 'Add New' }).click()
+        await panel.locator('.v-expansion-panel-title').getByRole('button', { name: 'Add source' }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible({ timeout: 5000 })
 
@@ -261,6 +259,6 @@ test.describe('Configure environment: nodes + product format + publishing channe
         await expect(dialog).toHaveCount(0, { timeout: 10000 })
 
         // Verify the source appears in the list.
-        await expect(page.getByText(sourceName)).toBeVisible({ timeout: 5000 })
+        await expect(panel.getByRole('cell', { name: sourceName, exact: true })).toBeVisible({ timeout: 5000 })
     })
 })

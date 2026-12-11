@@ -1331,7 +1331,7 @@
         "processing_items": "항목 {count}개 처리 중… | 항목 {count}개 처리 중…",
         "deleting_items": "항목 {count}개 삭제 중… | 항목 {count}개 삭제 중…",
         "messagebox": {
-            "delete": "다음 항목을 삭제하시겠습니까?",
+            "delete": "항목을 삭제하시겠습니까?",
             "delete_confirm": "“{name}”을(를) 삭제하시겠습니까?",
             "delete_confirm_item": "이 항목을 삭제하시겠습니까?",
             "remove": "다음 항목을 제거하시겠습니까?"
@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "여기에서 OSINT 소스 그룹을(를) 관리할 수 있습니다.",
             "add_new": "새 OSINT 소스 그룹 추가",
+            "add_group": "소스 그룹 추가",
             "edit": "OSINT 소스 그룹 편집",
             "error": "OSINT 소스 그룹을(를) 저장할 수 없습니다",
             "name": "이름",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "여기에서 OSINT 소스을(를) 관리할 수 있습니다.",
             "add_new": "새 OSINT 소스 추가",
+            "add_source": "소스 추가",
             "edit": "OSINT 소스 편집",
             "node": "수집기 노드",
             "collector": "수집기",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "여기에서 수집기 노드을(를) 관리할 수 있습니다.",
             "add_new": "새 수집기 노드 추가",
+            "add_collector": "수집기 추가",
             "edit": "수집기 노드 편집",
             "error": "수집기 노드에 연결할 수 없습니다",
             "name": "이름",

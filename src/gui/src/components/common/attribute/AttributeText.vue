@@ -46,15 +46,23 @@
                             v-if="values.length > 1 && !language"
                             class="reorder-controls d-flex align-center"
                         >
-                            <v-icon
-                                class="drag-handle"
-                                size="small"
-                                draggable="true"
-                                :title="$t('report_item.tooltip.drag_to_reorder')"
-                                :icon="ICONS.DRAG_HANDLE"
-                                @dragstart="onDragStart(index, $event)"
-                                @dragend="onDragEnd"
-                            />
+                            <v-tooltip
+                                :text="$t('report_item.tooltip.drag_to_reorder')"
+                                :open-delay="150"
+                            >
+                                <template #activator="{ props: tooltipProps }">
+                                    <v-icon
+                                        v-bind="tooltipProps"
+                                        class="drag-handle"
+                                        size="small"
+                                        draggable="true"
+                                        :aria-label="$t('report_item.tooltip.drag_to_reorder')"
+                                        :icon="ICONS.DRAG_HANDLE"
+                                        @dragstart="onDragStart(index, $event)"
+                                        @dragend="onDragEnd"
+                                    />
+                                </template>
+                            </v-tooltip>
                             <span class="text-number text--disabled">{{ index + 1 }}.</span>
                             <div class="reorder-arrows d-flex flex-column ms-1">
                                 <v-btn
@@ -63,18 +71,32 @@
                                     size="x-small"
                                     :icon="ICONS.ARROW_UP"
                                     :disabled="index === 0 || value.locked === true"
-                                    :title="$t('report_item.tooltip.move_up')"
+                                    :aria-label="$t('report_item.tooltip.move_up')"
                                     @click="moveUp(index)"
-                                />
+                                >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="$t('report_item.tooltip.move_up')"
+                                        :disabled="!$t('report_item.tooltip.move_up')"
+                                        :open-delay="150"
+                                    />
+                                </v-btn>
                                 <v-btn
                                     variant="text"
                                     density="compact"
                                     size="x-small"
                                     :icon="ICONS.ARROW_DOWN"
                                     :disabled="index === values.length - 1 || value.locked === true"
-                                    :title="$t('report_item.tooltip.move_down')"
+                                    :aria-label="$t('report_item.tooltip.move_down')"
                                     @click="moveDown(index)"
-                                />
+                                >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="$t('report_item.tooltip.move_down')"
+                                        :disabled="!$t('report_item.tooltip.move_down')"
+                                        :open-delay="150"
+                                    />
+                                </v-btn>
                             </div>
                         </div>
                     </template>

@@ -31,7 +31,7 @@ test.describe('Attribute extraction rules', () => {
         const dialog = page.locator('.v-dialog.v-overlay--active')
 
         // A Python-only pattern: named group and inline flag, which a browser RegExp rejects.
-        await page.getByRole('button', { name: 'Add New' }).click()
+        await page.getByRole('button', { name: 'Add extraction rule' }).click()
         await expect(dialog).toBeVisible({ timeout: 5000 })
         await fillRule(dialog, { name, key: 'TICKET', pattern: '(?i)inc-(?P<number>\\d+)' })
         await dialog.getByRole('button', { name: 'Save' }).click()
@@ -39,7 +39,7 @@ test.describe('Attribute extraction rules', () => {
         await expect(rowFor(page, name)).toBeVisible({ timeout: 10000 })
 
         // The same name again: the server refuses, and says why where the user is looking.
-        await page.getByRole('button', { name: 'Add New' }).click()
+        await page.getByRole('button', { name: 'Add extraction rule' }).click()
         await expect(dialog).toBeVisible({ timeout: 5000 })
         await fillRule(dialog, { name, key: 'TICKET', pattern: 'INC-\\d+' })
         await dialog.getByRole('button', { name: 'Save' }).click()
@@ -50,14 +50,14 @@ test.describe('Attribute extraction rules', () => {
         await expect(dialog).toHaveCount(0, { timeout: 5000 })
 
         // Deleting asks first, and cancelling keeps the rule.
-        await rowFor(page, name).locator('button[title="Delete"]').click()
+        await rowFor(page, name).locator('button[aria-label="Delete"]').click()
         await expect(dialog).toContainText(name, { timeout: 5000 })
         await dialog.getByRole('button', { name: 'Cancel' }).click()
         await expect(dialog).toHaveCount(0, { timeout: 5000 })
         await expect(rowFor(page, name)).toBeVisible()
 
         // Confirming deletes it.
-        await rowFor(page, name).locator('button[title="Delete"]').click()
+        await rowFor(page, name).locator('button[aria-label="Delete"]').click()
         await dialog.getByRole('button', { name: 'Delete' }).click()
         await expect(rowFor(page, name)).toHaveCount(0, { timeout: 10000 })
     })

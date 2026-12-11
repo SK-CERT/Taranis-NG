@@ -1331,7 +1331,7 @@
         "processing_items": "İşlenen öğe yok… | {count} öğe işleniyor… | {count} öğe işleniyor…",
         "deleting_items": "Silinen öğe yok… | {count} öğe siliniyor… | {count} öğe siliniyor…",
         "messagebox": {
-            "delete": "Aşağıdaki öğeyi silmek istediğinizden emin misiniz?",
+            "delete": "Öğe silinsin mi?",
             "delete_confirm": "“{name}” öğesini silmek istediğinizden emin misiniz?",
             "delete_confirm_item": "Bu öğeyi silmek istediğinizden emin misiniz?",
             "remove": "Aşağıdaki öğeyi kaldırmak istediğinizden emin misiniz?"
@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Osint kaynak grupları buradan yönetilebilir.",
             "add_new": "Yeni OSINT kaynak grubu ekle",
+            "add_group": "Kaynak grubu ekle",
             "edit": "Osint kaynak grubunu düzenle",
             "error": "Bu OSINT kaynak grubu kaydedilemedi",
             "name": "Ad",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Osint kaynakları buradan yönetilebilir.",
             "add_new": "Yeni OSINT kaynağı ekle",
+            "add_source": "Kaynak ekle",
             "edit": "Osint kaynağını düzenle",
             "node": "Toplayıcı düğümü",
             "collector": "Toplayıcı",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Toplayıcı düğümleri buradan yönetilebilir.",
             "add_new": "Yeni toplayıcı düğümü ekle",
+            "add_collector": "Toplayıcı ekle",
             "edit": "Toplayıcı düğümünü düzenle",
             "error": "Toplayıcı düğümüne bağlanılamadı",
             "name": "Ad",

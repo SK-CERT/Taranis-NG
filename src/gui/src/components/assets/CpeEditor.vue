@@ -37,23 +37,37 @@
                 <bdi dir="auto">{{ value }}</bdi>
             </template>
             <template #item.actions="{ item, index }">
-                <v-btn
-                    :title="t('common.edit')"
-                    :aria-label="t('common.edit')"
-                    icon="mdi-pencil"
-                    variant="text"
-                    size="small"
-                    @click="openEditDialog(item, index)"
-                />
-                <v-btn
-                    :title="t('common.delete')"
-                    :aria-label="t('common.delete')"
-                    icon="mdi-delete"
-                    variant="text"
-                    size="small"
-                    color="error"
-                    @click="remove(index)"
-                />
+                <v-tooltip
+                    :text="t('common.edit')"
+                    :open-delay="150"
+                >
+                    <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                            v-bind="tooltipProps"
+                            :aria-label="t('common.edit')"
+                            icon="mdi-pencil"
+                            variant="text"
+                            size="small"
+                            @click="openEditDialog(item, index)"
+                        />
+                    </template>
+                </v-tooltip>
+                <v-tooltip
+                    :text="t('common.delete')"
+                    :open-delay="150"
+                >
+                    <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                            v-bind="tooltipProps"
+                            :aria-label="t('common.delete')"
+                            icon="mdi-delete"
+                            variant="text"
+                            size="small"
+                            color="error"
+                            @click="remove(index)"
+                        />
+                    </template>
+                </v-tooltip>
             </template>
 
             <template #no-data>

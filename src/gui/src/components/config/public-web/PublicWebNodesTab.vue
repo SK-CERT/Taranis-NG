@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <ToolbarFilter
             :total-count="configStore.publicWebNodes.total_count"
@@ -16,15 +16,23 @@
             </template>
         </ToolbarFilter>
 
+        <v-card
+            v-if="nodesLoaded && !nodes.length"
+            class="config-table-card"
+        >
+            <v-card-text class="text-center text-medium-emphasis">{{ t('common.no_data') }}</v-card-text>
+        </v-card>
+
         <v-expansion-panels
             v-model="openPanels"
             multiple
-            class="mt-2"
         >
             <v-expansion-panel
                 v-for="node in nodes"
                 :key="node.id"
                 :value="node.id"
+                :elevation="0"
+                class="config-table-card"
             >
                 <NodePanelTitle
                     :node="node"
@@ -36,18 +44,29 @@
                     @delete="askDeleteNode(node)"
                 >
                     <template #toggle>
-                        <v-switch
-                            :model-value="node.enabled !== false"
-                            color="primary"
-                            density="compact"
-                            hide-details
-                            :disabled="!canUpdate || togglingNode === node.id"
-                            :loading="togglingNode === node.id"
-                            :title="t('public_web.nodes.enabled')"
-                            :aria-label="t('public_web.nodes.enabled')"
-                            data-test="node-enabled"
-                            @update:model-value="(val) => toggleNodeEnabled(node, val)"
-                        />
+                        <v-tooltip
+                            :text="t('public_web.nodes.enabled')"
+                            :open-delay="150"
+                        >
+                            <template #activator="{ props: tooltipProps }">
+                                <span
+                                    v-bind="tooltipProps"
+                                    class="d-inline-flex"
+                                >
+                                    <v-switch
+                                        :model-value="node.enabled !== false"
+                                        color="primary"
+                                        density="compact"
+                                        hide-details
+                                        :disabled="!canUpdate || togglingNode === node.id"
+                                        :loading="togglingNode === node.id"
+                                        :aria-label="t('public_web.nodes.enabled')"
+                                        data-test="node-enabled"
+                                        @update:model-value="(val) => toggleNodeEnabled(node, val)"
+                                    />
+                                </span>
+                            </template>
+                        </v-tooltip>
                     </template>
                     <template #add>
                         <NewPublicWeb
@@ -77,26 +96,30 @@
                         type="info"
                         variant="tonal"
                         density="compact"
-                        class="mb-2"
+                        class="mx-3 mb-2"
                         data-test="node-disabled-notice"
                     >
                         {{ t('public_web.nodes.disabled_notice') }}
                     </v-alert>
-                    <v-table density="compact">
+                    <v-table
+                        density="compact"
+                        class="config-table"
+                    >
                         <thead>
                             <tr>
                                 <th>{{ t('public_web.webs.enabled') }}</th>
                                 <th>{{ t('public_web.webs.name') }}</th>
                                 <th>{{ t('public_web.webs.hostname') }}</th>
                                 <th>{{ t('public_web.webs.languages') }}</th>
-                                <th class="text-end">{{ t('public_web.webs.actions') }}</th>
+                                <th class="config-table__actions">{{ t('public_web.webs.actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr
                                 v-for="web in websByNode[node.id] || []"
                                 :key="web.id"
-                                :class="{ 'text-medium-emphasis': web.enabled === false }"
+                                :class="{ 'text-medium-emphasis': web.enabled === false, 'cursor-pointer': canUpdate }"
+                                @click="canUpdate && shouldOpenOnRowClick($event) && editWeb(node.id, web)"
                             >
                                 <td>
                                     <v-switch
@@ -112,20 +135,15 @@
                                 <td>{{ web.name }}</td>
                                 <td>{{ web.hostname }}</td>
                                 <td>{{ (web.config && web.config.languages ? web.config.languages : []).join(', ') }}</td>
-                                <td class="text-end">
-                                    <v-btn
+                                <td class="config-table__actions">
+                                    <ActionButton
                                         v-if="canUpdate"
-                                        icon="mdi-pencil"
-                                        size="x-small"
-                                        variant="text"
+                                        action="edit"
                                         @click="editWeb(node.id, web)"
                                     />
-                                    <v-btn
+                                    <ActionButton
                                         v-if="canDelete"
-                                        icon="mdi-delete"
-                                        size="x-small"
-                                        variant="text"
-                                        color="error"
+                                        action="delete"
                                         @click="askDeleteWeb(node.id, web)"
                                     />
                                 </td>
@@ -145,31 +163,12 @@
         </v-expansion-panels>
 
         <!-- Delete confirmation -->
-        <v-dialog
+        <ConfirmationDialog
             v-model="confirmDelete.show"
-            max-width="420"
-        >
-            <v-card>
-                <v-card-title>{{ t('public_web.confirm_delete_title') }}</v-card-title>
-                <v-card-text>{{ confirmDelete.message }}</v-card-text>
-                <v-card-actions>
-                    <v-spacer />
-                    <v-btn
-                        variant="text"
-                        @click="confirmDelete.show = false"
-                    >
-                        {{ t('common.cancel') }}
-                    </v-btn>
-                    <v-btn
-                        color="error"
-                        variant="tonal"
-                        @click="performDelete"
-                    >
-                        {{ t('common.delete') }}
-                    </v-btn>
-                </v-card-actions>
-            </v-card>
-        </v-dialog>
+            :message="confirmDelete.message"
+            title-key="public_web.confirm_delete_title"
+            @confirm="performDelete"
+        />
     </v-container>
 </template>
 
@@ -188,12 +187,14 @@
     } from '@/api/config'
     import { ICONS } from '@/config/ui-constants'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
+    import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import NewPublicWebNode from '@/components/config/public-web/NewPublicWebNode.vue'
     import NodePanelTitle from '@/components/common/nodes/NodePanelTitle.vue'
     import { useOptimisticToggle } from '@/composables/useOptimisticToggle'
     import NewPublicWeb from '@/components/config/public-web/NewPublicWeb.vue'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type NodeItem = {
         id: number
@@ -234,6 +235,7 @@
     const canDelete = computed(() => checkPermission('CONFIG_PUBLIC_WEB_NODE_DELETE'))
 
     const nodes = computed<NodeItem[]>(() => (configStore.publicWebNodes.items as NodeItem[]) || [])
+    const nodesLoaded = ref(false)
 
     async function loadNodes(): Promise<void> {
         try {
@@ -246,6 +248,8 @@
             openPanels.value = nodes.value.map((node) => node.id)
         } catch (error) {
             console.error('Error loading public-web nodes:', error)
+        } finally {
+            nodesLoaded.value = true
         }
     }
 
@@ -376,8 +380,6 @@
         } catch (error) {
             console.error('Error deleting:', error)
             notifyDeleteError(error)
-        } finally {
-            confirmDelete.value.show = false
         }
     }
 
@@ -421,3 +423,9 @@
         document.removeEventListener('visibilitychange', handleVisibilityChange)
     })
 </script>
+
+<style scoped>
+    .config-table-card :deep(.v-expansion-panel-text__wrapper) {
+        padding: 8px 0 0;
+    }
+</style>

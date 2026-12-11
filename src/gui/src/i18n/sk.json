@@ -1331,7 +1331,7 @@
         "processing_items": "Nespracúvajú sa žiadne položky… | Spracúva sa {count} položka… | Spracúvajú sa {count} položky… | Spracúva sa {count} položiek…",
         "deleting_items": "Neodstraňujú sa žiadne položky… | Odstraňuje sa {count} položka… | Odstraňujú sa {count} položky… | Odstraňuje sa {count} položiek…",
         "messagebox": {
-            "delete": "Ste si istý, že chcete zmazať túto položku?",
+            "delete": "Zmazať položku?",
             "delete_confirm": "Naozaj chcete zmazať „{name}“?",
             "delete_confirm_item": "Naozaj chcete zmazať túto položku?",
             "remove": "Ste si istý, že chcete odstrániť túto položku?"
@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Tu môžete spravovať skupiny zdrojov OSINT.",
             "add_new": "Pridať novú skupinu OSINT zdrojov",
+            "add_group": "Pridať skupinu zdrojov",
             "edit": "Upraviť skupinu OSINT zdrojov",
             "error": "Nepodarilo sa uložiť skupinu OSINT zdrojov",
             "name": "Názov",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Tu môžete spravovať zdroje OSINT.",
             "add_new": "Pridať nový OSINT zdroj",
+            "add_source": "Pridať zdroj",
             "edit": "Upraviť OSINT zdroj",
             "node": "Inštancia kolektoru",
             "collector": "Kolektor",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Tu môžete spravovať uzly zberačov.",
             "add_new": "Pridať novú inštanciu kolektora",
+            "add_collector": "Pridať kolektor",
             "edit": "Upraviť inštanciu kolektora",
             "error": "Nepodarilo sa pripojiť na zadaný server",
             "name": "Meno",

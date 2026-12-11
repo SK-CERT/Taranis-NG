@@ -1331,7 +1331,7 @@
         "processing_items": "{count} 件を処理中… | {count} 件を処理中…",
         "deleting_items": "{count} 件を削除中… | {count} 件を削除中…",
         "messagebox": {
-            "delete": "次の項目を削除してもよろしいですか？",
+            "delete": "項目を削除しますか？",
             "delete_confirm": "「{name}」を削除してもよろしいですか？",
             "delete_confirm_item": "この項目を削除してもよろしいですか？",
             "remove": "次の項目を取り除いてもよろしいですか？"
@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "ここではOSINTソースグループを管理できます。",
             "add_new": "新規OSINTソースグループを追加",
+            "add_group": "ソースグループを追加",
             "edit": "OSINTソースグループを編集",
             "error": "OSINTソースグループを保存できませんでした",
             "name": "名前",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "ここではOSINTソースを管理できます。",
             "add_new": "新規OSINTソースを追加",
+            "add_source": "ソースを追加",
             "edit": "OSINTソースを編集",
             "node": "コレクターノード",
             "collector": "コレクター",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "ここではコレクターノードを管理できます。",
             "add_new": "新規コレクターノードを追加",
+            "add_collector": "コレクターを追加",
             "edit": "コレクターノードを編集",
             "error": "コレクターノードに接続できませんでした",
             "name": "名前",

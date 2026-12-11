@@ -1,37 +1,33 @@
 <template>
-    <v-container fluid>
-        <v-card>
-            <!-- Toolbar -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <SearchField
-                            v-model="search"
-                            :width="350"
-                        />
-                    </v-col>
-                    <v-col
-                        cols="4"
-                        class="text-end"
-                    >
-                        <NewACL
-                            :edit-item="editItem"
-                            @saved="handleSaved"
-                            @update:model-value="onDialogChange"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            v-model:search="search"
+            :total-count="configStore.acls.total_count"
+            total-count-title="access_management.acls.total_count"
+        >
+            <template #addbutton>
+                <NewACL
+                    :edit-item="editItem"
+                    @saved="handleSaved"
+                    @update:model-value="onDialogChange"
+                />
+            </template>
+        </ToolbarFilter>
 
-            <!-- Data Table -->
+        <v-card class="config-table-card">
             <v-data-table
+                class="config-table"
+                density="compact"
                 :headers="headers"
                 :aria-busy="loading"
                 :items="configStore.acls.items"
                 :items-per-page="-1"
                 :search="search"
                 item-key="id"
-                class="elevation-1"
+                v-on="canUpdate ? { 'click:row': handleRowEdit } : {}"
             >
                 <template
                     v-if="loading"
@@ -61,18 +57,20 @@
                 </template>
 
                 <template #item.actions="{ item }">
-                    <ActionButton
-                        action="edit"
-                        :title="t('common.edit')"
-                        class="me-1"
-                        @click="handleEdit(asACLItem(item))"
-                    />
-                    <ActionButton
-                        v-if="canDelete"
-                        action="delete"
-                        :title="t('common.delete')"
-                        @click="handleDelete(asACLItem(item))"
-                    />
+                    <div class="d-inline-flex flex-nowrap">
+                        <ActionButton
+                            action="edit"
+                            :title="t('common.edit')"
+                            class="me-1"
+                            @click="handleEdit(asACLItem(item))"
+                        />
+                        <ActionButton
+                            v-if="canDelete"
+                            action="delete"
+                            :title="t('common.delete')"
+                            @click="handleDelete(asACLItem(item))"
+                        />
+                    </div>
                 </template>
             </v-data-table>
         </v-card>
@@ -80,7 +78,6 @@
         <ConfirmationDialog
             v-model="deleteDialog"
             :message="itemToDelete?.name || ''"
-            max-width="600px"
             @confirm="confirmDelete"
         />
     </v-container>
@@ -96,9 +93,10 @@
     import { aclItemTypeLabel } from '@/components/config/access-management/aclItemTypes'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type HeaderEntry = {
         title: string
@@ -118,6 +116,7 @@
     const { t } = useI18n()
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
+    const canUpdate = computed(() => checkPermission('CONFIG_ACL_UPDATE'))
     const canDelete = computed(() => checkPermission('CONFIG_ACL_DELETE'))
 
     const search = ref('')
@@ -148,6 +147,10 @@
             pendingLoads--
             loading.value = pendingLoads > 0
         }
+    }
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: ACLItem }): void => {
+        if (shouldOpenOnRowClick(event)) handleEdit(item)
     }
 
     const handleEdit = (item: ACLItem): void => {

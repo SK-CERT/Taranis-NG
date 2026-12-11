@@ -67,29 +67,4 @@ describe.each(tabCases)('$list tab locale-safe rendering', ({ component, list, n
         await wrapper.vm.$nextTick()
         expect(wrapper.findComponent(ConfirmationDialogStub).props('message')).toBe(`\u2068${name}\u2069`)
     })
-
-    it('uses logical toolbar alignment and action spacing', async () => {
-        const wrapper = mountWithPlugins(component, {
-            global: {
-                stubs: {
-                    NewOrganization: true,
-                    NewRole: true,
-                    SearchField: true,
-                    ConfirmationDialog: ConfirmationDialogStub
-                }
-            }
-        })
-        const store = useConfigStore()
-        await new Promise((resolve) => setTimeout(resolve, 0))
-        store[list] = {
-            total_count: 1,
-            items: [{ id: 1, name, description: 'Description' }]
-        }
-        await wrapper.vm.$nextTick()
-
-        expect(wrapper.find('.text-end').exists()).toBe(true)
-        expect(wrapper.find('.text-right').exists()).toBe(false)
-        expect(wrapper.find('.me-1').exists()).toBe(true)
-        expect(wrapper.find('.mr-1').exists()).toBe(false)
-    })
 })

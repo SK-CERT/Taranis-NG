@@ -9,6 +9,7 @@
         item-value="id"
         class="api-keys-table"
         data-test="api-keys-table"
+        v-on="editOnRowClick && canUpdate ? { 'click:row': handleRowEdit } : {}"
     >
         <template
             v-if="loading"
@@ -43,10 +44,13 @@
         </template>
 
         <template #item.owner="{ item }">
-            <span
-                v-if="asKey(item).user"
-                :title="asKey(item).user?.name || ''"
-            >
+            <span v-if="asKey(item).user">
+                <v-tooltip
+                    activator="parent"
+                    :text="asKey(item).user?.name || ''"
+                    :disabled="!(asKey(item).user?.name || '')"
+                    :open-delay="150"
+                />
                 <bdi dir="auto">{{ asKey(item).user?.username }}</bdi>
             </span>
         </template>
@@ -64,9 +68,15 @@
                 size="small"
                 variant="tonal"
                 :color="asKey(item).restricted ? 'primary' : undefined"
-                :title="scopeTitle(asKey(item))"
+                :aria-label="scopeTitle(asKey(item))"
                 data-test="api-key-scope"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="scopeTitle(asKey(item))"
+                    :disabled="!scopeTitle(asKey(item))"
+                    :open-delay="150"
+                />
                 {{
                     asKey(item).restricted
                         ? t('api_keys.scope_limited_chip', { count: asKey(item).permissions.length })
@@ -80,9 +90,15 @@
                 size="small"
                 variant="tonal"
                 :color="asKey(item).allowed_ips.length ? 'primary' : undefined"
-                :title="asKey(item).allowed_ips.join('\n')"
+                :aria-label="asKey(item).allowed_ips.join('\n')"
                 data-test="api-key-ips"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="asKey(item).allowed_ips.join('\n')"
+                    :disabled="!asKey(item).allowed_ips.join('\n')"
+                    :open-delay="150"
+                />
                 {{
                     asKey(item).allowed_ips.length
                         ? t('api_keys.ips_limited_chip', { count: asKey(item).allowed_ips.length })
@@ -92,10 +108,13 @@
         </template>
 
         <template #item.created_at="{ item }">
-            <span
-                :title="asKey(item).created_by ? t('api_keys.created_by', { user: asKey(item).created_by }) : ''"
-                class="text-no-wrap"
-            >
+            <span class="text-no-wrap">
+                <v-tooltip
+                    activator="parent"
+                    :text="asKey(item).created_by ? t('api_keys.created_by', { user: asKey(item).created_by }) : ''"
+                    :disabled="!(asKey(item).created_by ? t('api_keys.created_by', { user: asKey(item).created_by }) : '')"
+                    :open-delay="150"
+                />
                 {{ formatWhen(asKey(item).created_at) }}
             </span>
         </template>
@@ -107,9 +126,14 @@
                 color="error"
                 variant="tonal"
                 prepend-icon="mdi-clock-alert-outline"
-                :title="formatWhen(asKey(item).expires_at)"
                 data-test="api-key-expired"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="formatWhen(asKey(item).expires_at)"
+                    :disabled="!formatWhen(asKey(item).expires_at)"
+                    :open-delay="150"
+                />
                 {{ t('api_keys.expired') }}
             </v-chip>
             <v-chip
@@ -118,16 +142,26 @@
                 color="warning"
                 variant="tonal"
                 prepend-icon="mdi-clock-outline"
-                :title="t('api_keys.expires_soon')"
                 data-test="api-key-expires-soon"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="t('api_keys.expires_soon')"
+                    :disabled="!t('api_keys.expires_soon')"
+                    :open-delay="150"
+                />
                 {{ formatWhen(asKey(item).expires_at) }}
             </v-chip>
             <span
                 v-else-if="asKey(item).expires_at"
                 class="text-no-wrap"
-                :title="formatFull(asKey(item).expires_at)"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="formatFull(asKey(item).expires_at)"
+                    :disabled="!formatFull(asKey(item).expires_at)"
+                    :open-delay="150"
+                />
                 {{ formatWhen(asKey(item).expires_at) }}
             </span>
             <span
@@ -141,8 +175,13 @@
             <span
                 v-if="asKey(item).last_used_at"
                 class="text-no-wrap"
-                :title="lastUsedTitle(asKey(item))"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="lastUsedTitle(asKey(item))"
+                    :disabled="!lastUsedTitle(asKey(item))"
+                    :open-delay="150"
+                />
                 {{ formatWhen(asKey(item).last_used_at) }}
             </span>
             <span
@@ -200,6 +239,7 @@
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import TableSkeletonRows from '@/components/common/TableSkeletonRows.vue'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import { apiKeyStatus, expiresSoon, type ApiKeyItem } from './apiKeys'
 
     const props = withDefaults(
@@ -213,6 +253,7 @@
             busyId?: string | number | null
             canUpdate?: boolean
             canDelete?: boolean
+            editOnRowClick?: boolean
         }>(),
         {
             loading: false,
@@ -232,6 +273,10 @@
 
     const { t } = useI18n()
     const { formatDate, formatDateTime } = useLocaleFormatters()
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: ApiKeyItem }): void => {
+        if (shouldOpenOnRowClick(event)) emit('edit', item)
+    }
 
     const headers = computed(() => [
         { title: t('api_keys.name'), key: 'name' },

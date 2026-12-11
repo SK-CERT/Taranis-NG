@@ -8,35 +8,51 @@
             size="x-small"
             color="info"
             variant="tonal"
-            :title="t('report_item.translation.ai_hint')"
             data-test="translation-ai"
         >
             {{ t('report_item.translation.ai') }}
+            <v-tooltip
+                activator="parent"
+                :text="t('report_item.translation.ai_hint')"
+                :open-delay="150"
+            />
         </v-chip>
         <v-chip
             v-if="state.outdated"
             size="x-small"
             color="warning"
             variant="tonal"
-            :title="t('report_item.translation.outdated_hint')"
             data-test="translation-outdated"
         >
             {{ t('report_item.translation.outdated') }}
+            <v-tooltip
+                activator="parent"
+                :text="t('report_item.translation.outdated_hint')"
+                :open-delay="150"
+            />
         </v-chip>
         <!-- Reviewing an AI translation also checks it against the current source. -->
-        <v-btn
+        <v-tooltip
             v-if="state.origin === 'ai' && reviewable"
-            icon="mdi-check"
-            variant="text"
-            density="compact"
-            size="small"
-            color="success"
-            tabindex="-1"
-            :title="t('report_item.translation.review')"
-            data-test="translation-review"
-            @mousedown.stop
-            @click.stop="emit('review')"
-        />
+            :text="t('report_item.translation.review')"
+            :open-delay="150"
+        >
+            <template #activator="{ props: tooltipProps }">
+                <v-btn
+                    v-bind="tooltipProps"
+                    icon="mdi-check"
+                    variant="text"
+                    density="compact"
+                    size="small"
+                    color="success"
+                    tabindex="-1"
+                    :aria-label="t('report_item.translation.review')"
+                    data-test="translation-review"
+                    @mousedown.stop
+                    @click.stop="emit('review')"
+                />
+            </template>
+        </v-tooltip>
     </span>
 </template>
 

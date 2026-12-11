@@ -13,13 +13,18 @@
                 v-for="tab in availableTabs"
                 :key="tab.value"
                 :value="tab.value"
-                :title="t(tab.description)"
             >
                 <v-icon
                     :icon="tab.icon"
                     start
                 />
                 {{ t(tab.title) }}
+                <v-tooltip
+                    activator="parent"
+                    location="bottom"
+                    :text="t(tab.description)"
+                    :open-delay="150"
+                />
             </v-tab>
         </v-tabs>
 

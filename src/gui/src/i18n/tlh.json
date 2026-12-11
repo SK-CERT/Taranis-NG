@@ -1331,7 +1331,7 @@
         "processing_items": "pagh Doch vumlI'… | {count} Doch vumlI'… | {count} Doch vumlI'…",
         "deleting_items": "pagh Doch Qaw'lI'… | {count} Doch Qaw'lI'… | {count} Doch Qaw'lI'…",
         "messagebox": {
-            "delete": "Dochvam DaQaw'qang'a'?",
+            "delete": "Dochvam DaQaw''a'?",
             "delete_confirm": "\"{name}\" DaQaw'qang'a'?",
             "delete_confirm_item": "Dochvam DaQaw'qang'a'?",
             "remove": "Dochvam Dateqqang'a'?"
@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "naDev OSINT Hal ghommey DaSeHlaH.",
             "add_new": "OSINT Hal ghom chu' yIchel",
+            "add_group": "Hal ghom yIchel",
             "edit": "OSINT Hal ghom yIchoH",
             "error": "OSINT Hal ghomvam vIpollaHbe'",
             "name": "pong",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "naDev OSINT Halmey DaSeHlaH.",
             "add_new": "OSINT Hal chu' yIchel",
+            "add_source": "Hal yIchel",
             "edit": "OSINT Hal yIchoH",
             "node": "boSwI' Daq",
             "collector": "boSwI'",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "naDev boSwI' Daqmey DaSeHlaH.",
             "add_new": "boSwI' Daq chu' yIchel",
+            "add_collector": "boSwI' yIchel",
             "edit": "boSwI' Daq yIchoH",
             "error": "boSwI' Daq vIrarlaHbe'",
             "name": "pong",

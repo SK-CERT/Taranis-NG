@@ -9,18 +9,25 @@
                 <span>&nbsp;</span>
                 <span v-if="!attribute.binary_mime_type">
                     <bdi dir="auto">{{ attribute.value }}</bdi>
-                    <v-btn
+                    <v-tooltip
                         v-if="attribute.value"
-                        :icon="copied ? 'mdi-check' : 'mdi-content-copy'"
-                        :color="copied ? 'success' : undefined"
-                        :title="t('assess.copy_value')"
-                        :aria-label="t('assess.copy_value')"
-                        variant="text"
-                        size="x-small"
-                        class="ms-1 news-item-attribute__copy"
-                        data-test="news-item-attribute-copy"
-                        @click="copyValue"
-                    />
+                        :text="t('assess.copy_value')"
+                        :open-delay="150"
+                    >
+                        <template #activator="{ props: tooltipProps }">
+                            <v-btn
+                                v-bind="tooltipProps"
+                                :icon="copied ? 'mdi-check' : 'mdi-content-copy'"
+                                :color="copied ? 'success' : undefined"
+                                :aria-label="t('assess.copy_value')"
+                                variant="text"
+                                size="x-small"
+                                class="ms-1 news-item-attribute__copy"
+                                data-test="news-item-attribute-copy"
+                                @click="copyValue"
+                            />
+                        </template>
+                    </v-tooltip>
                 </span>
                 <span
                     v-else

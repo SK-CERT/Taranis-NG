@@ -2,6 +2,7 @@
     <v-dialog
         v-model="dialog"
         max-width="800"
+        transition="dialog-transition"
         persistent
         scrollable
         @keydown.esc.stop="requestClose"
@@ -9,6 +10,7 @@
         <template #activator="{ props: activatorProps }">
             <AddNewButton
                 :show="canCreate"
+                label="collectors.groups.add_group"
                 v-bind="activatorProps"
             />
         </template>

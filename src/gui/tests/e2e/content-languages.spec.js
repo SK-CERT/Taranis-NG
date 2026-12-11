@@ -248,17 +248,14 @@ test.describe('Content languages', () => {
     test('an attributes constants are translated in the tab of each language that uses them', async ({ page }) => {
         await page.goto('/config/reports')
         await page.getByRole('tab', { name: 'Attributes' }).click()
-        await page.locator('.v-card > .v-card-text input').first().fill(ATTRIBUTE_NAME)
-        const row = page
-            .locator('.elevation-1 table tbody tr')
-            .filter({ has: page.locator('td strong').filter({ hasText: new RegExp(`^${ATTRIBUTE_NAME}$`) }) })
-            .first()
-        await row.locator('button').first().click()
+        await page.getByRole('textbox', { name: 'Search', exact: true }).fill(ATTRIBUTE_NAME)
+        const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: ATTRIBUTE_NAME, exact: true }) })
+        await row.getByRole('button', { name: 'Edit', exact: true }).click()
         const constants = page.locator('.v-dialog.v-overlay--active [data-test="constant-translations"]')
 
         // English is the labels' language, so Slovak is the only one to translate into.
         await expect(constants.locator('[data-test="constant-language-tabs"]').getByRole('tab')).toHaveText(['Slovak'])
-        await constants.locator('tbody tr').filter({ hasText: 'High' }).first().getByTitle('Edit').click()
+        await constants.locator('tbody tr').filter({ hasText: 'High' }).first().getByRole('button', { name: 'Edit', exact: true }).click()
         const edit = page.locator('.v-dialog.v-overlay--active').last()
         await edit.getByLabel('Value').fill('Vysoká')
         await edit.getByRole('button', { name: 'Save' }).click()
@@ -445,11 +442,11 @@ test.describe('Content languages', () => {
 
         await page.goto('/analyze/local')
         await expect(reportCard(page, translated).locator('[data-test="translation-status-sk"]')).toHaveAttribute(
-            'title',
+            'aria-label',
             'Slovak: Translated'
         )
         await expect(reportCard(page, pending).locator('[data-test="translation-status-sk"]')).toHaveAttribute(
-            'title',
+            'aria-label',
             'Slovak: Translation missing'
         )
 
@@ -469,7 +466,7 @@ test.describe('Content languages', () => {
         await updateReport(api, translatedId, { title: `${translated} (renamed)` })
         await page.goto('/analyze/local')
         await expect(reportCard(page, `${translated} (renamed)`).locator('[data-test="translation-status-sk"]')).toHaveAttribute(
-            'title',
+            'aria-label',
             'Slovak: Translation outdated'
         )
     })
@@ -478,7 +475,7 @@ test.describe('Content languages', () => {
         await page.goto('/config/reports')
         await page.getByRole('tab', { name: 'Glossary' }).click()
         const glossary = page.locator('[data-test="glossary"]')
-        await glossary.getByRole('button', { name: 'Add New' }).click()
+        await glossary.getByRole('button', { name: 'Add term', exact: true }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active').last()
         await dialog.locator('[data-test="glossary-term-en"] input').fill(`${PREFIX} vulnerability`)
 

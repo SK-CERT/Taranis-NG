@@ -1331,7 +1331,7 @@
         "processing_items": "Elaborazione di {count} elemento… | Elaborazione di {count} elementi…",
         "deleting_items": "Eliminazione di {count} elemento… | Eliminazione di {count} elementi…",
         "messagebox": {
-            "delete": "Eliminare l’elemento seguente?",
+            "delete": "Eliminare l’elemento?",
             "delete_confirm": "Eliminare «{name}»?",
             "delete_confirm_item": "Eliminare questo elemento?",
             "remove": "Rimuovere l’elemento seguente?"
@@ -1360,6 +1360,7 @@
         "groups": {
             "tab_description": "Qui è possibile gestire i gruppi di fonti OSINT.",
             "add_new": "Aggiungi nuovo gruppo di fonti OSINT",
+            "add_group": "Aggiungi gruppo di fonti",
             "edit": "Modifica gruppo di fonti OSINT",
             "error": "Impossibile salvare questo gruppo di fonti OSINT",
             "name": "Nome",
@@ -1378,6 +1379,7 @@
         "sources": {
             "tab_description": "Qui è possibile gestire le fonti OSINT.",
             "add_new": "Aggiungi nuova fonte OSINT",
+            "add_source": "Aggiungi fonte",
             "edit": "Modifica fonte OSINT",
             "node": "Nodo Collector",
             "collector": "Collector",
@@ -1440,6 +1442,7 @@
         "nodes": {
             "tab_description": "Qui è possibile gestire i nodi Collector.",
             "add_new": "Aggiungi nuovo nodo Collector",
+            "add_collector": "Aggiungi Collector",
             "edit": "Modifica nodo Collector",
             "error": "Impossibile connettersi al nodo Collector",
             "name": "Nome",

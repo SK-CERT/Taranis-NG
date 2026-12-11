@@ -7,10 +7,8 @@ import { login, generateTestName, fillRequiredParameters } from '../helpers/test
  * Covers the tabbed Collectors view: OSINT Sources and OSINT Source Groups.
  *
  * Collectors nodes no longer have a tab of their own. They are managed from the OSINT Sources
- * tab, which lists each node as an expansion panel with its sources in a table inside. That
- * puts two different "Add New" buttons on the page - the toolbar's adds a node, a panel's adds
- * a source to that node - so every one of them here is scoped to the region it belongs to
- * rather than picked by name alone.
+ * tab, which lists each node as an expansion panel with its sources in a table inside.
+ * The toolbar adds nodes and each panel adds sources for its node.
  */
 // Live RSS feed used to exercise the full RSS collector source-creation flow (collector
 // selection → parameter fields → save → source appears). Kept here rather than per-test so
@@ -20,22 +18,20 @@ const RSS_FEED_URL = 'https://cyberfeed.cesnet.cz/feed'
 // Seeded by 00-config-seed; the panel every source in this spec is added to.
 const NODE_NAME = 'E2E Collectors Node'
 
-// Two "Add New" buttons share the page. Scope each to its own region: by name alone they
-// resolve together and Playwright's strict mode fails, or worse, the wrong one wins.
-const toolbarAddNew = (page) => page.locator('.config-list-toolbar').getByRole('button', { name: 'Add New' })
+const toolbarAddCollector = (page) => page.locator('.config-list-toolbar').getByRole('button', { name: 'Add collector' })
 
 const panelAddSource = (page) =>
     page
         .locator('.v-expansion-panel')
         .filter({ hasText: NODE_NAME })
         .locator('.v-expansion-panel-title')
-        .getByRole('button', { name: 'Add New' })
+        .getByRole('button', { name: 'Add source' })
 
 // Sources are table rows now, not cards; each row carries its own collect/edit/delete actions.
-const sourceRow = (page, name) => page.locator('tbody tr').filter({ hasText: name })
+const sourceRow = (page, name) => page.locator('tbody tr').filter({ has: page.getByRole('cell', { name, exact: true }) })
 
 async function deleteSource(page, name) {
-    await sourceRow(page, name).first().locator('button[title="Delete"]').click()
+    await sourceRow(page, name).first().locator('button[aria-label="Delete"]').click()
     const confirm = page.locator('.v-dialog.v-overlay--active')
     await expect(confirm).toBeVisible({ timeout: 5000 })
     await confirm.getByRole('button', { name: 'Delete' }).click()
@@ -60,24 +56,21 @@ test.describe('Collectors', () => {
     test('should switch to the OSINT Source Groups tab', async ({ page }) => {
         await page.getByRole('tab', { name: 'OSINT Source Groups' }).click()
         await expect(page).toHaveURL(/tab=groups/)
-        await expect(page.getByRole('button', { name: 'Add New' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Add source group' })).toBeVisible()
     })
 
     test('should manage nodes from the OSINT Sources tab', async ({ page }) => {
-        // The seeded node is listed as a panel, with its own Add New for sources beside the
-        // toolbar's Add New for nodes.
         const panel = page.locator('.v-expansion-panel').filter({ hasText: NODE_NAME })
         await expect(panel).toBeVisible()
-        await expect(toolbarAddNew(page)).toBeVisible()
-        await expect(panel.locator('.v-expansion-panel-title').getByRole('button', { name: 'Add New' })).toBeVisible()
+        await expect(toolbarAddCollector(page)).toBeVisible()
+        await expect(panelAddSource(page)).toBeVisible()
     })
 
-    test('new OSINT source dialog opens with a header toolbar and cancels', async ({ page }) => {
+    test('opens and cancels the new OSINT source dialog', async ({ page }) => {
         await panelAddSource(page).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()
-        await expect(dialog.locator('.v-toolbar')).toBeVisible()
         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -85,7 +78,7 @@ test.describe('Collectors', () => {
     })
 
     test('should validate required fields when creating a collectors node', async ({ page }) => {
-        await toolbarAddNew(page).click()
+        await toolbarAddCollector(page).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()
@@ -102,7 +95,7 @@ test.describe('Collectors', () => {
     // Publishers / Bots Nodes tabs). Cancel with edits must raise the prompt instead of
     // closing silently. Covers the mode-2 fix (missing `capture()` ⇒ prompt never showed).
     test('should prompt and discard unsaved changes when cancelling a new collectors node', async ({ page }) => {
-        await toolbarAddNew(page).click()
+        await toolbarAddCollector(page).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()
@@ -110,23 +103,23 @@ test.describe('Collectors', () => {
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('cancel without edits closes immediately (no false prompt) for a new collectors node', async ({ page }) => {
         // Regression guard for failure mode 1: opening the create dialog and cancelling
         // with NO edits must close right away, without a spurious prompt.
-        await toolbarAddNew(page).click()
+        await toolbarAddCollector(page).click()
 
         const dialog = page.locator('.v-dialog:visible')
         await expect(dialog).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     // ── OSINT source edit path ───────────────────
@@ -155,7 +148,7 @@ test.describe('Collectors', () => {
         await fillRequiredParameters(dialog)
         await dialog.getByRole('button', { name: 'Save' }).click()
         await expect(dialog).toHaveCount(0, { timeout: 10000 })
-        await expect(page.getByText(sourceName).first()).toBeVisible({ timeout: 5000 })
+        await expect(sourceRow(page, sourceName)).toBeVisible({ timeout: 5000 })
     }
 
     test('should edit an existing OSINT source and save without crashing (last_attempted payload regression)', async ({ page }) => {
@@ -166,7 +159,7 @@ test.describe('Collectors', () => {
 
         // The row's edit action opens the dialog. Unlike the old card, the row itself is not a
         // click target: it carries a switch and a collect button that must not open an editor.
-        await sourceRow(page, sourceName).first().locator('button[title="Edit"]').click()
+        await sourceRow(page, sourceName).first().locator('button[aria-label="Edit"]').click()
 
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible({ timeout: 5000 })
@@ -182,7 +175,7 @@ test.describe('Collectors', () => {
 
         // Success: dialog closes (no backend 500 / error alert), and the rename persists.
         await expect(dialog).toHaveCount(0, { timeout: 10000 })
-        await expect(page.getByText(renamed).first()).toBeVisible({ timeout: 5000 })
+        await expect(sourceRow(page, renamed)).toBeVisible({ timeout: 5000 })
         // No error notification should surface from the failed update path.
         await expect(page.locator('.v-snackbar').filter({ hasText: /error/i })).toHaveCount(0)
 
@@ -193,7 +186,7 @@ test.describe('Collectors', () => {
         const sourceName = generateTestName('E2E Cancel Source')
         await createSource(page, sourceName)
 
-        await sourceRow(page, sourceName).first().locator('button[title="Edit"]').click()
+        await sourceRow(page, sourceName).first().locator('button[aria-label="Edit"]').click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible({ timeout: 5000 })
 
@@ -204,12 +197,12 @@ test.describe('Collectors', () => {
         await nameInput.fill(`${sourceName} dirty`)
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible({ timeout: 5000 })
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0, { timeout: 5000 })
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0, { timeout: 5000 })
         // Original name is unchanged.
-        await expect(page.getByText(sourceName).first()).toBeVisible({ timeout: 5000 })
+        await expect(sourceRow(page, sourceName)).toBeVisible({ timeout: 5000 })
 
         await deleteSource(page, sourceName)
     })
@@ -256,7 +249,7 @@ test.describe('Collectors', () => {
         // The new source appears in its node's table. The row shows the name but not the feed
         // URL (there is no URL column), so only assert the name — asserting the URL would never
         // match and would time out.
-        await expect(page.getByText(sourceName).first()).toBeVisible({ timeout: 5000 })
+        await expect(sourceRow(page, sourceName)).toBeVisible({ timeout: 5000 })
 
         await deleteSource(page, sourceName)
     })

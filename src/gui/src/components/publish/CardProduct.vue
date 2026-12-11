@@ -54,7 +54,6 @@
                                 :color="card.state.color"
                                 variant="tonal"
                                 size="small"
-                                :title="isolateBidi(card.state.description)"
                                 class="product-card__state"
                             >
                                 <v-icon
@@ -71,6 +70,11 @@
                                             : card.state.display_name
                                     }}
                                 </bdi>
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="isolateBidi(card.state.description)"
+                                    :open-delay="150"
+                                />
                             </v-chip>
 
                             <TagChips
@@ -82,7 +86,6 @@
                             <span
                                 v-if="card.report_items_count"
                                 class="product-card__report-count"
-                                :title="reportItemsCountMessage"
                             >
                                 <span class="d-sr-only">{{ reportItemsCountMessage }}</span>
                                 <v-icon
@@ -91,6 +94,11 @@
                                     >mdi-file-document-multiple-outline</v-icon
                                 >
                                 <span aria-hidden="true">{{ formatNumber(reportItemsCount) }}</span>
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="reportItemsCountMessage"
+                                    :open-delay="150"
+                                />
                             </span>
                         </div>
                     </div>

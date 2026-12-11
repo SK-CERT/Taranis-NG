@@ -30,10 +30,14 @@
                     size="small"
                     :color="filter['published'] === 'ALL' ? 'default' : 'primary'"
                     :variant="filter['published'] === 'ALL' ? 'outlined' : 'flat'"
-                    :title="publishedFilterTooltip"
                     @click="cycleFilter('published')"
                 >
                     <v-icon>{{ publishedFilterIcon }}</v-icon>
+                    <v-tooltip
+                        activator="parent"
+                        :text="publishedFilterTooltip"
+                        :open-delay="150"
+                    />
                 </v-chip>
                 <TagFilterMenu
                     v-model="tagFilter"
@@ -63,10 +67,15 @@
             icon
             size="small"
             :color="compactMode ? 'primary' : 'default'"
-            :title="t('publish.tooltip.compact_mode')"
+            :aria-label="t('publish.tooltip.compact_mode')"
             @click="toggleCompactMode"
         >
             <v-icon>{{ ICONS.FORMAT_LIST_BULLETED }}</v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('publish.tooltip.compact_mode')"
+                :open-delay="150"
+            />
         </v-btn>
     </v-toolbar>
 </template>

@@ -67,9 +67,15 @@
                             variant="text"
                             size="small"
                             :style="{ visibility: canShowDelete(index) ? 'visible' : 'hidden' }"
-                            :title="t('report_item.tooltip.delete_value')"
+                            :aria-label="t('report_item.tooltip.delete_value')"
                             @click="del(index)"
                         >
+                            <v-tooltip
+                                activator="parent"
+                                :text="t('report_item.tooltip.delete_value')"
+                                :disabled="!t('report_item.tooltip.delete_value')"
+                                :open-delay="150"
+                            />
                             <v-icon>{{ ICONS.CLOSE }}</v-icon>
                         </v-btn>
                     </div>

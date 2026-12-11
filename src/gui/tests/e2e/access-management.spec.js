@@ -44,17 +44,6 @@ test.describe('Access Management', () => {
         await expect(page.locator('.v-data-table')).toBeVisible()
     })
 
-    test('new-user dialog has a header toolbar with Cancel and Save', async ({ page }) => {
-        await openDialog(page, 'New')
-
-        const dialog = page.locator('.v-dialog:visible')
-        await expect(dialog).toBeVisible()
-        // Actions live in the blue header toolbar (DialogToolbar), not a bottom bar.
-        await expect(dialog.locator('.v-toolbar')).toBeVisible()
-        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
-        await expect(dialog.getByRole('button', { name: 'Save' })).toBeVisible()
-    })
-
     test('should validate required fields when creating a user', async ({ page }) => {
         await openDialog(page, 'New')
         await saveDialog(page)
@@ -76,10 +65,10 @@ test.describe('Access Management', () => {
 
         // Vuetify keeps a booted dialog's root mounted, so match on the active-overlay class
         // (toggled with open state) rather than :visible, which still matches a closed dialog.
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 })

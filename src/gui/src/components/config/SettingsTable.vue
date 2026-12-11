@@ -1,14 +1,18 @@
 <template>
-    <!-- Application Settings uses the same card + toolbar layout as the Access
-         Management tabs. Inside the User Settings dialog (globalSetting = false) the
-         wrapper stays flat/padding-free so it doesn't nest a card in a card. -->
     <v-container
         fluid
-        :class="{ 'pa-0': !globalSetting }"
+        :class="globalSetting ? 'py-2 px-0' : 'pa-0'"
     >
-        <v-card :flat="!globalSetting">
-            <!-- Toolbar -->
-            <v-card-text>
+        <ToolbarFilter
+            v-if="globalSetting"
+            v-model:search="search"
+            :total-count="records.length"
+        />
+        <v-card
+            :flat="!globalSetting"
+            :class="{ 'config-table-card': globalSetting }"
+        >
+            <v-card-text v-if="!globalSetting">
                 <v-row class="settings-search-row">
                     <v-col
                         cols="12"
@@ -26,13 +30,13 @@
                 :headers="headers"
                 :items="records"
                 :search="search"
+                :row-props="settingsRowProps"
                 :items-per-page="-1"
                 item-key="id"
                 :sort-by="globalSetting ? [{ key: 'description', order: 'asc' }] : []"
                 density="compact"
                 hide-default-footer
-                class="settings-table"
-                :class="{ 'elevation-1': globalSetting, 'settings-table--personal': !globalSetting }"
+                :class="globalSetting ? 'config-table settings-table--global' : 'settings-table settings-table--personal'"
             >
                 <template #item.value="{ item }">
                     <!-- Boolean setting (switch) -->
@@ -48,7 +52,7 @@
                     </template>
 
                     <!-- Select with options -->
-                    <template v-else-if="item.key === Settings.UI_LANGUAGE || item.key === Settings.UI_THEME || item.options">
+                    <template v-else-if="hasOptions(item)">
                         <v-select
                             :model-value="item.value"
                             :items="getDisplayOptions(item)"
@@ -68,6 +72,7 @@
                         <v-chip
                             :color="getColor(item.value, item.default_val)"
                             label
+                            :class="{ 'settings-value-chip': globalSetting }"
                             :clickable="canEditSettings"
                             @click="openEditDialog(item)"
                         >
@@ -77,21 +82,49 @@
                 </template>
 
                 <template #item.description="{ item }">
-                    <div :class="{ 'setting-label': !globalSetting }">
-                        <span
-                            v-if="!globalSetting"
-                            class="setting-label__icon"
-                        >
+                    <span
+                        v-if="globalSetting"
+                        class="setting-label__text"
+                    >
+                        {{ settingDescription(item) }}
+                    </span>
+                    <div
+                        v-else
+                        class="setting-label"
+                    >
+                        <span class="setting-label__icon">
                             <v-icon size="20">{{ getSettingIcon(item.key) }}</v-icon>
                         </span>
-                        <span
-                            class="setting-label__text"
-                            style="cursor: help"
-                            :title="formatDefaultValue(item.default_val)"
+                        <v-tooltip
+                            :text="formatDefaultValue(item.default_val)"
+                            :open-delay="150"
                         >
-                            {{ te('settings_enum.' + item.key) ? t('settings_enum.' + item.key) : item.description }}
-                        </span>
+                            <template #activator="{ props: tooltipProps }">
+                                <span
+                                    v-bind="tooltipProps"
+                                    class="setting-label__text"
+                                    style="cursor: help"
+                                >
+                                    {{ settingDescription(item) }}
+                                </span>
+                            </template>
+                        </v-tooltip>
                     </div>
+                </template>
+
+                <template #item.default_val="{ item }">
+                    <v-code
+                        v-if="item.default_val"
+                        class="settings-default-code"
+                        dir="auto"
+                    >
+                        {{ item.default_val }}
+                    </v-code>
+                    <span
+                        v-else
+                        class="text-medium-emphasis"
+                        >—</span
+                    >
                 </template>
 
                 <template #item.updated_at="{ item }">
@@ -152,6 +185,8 @@
     import { Settings, type SettingKey } from '@/types/settings'
     import { checkSettingValue, type SettingType, type SettingValueProblem } from '@/utils/settingValue'
     import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import { format } from 'date-fns'
 
     type SettingOption = {
@@ -178,6 +213,7 @@
         title: string
         key: string
         sortable?: boolean
+        width?: string
     }
 
     const props = defineProps<{
@@ -197,6 +233,18 @@
     const editItem = ref<SettingsRecord | null>(null)
     const canEditSettings = computed(() => !props.globalSetting || checkPermission('CONFIG_SETTINGS_UPDATE'))
 
+    const hasOptions = (item: SettingsRecord): boolean =>
+        item.key === Settings.UI_LANGUAGE || item.key === Settings.UI_THEME || Boolean(item.options)
+
+    function settingsRowProps({ item }: { item: SettingsRecord }): Record<string, unknown> {
+        if (!props.globalSetting || !canEditSettings.value || item.type === 'B' || hasOptions(item)) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) openEditDialog(item)
+            }
+        }
+    }
+
     const MAX_SETTING_VALUE_LENGTH = 150
     const FIRST_STRONG_ISOLATE = '\u2068'
     const LEFT_TO_RIGHT_ISOLATE = '\u2066'
@@ -206,6 +254,10 @@
     const isolateLtr = (value: unknown): string => `${LEFT_TO_RIGHT_ISOLATE}${String(value ?? '')}${POP_DIRECTIONAL_ISOLATE}`
 
     const formatDefaultValue = (value?: string): string => t('settings.default_value_with_value', { value: isolateAuto(value) })
+    const settingDescription = (item: SettingsRecord): string | undefined => {
+        const key = `settings_enum.${item.key}`
+        return te(key) ? t(key) : item.description
+    }
 
     const maxCharsRule = (value: string | null | undefined): true | string =>
         !value ||
@@ -213,19 +265,17 @@
         t('settings.input_too_long', { count: value.length, max: MAX_SETTING_VALUE_LENGTH })
 
     const headers = computed<HeaderEntry[]>(() => {
-        const baseHeaders: HeaderEntry[] = [
-            { title: t('settings.description'), key: 'description' },
-            { title: t('settings.value'), key: 'value', sortable: false }
+        const description = { title: t('settings.description'), key: 'description' }
+        const value = { title: t('settings.value'), key: 'value', sortable: false }
+        if (!props.globalSetting) return [description, value]
+
+        return [
+            { ...description, width: '26%' },
+            { ...value, width: '26%' },
+            { title: t('attribute.default_value'), key: 'default_val', sortable: false, width: '24%' },
+            { title: t('settings.updated_by'), key: 'updated_by', width: '11%' },
+            { title: t('settings.updated_at'), key: 'updated_at', sortable: true, width: '13%' }
         ]
-
-        if (props.globalSetting) {
-            baseHeaders.push(
-                { title: t('settings.updated_by'), key: 'updated_by' },
-                { title: t('settings.updated_at'), key: 'updated_at', sortable: true }
-            )
-        }
-
-        return baseHeaders
     })
 
     const getColor = (value: string, defaultValue?: string): string => {
@@ -435,6 +485,35 @@
 <style scoped>
     .settings-search-row {
         margin-bottom: 0.25rem;
+    }
+
+    .settings-table--global :deep(.v-table__wrapper > table) {
+        table-layout: fixed;
+        min-width: 42rem;
+        overflow-wrap: anywhere;
+    }
+
+    .settings-table--global :deep(.v-table__wrapper thead th) {
+        white-space: normal;
+    }
+
+    .settings-value-chip {
+        height: auto;
+        min-height: var(--v-chip-height);
+        padding-block: 4px;
+        white-space: normal;
+    }
+
+    .settings-value-chip :deep(.v-chip__content) {
+        display: block;
+    }
+
+    .settings-default-code {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
     }
 
     .settings-table--personal {

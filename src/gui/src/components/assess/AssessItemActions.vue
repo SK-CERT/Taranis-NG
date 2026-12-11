@@ -10,13 +10,18 @@
             :href="safeItemLink"
             target="_blank"
             rel="noopener noreferrer"
-            :title="t('assess.tooltip.open_source')"
+            :aria-label="t('assess.tooltip.open_source')"
             :data-action="Action.OPEN"
             @click.stop
         >
             <v-icon :size="iconSize">
                 {{ ICONS.OPEN }}
             </v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.open_source')"
+                :open-delay="150"
+            />
         </v-btn>
 
         <!-- Ungroup (Aggregate Only) -->
@@ -26,13 +31,18 @@
             :disabled="disabled"
             :size="size"
             :variant="variant"
-            :title="t('assess.tooltip.ungroup_item')"
+            :aria-label="t('assess.tooltip.ungroup_item')"
             :data-action="Action.UNGROUP"
             @click.stop="$emit('action', Action.UNGROUP)"
         >
             <v-icon :size="iconSize">
                 {{ ICONS.UNGROUP }}
             </v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.ungroup_item')"
+                :open-delay="150"
+            />
         </v-btn>
 
         <!-- Create Report (Single Item Only) -->
@@ -42,13 +52,18 @@
             :disabled="disabled"
             :size="size"
             :variant="variant"
-            :title="t('assess.tooltip.analyze_item')"
+            :aria-label="t('assess.tooltip.analyze_item')"
             :data-action="Action.CREATE_REPORT"
             @click.stop="$emit('action', Action.CREATE_REPORT)"
         >
             <v-icon :size="iconSize">
                 {{ ICONS.ANALYZE }}
             </v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.analyze_item')"
+                :open-delay="150"
+            />
         </v-btn>
 
         <!-- Like -->
@@ -58,7 +73,7 @@
             :disabled="disabled"
             :size="size"
             :variant="variant"
-            :title="likeState === 'others' ? t('assess.tooltip.liked_by_others') : t('assess.tooltip.like_item')"
+            :aria-label="likeState === 'others' ? t('assess.tooltip.liked_by_others') : t('assess.tooltip.like_item')"
             :data-action="Action.LIKE"
             @click.stop="$emit('action', Action.LIKE)"
         >
@@ -68,6 +83,11 @@
             >
                 {{ likeState === 'none' ? ICONS.LIKE_OUTLINE : ICONS.LIKE }}
             </v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="likeState === 'others' ? t('assess.tooltip.liked_by_others') : t('assess.tooltip.like_item')"
+                :open-delay="150"
+            />
         </v-btn>
         <span
             v-if="showCounts && canModify"
@@ -84,7 +104,7 @@
             :disabled="disabled"
             :size="size"
             :variant="variant"
-            :title="dislikeState === 'others' ? t('assess.tooltip.disliked_by_others') : t('assess.tooltip.dislike_item')"
+            :aria-label="dislikeState === 'others' ? t('assess.tooltip.disliked_by_others') : t('assess.tooltip.dislike_item')"
             :data-action="Action.DISLIKE"
             @click.stop="$emit('action', Action.DISLIKE)"
         >
@@ -94,6 +114,11 @@
             >
                 {{ dislikeState === 'none' ? ICONS.UNLIKE_OUTLINE : ICONS.UNLIKE }}
             </v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="dislikeState === 'others' ? t('assess.tooltip.disliked_by_others') : t('assess.tooltip.dislike_item')"
+                :open-delay="150"
+            />
         </v-btn>
         <span
             v-if="showCounts && canModify"
@@ -110,7 +135,7 @@
             :disabled="disabled"
             :size="size"
             :variant="variant"
-            :title="t('assess.tooltip.important_item')"
+            :aria-label="t('assess.tooltip.important_item')"
             :data-action="Action.IMPORTANT"
             @click.stop="$emit('action', Action.IMPORTANT)"
         >
@@ -120,6 +145,11 @@
             >
                 {{ item.important ? ICONS.IMPORTANT : ICONS.IMPORTANT_OUTLINE }}
             </v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.important_item')"
+                :open-delay="150"
+            />
         </v-btn>
 
         <!-- Read/Unread -->
@@ -129,7 +159,7 @@
             :disabled="disabled"
             :size="size"
             :variant="variant"
-            :title="t('assess.tooltip.read_item')"
+            :aria-label="t('assess.tooltip.read_item')"
             :data-action="Action.READ"
             @click.stop="$emit('action', Action.READ)"
         >
@@ -139,6 +169,11 @@
             >
                 {{ item.read ? ICONS.READ : ICONS.READ_OUTLINE }}
             </v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('assess.tooltip.read_item')"
+                :open-delay="150"
+            />
         </v-btn>
 
         <!-- Delete -->

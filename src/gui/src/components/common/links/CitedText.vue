@@ -1,30 +1,49 @@
 <template>
-    <span class="cited-text"
-        ><template
+    <span class="cited-text">
+        <template
             v-for="(segment, index) in segments"
             :key="index"
-            ><template v-if="'text' in segment">{{ segment.text }}</template
-            ><a
+        >
+            <template v-if="'text' in segment">{{ segment.text }}</template>
+            <a
                 v-else-if="segment.link && isHttpUrl(segment.link.url)"
                 class="cited-text__citation"
                 :href="segment.link.url"
-                :title="segment.link.url"
+                :aria-label="segment.link.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                >[{{ segment.link.number }}]</a
-            ><span
+            >
+                <v-tooltip
+                    activator="parent"
+                    :text="segment.link.url"
+                    :open-delay="150"
+                />
+                [{{ segment.link.number }}]
+            </a>
+            <span
                 v-else-if="segment.link"
                 class="cited-text__citation"
-                :title="segment.link.url"
-                >[{{ segment.link.number }}]</span
-            ><span
+            >
+                <v-tooltip
+                    activator="parent"
+                    :text="segment.link.url"
+                    :open-delay="150"
+                />
+                [{{ segment.link.number }}]
+            </span>
+            <span
                 v-else
                 class="cited-text__citation cited-text__citation--missing"
-                :title="t('links.missing_hint')"
-                >[?]</span
-            ></template
-        ></span
-    >
+            >
+                <v-tooltip
+                    activator="parent"
+                    :text="t('links.missing_hint')"
+                    :open-delay="150"
+                />
+                [?]
+            </span>
+        </template>
+    </span>
 </template>
 
 <script setup lang="ts">

@@ -10,11 +10,17 @@
             :color="tag.color || undefined"
             :prepend-icon="tag.icon || undefined"
             :size="size"
-            :title="tag.description || tagName(tag)"
             label
             variant="flat"
+            :aria-label="tag.description || tagName(tag)"
             data-test="tag-chip"
         >
+            <v-tooltip
+                activator="parent"
+                :text="tag.description || tagName(tag)"
+                :disabled="!(tag.description || tagName(tag))"
+                :open-delay="150"
+            />
             <bdi dir="auto">{{ tagName(tag) }}</bdi>
         </v-chip>
         <v-chip
@@ -23,11 +29,17 @@
             :color="chip.tag.color || undefined"
             :prepend-icon="chip.tag.icon || undefined"
             :size="size"
-            :title="chip.title"
             label
             variant="tonal"
+            :aria-label="chip.title"
             :data-test="`translation-status-${chip.language || 'none'}`"
         >
+            <v-tooltip
+                activator="parent"
+                :text="chip.title"
+                :disabled="!chip.title"
+                :open-delay="150"
+            />
             {{ chip.text }}
         </v-chip>
     </span>

@@ -1,36 +1,31 @@
 <template>
-    <v-container fluid>
-        <v-card>
-            <!-- Toolbar -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <SearchField
-                            v-model="search"
-                            :width="350"
-                        />
-                    </v-col>
-                    <v-col
-                        cols="4"
-                        class="text-end"
-                    >
-                        <NewAiProvider
-                            :edit-item="editItem"
-                            @saved="handleSaved"
-                            @update:model-value="onDialogChange"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            v-model:search="search"
+            :total-count="configStore.aiProviders.total_count"
+        >
+            <template #addbutton>
+                <NewAiProvider
+                    :edit-item="editItem"
+                    @saved="handleSaved"
+                    @update:model-value="onDialogChange"
+                />
+            </template>
+        </ToolbarFilter>
 
-            <!-- Data Table -->
+        <v-card class="config-table-card">
             <v-data-table
                 :headers="headers"
                 :items="configStore.aiProviders.items"
                 :items-per-page="-1"
                 :search="search"
+                :row-props="editRowProps"
                 item-key="id"
-                class="elevation-1"
+                density="compact"
+                class="config-table"
             >
                 <template #item.name="{ item }">
                     <strong
@@ -76,7 +71,6 @@
         <ConfirmationDialog
             v-model="deleteDialog"
             :message="itemToDelete?.name || ''"
-            max-width="600px"
             @confirm="confirmDelete"
         />
     </v-container>
@@ -89,16 +83,19 @@
     import { deleteAiProvider } from '@/api/config'
     import NewAiProvider from '@/components/config/data-providers/NewAiProvider.vue'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import { useAuth } from '@/composables/useAuth'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type HeaderEntry = {
         title: string
         key: string
         sortable?: boolean
+        align?: 'end'
+        cellProps?: { class: string }
     }
 
     type AiProviderItem = {
@@ -117,6 +114,7 @@
     const { formatDateTime } = useLocaleFormatters()
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
+    const canUpdate = computed(() => checkPermission('CONFIG_AI_UPDATE'))
     const canDelete = computed(() => checkPermission('CONFIG_AI_DELETE'))
 
     const search = ref('')
@@ -131,7 +129,7 @@
         { title: t('settings.api_key'), key: 'api_key', sortable: false },
         { title: t('settings.updated_by'), key: 'updated_by' },
         { title: t('settings.updated_at'), key: 'updated_at', sortable: false },
-        { title: t('settings.actions'), key: 'actions', sortable: false }
+        { title: t('settings.actions'), key: 'actions', sortable: false, align: 'end', cellProps: { class: 'config-table__actions' } }
     ]
 
     const asAiProviderItem = (item: unknown): AiProviderItem => item as AiProviderItem
@@ -153,6 +151,15 @@
     const handleEdit = (item: AiProviderItem): void => {
         // Setting editItem triggers NewAiProvider's watcher to open its dialog in edit mode.
         editItem.value = item
+    }
+
+    function editRowProps({ item }: { item: unknown }) {
+        if (!canUpdate.value) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) handleEdit(asAiProviderItem(item))
+            }
+        }
     }
 
     const handleDelete = (item: AiProviderItem): void => {

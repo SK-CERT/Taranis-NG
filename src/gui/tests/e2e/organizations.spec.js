@@ -61,21 +61,22 @@ test.describe('Organization Management', () => {
     test('should edit organization', async ({ page }) => {
         // Edit action should be available on existing rows.
         const row = page.locator('tbody tr').first()
-        await row.locator('button[title="Edit"]').click()
-        await expect(page.locator('.v-data-table.elevation-1')).toBeVisible()
+        await row.locator('button[aria-label="Edit"]').click()
+        await expect(page.getByRole('dialog').getByText('Edit organization', { exact: true })).toBeVisible()
     })
 
     test('should delete organization', async ({ page }) => {
         // Delete now opens an in-app confirmation dialog (no browser confirm).
         const row = page.locator('tbody tr').first()
-        await row.locator('button[title="Delete"]').click()
+        await row.locator('button[aria-label="Delete"]').click()
 
         const confirmDialog = page.locator('.v-dialog:visible')
         await expect(confirmDialog).toBeVisible()
 
         // Cancel to keep test data intact.
         await confirmDialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-data-table.elevation-1')).toBeVisible()
+        await expect(confirmDialog).toBeHidden()
+        await expect(row).toBeVisible()
     })
 
     test('should cancel creation of an untouched form without prompting', async ({ page }) => {
@@ -87,7 +88,7 @@ test.describe('Organization Management', () => {
             .filter({ hasText: /^Cancel$/ })
             .click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     // ── Unsaved-changes guard ─────────────────────
@@ -102,12 +103,12 @@ test.describe('Organization Management', () => {
             .click()
 
         // The unsaved-changes prompt appears instead of closing immediately.
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
 
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
         await expect(page.locator('tbody tr').filter({ hasText: 'Cancelled Organization' })).toHaveCount(0)
     })
 
@@ -120,14 +121,14 @@ test.describe('Organization Management', () => {
             .filter({ hasText: /^Cancel$/ })
             .click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
 
         // Continue editing dismisses the prompt and leaves the edit dialog open with data intact.
         await prompt.getByRole('button', { name: 'Continue editing' }).click()
         await expect(prompt).toHaveCount(0)
 
-        const editDialog = page.locator('.v-overlay--active')
+        const editDialog = page.locator('.v-dialog.v-overlay--active')
         await expect(editDialog).toBeVisible()
         await expect(editDialog.locator('input').first()).toHaveValue('Kept Organization')
     })
@@ -138,11 +139,11 @@ test.describe('Organization Management', () => {
 
         await page.keyboard.press('Escape')
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
 
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 })
 

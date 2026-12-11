@@ -120,12 +120,11 @@ describe('ApiKeysPanel', () => {
         expect(wrapper.vm.visibleItems.map((item) => item.name)).toEqual(['Old'])
 
         wrapper.vm.statusFilter = null
-        wrapper.vm.search = null // the clear button
-        await wrapper.vm.$nextTick()
-        expect(wrapper.vm.visibleItems).toHaveLength(4)
-        wrapper.vm.search = 'SOO'
-        await wrapper.vm.$nextTick()
+        const searchField = wrapper.get('.config-list-toolbar input')
+        await searchField.setValue('SOO')
         expect(wrapper.vm.visibleItems.map((item) => item.name)).toEqual(['Soon'])
+        await searchField.setValue('')
+        expect(wrapper.vm.visibleItems).toHaveLength(4)
     })
 
     it('manages the signed-in user’s own keys without the owner column', async () => {

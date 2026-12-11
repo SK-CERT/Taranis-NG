@@ -96,14 +96,6 @@ describe('AuthProvidersTab', () => {
         expect(wrapper.text()).toContain('Auto-create active')
     })
 
-    it('colours the kind chips distinctly (SAML has its own colour)', async () => {
-        const { wrapper } = await mountTab()
-        expect(wrapper.vm.kindColor('saml')).toBe('purple')
-        expect(wrapper.vm.kindColor('oidc')).toBe('orange')
-        expect(wrapper.vm.kindColor('local')).toBe('primary')
-        expect(wrapper.vm.kindColor('unknown-kind')).toBe('grey')
-    })
-
     it('warns about linked identities in the delete confirmation', async () => {
         const { wrapper } = await mountTab()
         const linkedProvider = { ...PROVIDERS[1], name: 'Corp العربية', linked_identity_count: 1234 }

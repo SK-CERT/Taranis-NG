@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
@@ -19,13 +19,12 @@
 
         <!-- Content -->
         <ContentData
-            :items="configStore.wordLists.items"
-            card-item="CardCompact"
+            :items="configStore.wordLists.items as WordListItem[]"
+            update-permission="CONFIG_WORD_LIST_UPDATE"
             delete-permission="CONFIG_WORD_LIST_DELETE"
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
-            @refresh="loadData"
         />
     </v-container>
 </template>
