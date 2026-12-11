@@ -2,9 +2,6 @@ version = 1
 revision = 5
 requires-python = "==3.14.*"
 
-[manifest]
-overrides = [{ package = { name = "py3-validate-email", version = "1.0.5.post2" }, dependencies = [{ name = "filelock", specifier = ">=4.4.2" }] }]
-
 [[package]]
 name = "bleach"
 version = "6.4.0"
@@ -158,17 +155,30 @@ wheels = [
 ]
 
 [[package]]
-name = "envelope"
-version = "2.4.2"
+name = "email-validator"
+version = "2.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "py3-validate-email" },
+    { name = "dnspython" },
+    { name = "idna" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c0/4d/f5e9d9de19f4b8f9e33d802fe3efb0ef96e88d4d6d45d604f335bef2f1ef/email_validator-2.4.0.tar.gz", hash = "sha256:be487bc50bc3bd832a98515a55a15649d9bec06d954fa178663190714b6c4ee1", size = 55168, upload-time = "2026-11-14T20:21:28.125Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b8/8b/99e715c59560afa0bf68f21ed16eec794d94293945f57934b70c5255d741/email_validator-2.4.0-py3-none-any.whl", hash = "sha256:4454e41c4e1c6b6caee34a1dc71d5e736791562be8fd179b02e298f796522684", size = 36810, upload-time = "2026-11-14T20:21:27.14Z" },
+]
+
+[[package]]
+name = "envelope"
+version = "2.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "email-validator" },
     { name = "python-gnupg" },
     { name = "python-magic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/db/8a/76e7cb56712e82b229103d48328bcfe4d2b17de057bb66d0fb8d114475c1/envelope-2.4.2.tar.gz", hash = "sha256:aa7333046195d4dcc9dd2cd5d90427f7367281b4e2bfd087fb4e06bc615e5d95", size = 43217, upload-time = "2026-10-05T14:35:02.469Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/50/36/9d2b2aeb7b4f2d5af76d8ca6dbe2fc042952c5b3f8b8a1ea10ac8832b99c/envelope-2.5.0.tar.gz", hash = "sha256:02a29799f39320d7edf249384a255890fa9dff00d64ac6651ab52617cf185202", size = 45936, upload-time = "2026-10-23T15:39:25.134Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/15/80/fb5e435cc4c431422bdb0b70f56eeb2f62d8ede78dc040c4b630af0d7c86/envelope-2.4.2-py3-none-any.whl", hash = "sha256:dfbc02325bed5cb4d80e4d8377a00a502650d3ba47fb6f7b3f48aa4adbb5978b", size = 46820, upload-time = "2026-10-05T14:35:01.418Z" },
+    { url = "https://files.pythonhosted.org/packages/62/ec/b7a9af3a026f5d8e884f4b584c5e67e7cd63378c99331957980abf429056/envelope-2.5.0-py3-none-any.whl", hash = "sha256:c61c3af8be6281f7dce4b5458364c329723ce2b33bb87090f7620ada0747e87a", size = 53971, upload-time = "2026-10-23T15:39:23.889Z" },
 ]
 
 [[package]]
@@ -180,15 +190,6 @@ dependencies = [
     { name = "python-dateutil" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/6b/59/be0a6f852b5dfbf19e6c8e962c8f41407697f9f52a7902250ed98683ae89/feedgen-1.0.0.tar.gz", hash = "sha256:d9bd51c3b5e956a2a52998c3708c4d2c729f2fcc311188e1e5d3b9726393546a", size = 258496, upload-time = "2023-12-25T18:04:08.421Z" }
-
-[[package]]
-name = "filelock"
-version = "4.4.2"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/7c/39/51b235d04c19e43a3ab4c5ea5176449aecdb42d67ecbc0ea6cd212b4941b/filelock-4.4.2.tar.gz", hash = "sha256:e7b6e583ddc6ed5c6989122d4d01ce7b3f7a7fbcf1399397cb6a35b0bec849ce", size = 762763, upload-time = "2026-12-10T00:55:44.676Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/9a/79/1d12bfbd90d57f163e456ee402d6624255077ad704484b03725dd0a84fa6/filelock-4.4.2-py3-none-any.whl", hash = "sha256:6387bd4d45630542a034e393a66e014c9b65a31c5f384b8bdbe383084d9ff55d", size = 248434, upload-time = "2026-12-10T00:55:43.286Z" },
-]
 
 [[package]]
 name = "flask"
@@ -405,19 +406,6 @@ wheels = [
 ]
 
 [[package]]
-name = "py3-validate-email"
-version = "1.0.5.post2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "dnspython" },
-    { name = "filelock" },
-    { name = "idna" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/87/ac/2b032c39f0f7dac58ab9f3e0636f3ce9862d4db15ff6fad91c9a2f08edc8/py3_validate_email-1.0.5.post2-py3-none-any.whl", hash = "sha256:5305f657451d4719471439fa153918b47fd8c350bba0828ebbbe6c4e8207ad48", size = 35615, upload-time = "2024-06-01T18:55:13.457Z" },
-]
-
-[[package]]
 name = "pycparser"
 version = "3.12"
 source = { registry = "https://pypi.org/simple" }
@@ -494,7 +482,7 @@ requires-dist = [
     { name = "bleach", extras = ["css"], specifier = "==6.4.0" },
     { name = "cachelib", specifier = "==0.14.0" },
     { name = "cvss", specifier = "==3.6" },
-    { name = "envelope", specifier = "==2.4.2" },
+    { name = "envelope", specifier = "==2.5.0" },
     { name = "feedgen", specifier = "==1.0.0" },
     { name = "flask", specifier = "==3.1.3" },
     { name = "gevent", specifier = "==26.5.0" },
