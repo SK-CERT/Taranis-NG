@@ -49,6 +49,7 @@ updates:
     directory: "/src/shared"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
 
@@ -56,6 +57,7 @@ updates:
     directory: "/src/bots"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
 
@@ -63,6 +65,7 @@ updates:
     directory: "/src/collectors"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
     ignore:
@@ -72,6 +75,7 @@ updates:
     directory: "/src/core"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
 
@@ -79,6 +83,7 @@ updates:
     directory: "/src/presenters"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
 
@@ -86,6 +91,7 @@ updates:
     directory: "/src/publishers"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
 
@@ -93,6 +99,7 @@ updates:
     directory: "/src/public_web"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
 
@@ -100,6 +107,7 @@ updates:
     directory: "/src/gui"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
     cooldown:
       exclude:
         - "vuetify"
