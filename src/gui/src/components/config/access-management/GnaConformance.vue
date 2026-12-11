@@ -94,7 +94,7 @@
                             :model-value="model.values[fieldId(field)] ?? ''"
                             :type="field.kind === 'date' ? 'date' : 'url'"
                             :rules="field.kind === 'url' ? [urlRule] : []"
-                            :placeholder="field.kind === 'url' ? 'https://' : undefined"
+                            :placeholder="field.kind === 'url' ? 'https://' : ''"
                             :disabled="disabled"
                             :spellcheck="false"
                             variant="outlined"

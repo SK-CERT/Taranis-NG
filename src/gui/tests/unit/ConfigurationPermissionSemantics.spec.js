@@ -159,7 +159,7 @@ describe('stored node API keys', () => {
 
         const keyField = create.findAllComponents({ name: 'VTextField' }).find((field) => field.props('label') === 'API Key')
         expect(keyField.props('rules')).toHaveLength(1)
-        expect(keyField.props('placeholder')).toBeUndefined()
+        expect(keyField.props('placeholder')).toBe('')
     })
 })
 

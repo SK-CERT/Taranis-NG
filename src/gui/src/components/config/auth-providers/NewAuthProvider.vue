@@ -69,7 +69,7 @@
                                 :rules="isLocalProvider ? [] : [(v) => !!v || t('error.required')]"
                                 :disabled="saving || isLocalProvider"
                                 :autofocus="!isLocalProvider"
-                                :hint="isLocalProvider ? t('auth_provider.local_name_hint') : undefined"
+                                :hint="isLocalProvider ? t('auth_provider.local_name_hint') : ''"
                                 :persistent-hint="isLocalProvider"
                                 data-test="auth-provider-name"
                                 @update:model-value="(v) => (localItem.name = v)"

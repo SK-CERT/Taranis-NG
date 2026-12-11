@@ -41,7 +41,7 @@
                 :label="t('auth_provider.scopes')"
                 variant="outlined"
                 density="comfortable"
-                :placeholder="scopesPlaceholder"
+                :placeholder="scopesPlaceholder || ''"
                 :disabled="saving"
             />
         </v-col>
@@ -180,7 +180,7 @@
             class="pt-0"
         >
             <v-alert
-                :type="verifyStatus"
+                :type="verifyStatus || 'info'"
                 density="compact"
                 variant="tonal"
                 data-test="oauth-verify-result"

@@ -1,8 +1,8 @@
 <template>
     <v-text-field
         v-model="model"
-        :label="label"
-        :placeholder="suggested || placeholder"
+        :label="label || ''"
+        :placeholder="suggested || placeholder || ''"
         variant="outlined"
         density="comfortable"
         persistent-hint

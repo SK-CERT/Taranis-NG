@@ -116,7 +116,7 @@
         >
             <v-icon
                 :size="iconSize"
-                :color="item.important ? 'warning' : undefined"
+                :color="item.important ? 'warning' : ''"
             >
                 {{ item.important ? ICONS.IMPORTANT : ICONS.IMPORTANT_OUTLINE }}
             </v-icon>
@@ -135,7 +135,7 @@
         >
             <v-icon
                 :size="iconSize"
-                :color="item.read ? 'warning' : undefined"
+                :color="item.read ? 'warning' : ''"
             >
                 {{ item.read ? ICONS.READ : ICONS.READ_OUTLINE }}
             </v-icon>
@@ -278,11 +278,11 @@
         return Number(props.item.dislikes || 0) > 0 ? 'others' : 'none'
     })
 
-    const voteColor = (state: VoteState): string | undefined => {
+    const voteColor = (state: VoteState): string => {
         if (state === 'me') {
             return 'warning'
         }
-        return state === 'others' ? 'primary' : undefined
+        return state === 'others' ? 'primary' : ''
     }
 
     const canModify = computed(() => {

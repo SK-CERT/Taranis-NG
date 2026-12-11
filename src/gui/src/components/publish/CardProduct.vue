@@ -51,7 +51,7 @@
                         <div class="product-card__details">
                             <v-chip
                                 v-if="card.state"
-                                :color="card.state.color"
+                                :color="card.state.color || ''"
                                 variant="tonal"
                                 size="small"
                                 :title="isolateBidi(card.state.description)"

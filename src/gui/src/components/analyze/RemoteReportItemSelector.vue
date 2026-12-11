@@ -69,7 +69,7 @@
                             >
                                 <div class="d-flex flex-column align-center text-center">
                                     <v-icon
-                                        :color="link.color || undefined"
+                                        :color="link.color || ''"
                                         class="mb-2"
                                     >
                                         {{ link.icon }}

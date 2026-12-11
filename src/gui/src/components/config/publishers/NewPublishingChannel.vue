@@ -111,7 +111,7 @@
                             <v-text-field
                                 v-model="parameterValues[index]"
                                 :spellcheck="false"
-                                :label="param.name"
+                                :label="param.name || ''"
                                 :type="isSecretParameter(param.key) ? 'password' : 'text'"
                                 variant="outlined"
                                 density="comfortable"

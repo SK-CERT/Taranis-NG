@@ -93,7 +93,7 @@
                 :key="metric.messageKey"
                 class="metric-card"
                 :class="{ 'metric-card--linked': metric.to }"
-                :to="metric.to"
+                :to="metric.to || ''"
                 variant="flat"
             >
                 <div

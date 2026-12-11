@@ -20,8 +20,8 @@
         <template #chip="{ props: chipProps, item }">
             <v-chip
                 v-bind="chipProps"
-                :color="item.color || undefined"
-                :prepend-icon="item.icon || undefined"
+                :color="item.color || ''"
+                :prepend-icon="item.icon || ''"
                 label
                 size="small"
             />

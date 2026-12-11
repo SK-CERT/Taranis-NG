@@ -30,9 +30,9 @@ describe('AssessItemActions vote colours', () => {
         const wrapper = mountActions({ id: 1, likes: 0, dislikes: 0, me_like: false, me_dislike: false })
 
         try {
-            expect(likeIcon(wrapper).props('color')).toBeUndefined()
+            expect(likeIcon(wrapper).props('color')).toBe('')
             expect(likeIcon(wrapper).classes()).toContain(ICONS.LIKE_OUTLINE)
-            expect(dislikeIcon(wrapper).props('color')).toBeUndefined()
+            expect(dislikeIcon(wrapper).props('color')).toBe('')
             expect(dislikeIcon(wrapper).classes()).toContain(ICONS.UNLIKE_OUTLINE)
         } finally {
             wrapper.unmount()

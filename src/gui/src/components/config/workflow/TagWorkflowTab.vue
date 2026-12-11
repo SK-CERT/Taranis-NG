@@ -41,8 +41,8 @@
                 <template #item.tag="{ item }">
                     <v-chip
                         v-if="item.tag"
-                        :color="item.tag.color || undefined"
-                        :prepend-icon="item.tag.icon || undefined"
+                        :color="item.tag.color || ''"
+                        :prepend-icon="item.tag.icon || ''"
                         label
                         size="small"
                         variant="flat"

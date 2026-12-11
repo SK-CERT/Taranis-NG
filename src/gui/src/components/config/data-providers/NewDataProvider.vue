@@ -67,9 +67,7 @@
                                 v-model="localItem.api_key"
                                 :spellcheck="false"
                                 :label="t('settings.api_key')"
-                                :placeholder="
-                                    removeKey ? t('common.stored_secret_removed') : keyStored ? t('common.stored_secret') : undefined
-                                "
+                                :placeholder="removeKey ? t('common.stored_secret_removed') : keyStored ? t('common.stored_secret') : ''"
                                 :persistent-placeholder="keyStored"
                                 variant="outlined"
                                 density="comfortable"
