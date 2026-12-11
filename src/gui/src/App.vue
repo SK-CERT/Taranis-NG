@@ -34,6 +34,9 @@
 
         <!-- Notification component -->
         <NotificationSnackbar />
+
+        <!-- The creature that crosses the screen when a product is published (opt-in) -->
+        <CelebrationOverlay v-if="isAuth" />
     </v-app>
 </template>
 
@@ -53,6 +56,7 @@
     import AppNavigation from '@/components/AppNavigation.vue'
     import MainMenu from '@/components/MainMenu.vue'
     import NotificationSnackbar from '@/components/common/NotificationSnackbar.vue'
+    import CelebrationOverlay from '@/components/celebration/CelebrationOverlay.vue'
     import ViewLayout from '@/components/layouts/ViewLayout.vue'
     import { resolveLocale, synchronizeLocalePresentation } from '@/i18n'
 

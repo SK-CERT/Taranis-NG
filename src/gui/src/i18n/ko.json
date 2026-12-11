@@ -1153,6 +1153,7 @@
         "input_too_long": "값의 길이는 {count}자이며 최대 길이는 {max}자입니다.",
         "language_name_with_code": "{name}({code})",
         "update_value": "값 업데이트",
+        "celebration_preview": "축하 애니메이션 미리보기",
         "description": "설명",
         "value": "값",
         "updated_by": "업데이트한 사용자",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "상태 변경 자동 연쇄 적용",
+        "CELEBRATIONS_ENABLED": "제품 게시 시 축하 애니메이션",
+        "CELEBRATIONS": "축하 애니메이션",
         "DARK_THEME": "어두운 테마",
         "DATE_FORMAT": "날짜 형식",
         "HOTKEYS": "단축키 활성화",

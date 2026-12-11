@@ -1153,6 +1153,7 @@
         "input_too_long": "Değer {count} karakter uzunluğunda; en fazla {max} karakter olabilir.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Değeri güncelle",
+        "celebration_preview": "Kutlama animasyonunu önizle",
         "description": "Açıklama",
         "value": "Değer",
         "updated_by": "Güncelleyen",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Otomatik art arda durum değişiklikleri",
+        "CELEBRATIONS_ENABLED": "Ürün yayımlandığında kutlama animasyonları",
+        "CELEBRATIONS": "Kutlama animasyonları",
         "DARK_THEME": "Koyu tema",
         "DATE_FORMAT": "Tarih biçimi",
         "HOTKEYS": "Kısayol tuşlarını etkinleştir",

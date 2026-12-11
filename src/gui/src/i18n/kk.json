@@ -1153,6 +1153,7 @@
         "input_too_long": "Мәннің ұзындығы {count} таңба; ең көбі {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Мәнді жаңарту",
+        "celebration_preview": "Мерекелік анимацияны көру",
         "description": "Сипаттамасы",
         "value": "Мәні",
         "updated_by": "Жаңартқан",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Күйлердің автоматты каскадты өзгеруі",
+        "CELEBRATIONS_ENABLED": "Өнім жарияланғанда мерекелік анимациялар",
+        "CELEBRATIONS": "Мерекелік анимациялар",
         "DARK_THEME": "Қараңғы тақырып",
         "DATE_FORMAT": "Күн пішімі",
         "HOTKEYS": "Жылдам пернелерді қосу",

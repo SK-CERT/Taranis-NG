@@ -1153,6 +1153,7 @@
         "input_too_long": "The value is {count} characters long; the maximum is {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Update value",
+        "celebration_preview": "Preview a celebration",
         "description": "Description",
         "value": "Value",
         "updated_by": "Updated by",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Automatic cascade state changes",
+        "CELEBRATIONS_ENABLED": "Celebration animations when a product is published",
+        "CELEBRATIONS": "Celebration animations",
         "DARK_THEME": "Dark theme",
         "DATE_FORMAT": "Date format",
         "HOTKEYS": "Enable hotkeys",

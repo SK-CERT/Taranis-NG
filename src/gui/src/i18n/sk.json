@@ -1153,6 +1153,7 @@
         "input_too_long": "Hodnota má {count} znakov; maximum je {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Upraviť hodnotu",
+        "celebration_preview": "Ukázať oslavnú animáciu",
         "description": "Popis",
         "value": "Hodnota",
         "updated_by": "Upravil",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Automatické kaskádové zmeny stavov",
+        "CELEBRATIONS_ENABLED": "Oslavné animácie pri zverejnení produktu",
+        "CELEBRATIONS": "Oslavné animácie",
         "DARK_THEME": "Tmavý motiv",
         "DATE_FORMAT": "Formát dátumu",
         "HOTKEYS": "Povoliť klávesové skratky",

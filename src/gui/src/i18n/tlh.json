@@ -1153,6 +1153,7 @@
         "input_too_long": "{count} ngutlh ghaj lo'laHghach; {max} law'qu'.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "lo'laHghach yIchoH",
+        "celebration_preview": "lopno' mIllogh yIlegh",
         "description": "Delghach",
         "value": "lo'laHghach",
         "updated_by": "choHta'bogh",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Dotlh choHghachmey nIteb lIngmoH",
+        "CELEBRATIONS_ENABLED": "ghItlh 'anglu'DI' lopno' mIllogh vIHtaHbogh",
+        "CELEBRATIONS": "lopno' mIllogh vIHtaHbogh",
         "DARK_THEME": "rItlh Hurgh",
         "DATE_FORMAT": "jaj ghItlh Segh",
         "HOTKEYS": "leQ Domey yIchu'",

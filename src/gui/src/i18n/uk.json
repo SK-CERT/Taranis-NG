@@ -1153,6 +1153,7 @@
         "input_too_long": "Довжина значення — {count} символів; максимально допустимо {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Оновити значення",
+        "celebration_preview": "Показати святкову анімацію",
         "description": "Опис",
         "value": "Значення",
         "updated_by": "Оновив",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Автоматичне каскадне змінення станів",
+        "CELEBRATIONS_ENABLED": "Святкові анімації під час публікації продукту",
+        "CELEBRATIONS": "Святкові анімації",
         "DARK_THEME": "Темна тема",
         "DATE_FORMAT": "Формат дати",
         "HOTKEYS": "Увімкнути сполучення клавіш",

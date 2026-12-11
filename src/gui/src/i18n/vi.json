@@ -1153,6 +1153,7 @@
         "input_too_long": "Giá trị dài {count} ký tự; tối đa là {max}.",
         "language_name_with_code": "{name} ({code})",
         "update_value": "Cập nhật giá trị",
+        "celebration_preview": "Xem thử hoạt ảnh chúc mừng",
         "description": "Mô tả",
         "value": "Giá trị",
         "updated_by": "Người cập nhật",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "Tự động thay đổi trạng thái theo tầng",
+        "CELEBRATIONS_ENABLED": "Hoạt ảnh chúc mừng khi phát hành sản phẩm",
+        "CELEBRATIONS": "Hoạt ảnh chúc mừng",
         "DARK_THEME": "Giao diện tối",
         "DATE_FORMAT": "Định dạng ngày",
         "HOTKEYS": "Bật phím tắt",

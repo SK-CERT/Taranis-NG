@@ -1153,6 +1153,7 @@
         "input_too_long": "该值包含 {count} 个字符；最多允许 {max} 个字符。",
         "language_name_with_code": "{name}（{code}）",
         "update_value": "更新值",
+        "celebration_preview": "预览庆祝动画",
         "description": "描述",
         "value": "值",
         "updated_by": "更新者",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "自动级联状态更改",
+        "CELEBRATIONS_ENABLED": "产品发布时的庆祝动画",
+        "CELEBRATIONS": "庆祝动画",
         "DARK_THEME": "深色主题",
         "DATE_FORMAT": "日期格式",
         "HOTKEYS": "启用快捷键",

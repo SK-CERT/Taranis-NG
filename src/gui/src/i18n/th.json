@@ -1153,6 +1153,7 @@
         "input_too_long": "ค่ามีความยาว {count} อักขระ; กำหนดได้สูงสุด {max} อักขระ",
         "language_name_with_code": "{name} ({code})",
         "update_value": "อัปเดตค่า",
+        "celebration_preview": "ดูตัวอย่างแอนิเมชันฉลอง",
         "description": "คำอธิบาย",
         "value": "ค่า",
         "updated_by": "อัปเดตโดย",
@@ -1164,6 +1165,8 @@
     },
     "settings_enum": {
         "CASCADE_STATES_ENABLED": "เปลี่ยนสถานะแบบต่อเนื่องอัตโนมัติ",
+        "CELEBRATIONS_ENABLED": "แอนิเมชันฉลองเมื่อเผยแพร่ผลิตภัณฑ์",
+        "CELEBRATIONS": "แอนิเมชันฉลอง",
         "DARK_THEME": "ธีมมืด",
         "DATE_FORMAT": "รูปแบบวันที่",
         "HOTKEYS": "เปิดใช้งานปุ่มลัด",
