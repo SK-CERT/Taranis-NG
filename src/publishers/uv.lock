@@ -516,16 +516,16 @@ wheels = [
 
 [[package]]
 name = "mastodon-py"
-version = "2.2.1"
+version = "2.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "decorator" },
     { name = "python-dateutil" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ba/87/0c676d38a315bf659beb9e22952085825e59e87fece35ad44e0ccd26d799/mastodon_py-2.2.1.tar.gz", hash = "sha256:b52c85850272b4ff7a666b87c62432c5059f25c29fb485ffa1f608938744d8a4", size = 11737599, upload-time = "2026-04-12T12:41:06.838Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cc/d0/3eccaab1cb66d8524d1851712e248d8a86be9e57201fcd80233d57da4106/mastodon_py-2.4.0.tar.gz", hash = "sha256:f21ccd57cc24e454fc2b60f1ec3ab372110bb409e4f3feb664ca129320f27dbd", size = 12282197, upload-time = "2026-11-23T23:21:38.933Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e6/03/09b2f7a490ff60ee4f8e1a9ea4d34578bc7a288365ce5b3f4f606a9f4e47/mastodon_py-2.2.1-py3-none-any.whl", hash = "sha256:eb2a815ccc0c4b62417c531e07c02414e000c419abd319326843eb6370b772b3", size = 129905, upload-time = "2026-04-12T12:41:05.057Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/80/cd0ac8973328c10d47070c4400f20fe19f8835c6d2808e1df769d6210026/mastodon_py-2.4.0-py3-none-any.whl", hash = "sha256:b4de75b8d2e36acf741bc81184d4ebf91369f7f12fbc6d88ff8ebd3a389f5bdb", size = 161129, upload-time = "2026-11-23T23:21:37.134Z" },
 ]
 
 [[package]]
@@ -724,7 +724,7 @@ requires-dist = [
     { name = "gevent", specifier = "==26.9.0" },
     { name = "gunicorn", specifier = "==27.0.1" },
     { name = "marshmallow", specifier = "==4.4.0" },
-    { name = "mastodon-py", specifier = "==2.2.1" },
+    { name = "mastodon-py", specifier = "==2.4.0" },
     { name = "packaging", specifier = "==26.4" },
     { name = "paramiko", specifier = "==5.1.0" },
     { name = "pymisp", specifier = "==3.0.0" },

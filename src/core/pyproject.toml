@@ -5,7 +5,7 @@ description = "Taranis-NG Core service."
 requires-python = "==3.14.*"
 dependencies = [
     "alembic==1.20.1",
-    "authlib==1.9.1",
+    "authlib==1.9.11",
     "beautifulsoup4==4.15.0",
     "cryptography==51.0.1",
     # GCVE records (managers.gcve_publication): CVSS scores and the CVE Record Format schema.
@@ -25,7 +25,7 @@ dependencies = [
     "lxml==6.2.1",
     "minisaml==26.1",
     "marshmallow==4.4.0",
-    "psycopg[binary]==3.3.9",
+    "psycopg[binary]==3.3.10",
     "pycryptodomex==3.24.2",
     "pyjwt==2.15.1",
     "pyotp==2.12.4",
@@ -33,15 +33,15 @@ dependencies = [
     "webauthn==3.0.1",
     "redis==8.2.0",
     # Bounds admin-supplied attribute extraction patterns with a timeout (shared.attribute_extraction).
-    "regex==2026.12.2",
+    "regex==2026.12.6",
     "requests==2.34.2",
     "schedule==1.2.2",
-    "sseclient-py==2.1.0",
-    "sqlalchemy==2.0.51",
+    "sseclient-py==2.1.1",
+    "sqlalchemy==2.1.10",
     "tqdm==4.70.1",
     "werkzeug==3.1.9",
     "langchain==1.5.2",
-    "langchain-openai==1.8.7",
+    "langchain-openai==1.8.8",
     "pycountry==26.2.16",
     "taranis-ng-shared==26.10.1",
 ]

@@ -416,11 +416,11 @@ wheels = [
 
 [[package]]
 name = "sseclient-py"
-version = "2.1.0"
+version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2e/54/28751655aeb6a43c19b496ea3065b6957ef1f70066a37c4d50f1f1ad5abb/sseclient_py-2.1.0.tar.gz", hash = "sha256:aa133479a27ab6f83054674acd716a0e822c612a7764c5c89360fbbcf0297447", size = 79373, upload-time = "2026-11-15T21:03:01.773Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f6/62/91b36a106e9c9fa790b75222ab6d40ec372eb5c833a3a90808d912087171/sseclient_py-2.1.1.tar.gz", hash = "sha256:20ef79391d0f97c6686ae037249d93f0229a0f6ceb7c3149c144aaffd3f023fb", size = 85563, upload-time = "2026-12-08T05:14:56.466Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2b/55/339b70e9872559540689078b575abcedb897b9b186fdb9bc48cadc391e17/sseclient_py-2.1.0-py3-none-any.whl", hash = "sha256:32a76b209f9fde6a7f01d5e993a5a3db8cc0fe22b700b9246898d6e3af9d159e", size = 9147, upload-time = "2026-11-15T21:03:00.489Z" },
+    { url = "https://files.pythonhosted.org/packages/01/f3/29b9eeecb3b0c72a114b681f1d11e92022c837d2092fd1a3f0e326965f8b/sseclient_py-2.1.1-py3-none-any.whl", hash = "sha256:849352ba313870adbda0714abbabd0df10c94637e9dc6b3d4951310b4f8a3130", size = 9248, upload-time = "2026-12-08T05:14:55.029Z" },
 ]
 
 [[package]]
@@ -460,7 +460,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = "==1.2.4" },
     { name = "requests", specifier = "==2.34.2" },
     { name = "schedule", specifier = "==1.2.2" },
-    { name = "sseclient-py", specifier = "==2.1.0" },
+    { name = "sseclient-py", specifier = "==2.1.1" },
     { name = "taranis-ng-shared", directory = "../shared" },
 ]
 
