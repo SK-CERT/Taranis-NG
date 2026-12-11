@@ -5,7 +5,7 @@ description = "Taranis-NG Public Web service."
 requires-python = "==3.14.*"
 dependencies = [
     "bleach[css]==6.4.0",
-    "cachelib==0.14.0",
+    "cachelib==0.17.2",
     "cvss==3.6",
     "envelope==2.5.0",
     "feedgen==1.0.0",
