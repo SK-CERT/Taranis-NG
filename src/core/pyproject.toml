@@ -25,7 +25,7 @@ dependencies = [
     "lxml==6.2.1",
     "minisaml==26.1",
     "marshmallow==4.4.0",
-    "psycopg[binary]==3.3.9",
+    "psycopg[binary]==3.3.10",
     "pycryptodomex==3.24.2",
     "pyjwt==2.15.1",
     "pyotp==2.12.4",
