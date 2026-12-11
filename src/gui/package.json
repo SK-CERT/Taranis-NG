@@ -60,7 +60,7 @@
         "@vitest/ui": "^5.1.2",
         "@vue/test-utils": "^2.5.1",
         "eslint": "^10.15.0",
-        "eslint-config-prettier": "^10.1.8",
+        "eslint-config-prettier": "^10.2.0",
         "eslint-plugin-vue": "^10.13.0",
         "happy-dom": "^21.0.4",
         "jsdom": "^31.2.0",
