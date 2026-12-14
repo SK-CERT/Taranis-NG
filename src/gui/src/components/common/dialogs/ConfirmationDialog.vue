@@ -44,7 +44,7 @@
                 <v-btn
                     ref="deleteButton"
                     color="error"
-                    variant="flat"
+                    variant="text"
                     @click="confirmDelete"
                 >
                     {{ t(confirmLabelKey) }}

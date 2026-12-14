@@ -37,9 +37,7 @@ describe('DeleteConfirmationDialog', () => {
             const wrapper = mountDialog()
             await wrapper.vm.$nextTick()
 
-            // Find the confirm button (typically the second btn in the card actions)
-            const btns = wrapper.findAllComponents({ name: 'VBtn' })
-            const confirmBtn = btns.find((b) => b.props('color') === 'error') || btns[btns.length - 1]
+            const confirmBtn = wrapper.findAll('button').find((button) => button.text() === 'Delete')
             await confirmBtn.trigger('click')
             await wrapper.vm.$nextTick()
 
@@ -55,9 +53,7 @@ describe('DeleteConfirmationDialog', () => {
             await wrapper.setProps({ modelValue: true })
             await wrapper.vm.$nextTick()
 
-            // Find cancel button (first VBtn, typically "No" / cancel)
-            const btns = wrapper.findAllComponents({ name: 'VBtn' })
-            const cancelBtn = btns.find((b) => b.props('variant') === 'text') || btns[0]
+            const cancelBtn = wrapper.findAll('button').find((button) => button.text() === 'Cancel')
             await cancelBtn.trigger('click')
             await wrapper.vm.$nextTick()
 
