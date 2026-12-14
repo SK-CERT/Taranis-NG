@@ -8,7 +8,7 @@
                 color="primary"
                 variant="tonal"
                 prepend-icon="mdi-upload"
-                class="me-2"
+                class="cpe-editor-action me-2"
                 @click="openImportDialog"
             >
                 {{ t('asset.import_csv') }}
@@ -17,6 +17,7 @@
                 v-if="!disabled"
                 color="primary"
                 prepend-icon="mdi-plus"
+                class="cpe-editor-action"
                 @click="openEditDialog()"
             >
                 {{ t('asset.new_cpe') }}
@@ -413,3 +414,9 @@
         return records
     }
 </script>
+
+<style scoped>
+    .cpe-editor-action {
+        font-size: var(--v-btn-size);
+    }
+</style>
