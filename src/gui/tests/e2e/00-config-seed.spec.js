@@ -108,7 +108,7 @@ test.describe('Configure environment: nodes + product format + publishing channe
         await page.goto('/config/collectors')
         await page.getByRole('tab', { name: 'OSINT Sources' }).waitFor({ state: 'visible', timeout: 10000 })
 
-        await page.locator('.config-list-toolbar').getByRole('button', { name: 'Add collector' }).click()
+        await page.locator('.config-list-toolbar').getByRole('button', { name: 'Add Node', exact: true }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible({ timeout: 5000 })
 
@@ -225,7 +225,7 @@ test.describe('Configure environment: nodes + product format + publishing channe
 
         // A source is added from the panel of the node that will collect it.
         const panel = page.locator('.v-expansion-panel').filter({ hasText: 'E2E Collectors Node' })
-        await panel.locator('.v-expansion-panel-title').getByRole('button', { name: 'Add source' }).click()
+        await panel.locator('.v-expansion-panel-title').getByRole('button', { name: 'Add New', exact: true }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible({ timeout: 5000 })
 

@@ -1445,7 +1445,7 @@
         "nodes": {
             "tab_description": "Here you can manage collector nodes.",
             "add_new": "Add new collectors node",
-            "add_collector": "Add collector",
+            "add_collector": "Add Node",
             "edit": "Edit collectors node",
             "error": "Could not connect to collectors node",
             "name": "Name",

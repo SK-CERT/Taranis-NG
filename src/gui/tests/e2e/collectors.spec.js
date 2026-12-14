@@ -18,14 +18,14 @@ const RSS_FEED_URL = 'https://cyberfeed.cesnet.cz/feed'
 // Seeded by 00-config-seed; the panel every source in this spec is added to.
 const NODE_NAME = 'E2E Collectors Node'
 
-const toolbarAddCollector = (page) => page.locator('.config-list-toolbar').getByRole('button', { name: 'Add collector' })
+const toolbarAddCollector = (page) => page.locator('.config-list-toolbar').getByRole('button', { name: 'Add Node', exact: true })
 
 const panelAddSource = (page) =>
     page
         .locator('.v-expansion-panel')
         .filter({ hasText: NODE_NAME })
         .locator('.v-expansion-panel-title')
-        .getByRole('button', { name: 'Add source' })
+        .getByRole('button', { name: 'Add New', exact: true })
 
 // Sources are table rows now, not cards; each row carries its own collect/edit/delete actions.
 const sourceRow = (page, name) => page.locator('tbody tr').filter({ has: page.getByRole('cell', { name, exact: true }) })
@@ -56,7 +56,7 @@ test.describe('Collectors', () => {
     test('should switch to the OSINT Source Groups tab', async ({ page }) => {
         await page.getByRole('tab', { name: 'OSINT Source Groups' }).click()
         await expect(page).toHaveURL(/tab=groups/)
-        await expect(page.getByRole('button', { name: 'Add source group' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Add New', exact: true })).toBeVisible()
     })
 
     test('should manage nodes from the OSINT Sources tab', async ({ page }) => {

@@ -12,7 +12,6 @@
             :headers="headers"
             :default-item="defaultRule"
             :add-title="t('attribute_extraction.add')"
-            add-button-label="attribute_extraction.add"
             :edit-title="t('attribute_extraction.edit')"
             :allow-add="canCreate"
             :allow-edit="canUpdate"

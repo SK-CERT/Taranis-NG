@@ -14,7 +14,6 @@
         >
             <AddNewButton
                 :show="canCreate"
-                label="collectors.sources.add_source"
                 v-bind="activatorProps"
                 @click="openCreateDialog"
             />
