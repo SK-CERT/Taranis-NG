@@ -207,11 +207,8 @@
                 </v-toolbar>
 
                 <div
+                    ref="reportPanes"
                     class="report-panes"
-                    :class="{ 'report-panes--resizing': splitDrag }"
-                    :style="
-                        verticalView ? { gridTemplateColumns: `minmax(0, ${paneSplit}fr) 8px minmax(0, ${100 - paneSplit}fr)` } : undefined
-                    "
                 >
                     <div
                         :id="reportPaneId"
@@ -711,6 +708,7 @@
 
                     <div
                         v-if="verticalView"
+                        ref="paneDivider"
                         class="report-panes__divider"
                         role="separator"
                         tabindex="0"
@@ -719,7 +717,6 @@
                         :aria-label="t('report_item.side_by_side')"
                         :aria-valuemin="REPORT_PANE_SPLIT_MIN"
                         :aria-valuemax="REPORT_PANE_SPLIT_MAX"
-                        :aria-valuenow="paneSplit"
                         @pointerdown="startPaneResize"
                         @pointermove="movePaneResize"
                         @pointerup="finishPaneResize"
@@ -1225,10 +1222,26 @@
     })
 
     const reportPaneId = useId()
+    const reportPanes = ref<HTMLElement | null>(null)
+    const paneDivider = ref<HTMLElement | null>(null)
     const { isRtl } = useLocale()
     const splitDrag = ref<{ pointerId: number; startX: number; startSplit: number; width: number; split: number } | null>(null)
     const paneSplit = computed(() => splitDrag.value?.split ?? userStore.reportPaneSplit)
     const clampPaneSplit = (value: number) => Math.min(REPORT_PANE_SPLIT_MAX, Math.max(REPORT_PANE_SPLIT_MIN, Math.round(value * 10) / 10))
+
+    // Keep drag updates out of the card's render effect, which also renders the whole report form.
+    watchEffect(() => {
+        const panes = reportPanes.value
+        if (!panes) return
+        const divider = paneDivider.value
+        if (!divider) {
+            panes.style.gridTemplateColumns = ''
+            return
+        }
+        const split = paneSplit.value
+        panes.style.gridTemplateColumns = `minmax(0, ${split}fr) 8px minmax(0, ${100 - split}fr)`
+        divider.setAttribute('aria-valuenow', String(split))
+    })
 
     watch([verticalView, visible], ([splitEnabled, open]) => {
         if (!splitEnabled || !open) splitDrag.value = null
@@ -2607,7 +2620,7 @@
 
     .report-panes__divider:hover::before,
     .report-panes__divider:focus-visible::before,
-    .report-panes--resizing .report-panes__divider::before {
+    .report-panes__divider:active::before {
         background-color: rgb(var(--v-theme-primary));
     }
 
