@@ -41,11 +41,6 @@
                     size="small"
                     @click="handleRangeChange(day.value)"
                 >
-                    <v-tooltip
-                        activator="parent"
-                        :text="t(day.tooltip)"
-                        :disabled="!t(day.tooltip)"
-                    />
                     {{ t(day.label) }}
                 </v-chip>
             </div>
@@ -148,7 +143,6 @@
     type DayRange = {
         value: string
         label: string
-        tooltip: string
     }
 
     const props = defineProps({
@@ -191,20 +185,12 @@
         dayRanges: {
             type: Array,
             default: () => [
-                { value: 'ALL', label: 'toolbar_filter.all', tooltip: 'toolbar_filter.all' },
-                { value: 'TODAY', label: 'toolbar_filter.today', tooltip: 'toolbar_filter.today' },
-                { value: 'WEEK', label: 'toolbar_filter.this_week', tooltip: 'toolbar_filter.this_week' },
-                { value: 'MONTH', label: 'toolbar_filter.this_month', tooltip: 'toolbar_filter.this_month' },
-                {
-                    value: 'LAST_7_DAYS',
-                    label: 'toolbar_filter.last_7_days',
-                    tooltip: 'toolbar_filter.last_7_days'
-                },
-                {
-                    value: 'LAST_31_DAYS',
-                    label: 'toolbar_filter.last_31_days',
-                    tooltip: 'toolbar_filter.last_31_days'
-                }
+                { value: 'ALL', label: 'toolbar_filter.all' },
+                { value: 'TODAY', label: 'toolbar_filter.today' },
+                { value: 'WEEK', label: 'toolbar_filter.this_week' },
+                { value: 'MONTH', label: 'toolbar_filter.this_month' },
+                { value: 'LAST_7_DAYS', label: 'toolbar_filter.last_7_days' },
+                { value: 'LAST_31_DAYS', label: 'toolbar_filter.last_31_days' }
             ]
         },
         showSort: {
