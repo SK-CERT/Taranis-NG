@@ -1992,7 +1992,8 @@
     }
 
     .publish-deliveries {
-        list-style: none;
-        padding-inline-start: 0;
+        list-style: disc;
+        margin-block: 4px 0;
+        padding-inline-start: 1.25em;
     }
 </style>
