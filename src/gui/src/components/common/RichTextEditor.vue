@@ -28,7 +28,7 @@
                          variable in whatever follows a component with a scoped slot. -->
                     <v-btn
                         v-if="tool.name !== 'link'"
-                        :icon="tool.icon"
+                        icon
                         :aria-label="t(tool.label)"
                         :active="isActive(tool)"
                         :disabled="!isEnabled(tool)"
@@ -38,6 +38,7 @@
                         density="comfortable"
                         @click="tool.run?.()"
                     >
+                        <v-icon :icon="tool.icon" />
                         <v-tooltip
                             activator="parent"
                             :text="t(tool.label)"
@@ -53,7 +54,7 @@
                         <template #activator="{ props: menuProps }">
                             <v-btn
                                 v-bind="menuProps"
-                                :icon="tool.icon"
+                                icon
                                 :aria-label="t(tool.label)"
                                 :active="isActive(tool)"
                                 :data-test="`rich-text-${tool.name}`"
@@ -61,6 +62,7 @@
                                 variant="text"
                                 density="comfortable"
                             >
+                                <v-icon :icon="tool.icon" />
                                 <v-tooltip
                                     activator="parent"
                                     :text="t(tool.label)"
@@ -85,7 +87,7 @@
                                 >
                                     <template #append-inner>
                                         <v-btn
-                                            icon="mdi-open-in-new"
+                                            icon
                                             :aria-label="t('rich_text_editor.open_link')"
                                             :disabled="!normalizeLink(linkUrl)"
                                             size="x-small"
@@ -93,6 +95,7 @@
                                             data-test="rich-text-link-open"
                                             @click="openLink(normalizeLink(linkUrl))"
                                         >
+                                            <v-icon icon="mdi-open-in-new" />
                                             <v-tooltip
                                                 activator="parent"
                                                 :text="t('rich_text_editor.open_link')"
