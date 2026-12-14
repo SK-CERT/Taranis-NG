@@ -5,6 +5,8 @@
         :aria-labelledby="titleId"
         :aria-describedby="messageId"
         persistent
+        @keydown.left.stop.prevent="moveActionFocus($event, -1)"
+        @keydown.right.stop.prevent="moveActionFocus($event, 1)"
         @after-enter="focusContinueButton"
     >
         <v-card rounded="lg">
@@ -34,26 +36,28 @@
             </div>
             <v-card-actions class="unsaved-changes-actions">
                 <v-btn
-                    color="error"
-                    variant="text"
-                    class="unsaved-changes-discard"
-                    @click="emit('discard')"
-                >
-                    {{ t('confirm_close.close') }}
-                </v-btn>
-                <v-btn
                     ref="continueButton"
-                    variant="text"
+                    color="primary"
+                    variant="elevated"
                     @click="emit('continue')"
                 >
                     {{ t('confirm_close.continue') }}
                 </v-btn>
                 <v-btn
-                    color="primary"
-                    variant="flat"
+                    ref="saveButton"
+                    color="success"
+                    variant="elevated"
                     @click="emit('save')"
                 >
                     {{ t('confirm_close.save_and_close') }}
+                </v-btn>
+                <v-btn
+                    ref="discardButton"
+                    color="error"
+                    variant="elevated"
+                    @click="emit('discard')"
+                >
+                    {{ t('confirm_close.close') }}
                 </v-btn>
             </v-card-actions>
         </v-card>
@@ -63,6 +67,7 @@
 <script setup lang="ts">
     import { computed, useId, useTemplateRef } from 'vue'
     import { useI18n } from 'vue-i18n'
+    import { useRtl } from 'vuetify'
     import { ICONS } from '@/config/ui-constants'
 
     const props = withDefaults(
@@ -85,12 +90,23 @@
     }>()
 
     const { t } = useI18n()
+    const { isRtl } = useRtl()
     const titleId = useId()
     const messageId = useId()
     const continueButton = useTemplateRef<{ $el: HTMLElement }>('continueButton')
+    const saveButton = useTemplateRef<{ $el: HTMLElement }>('saveButton')
+    const discardButton = useTemplateRef<{ $el: HTMLElement }>('discardButton')
 
     const focusContinueButton = (): void => {
         continueButton.value?.$el.focus({ focusVisible: true })
+    }
+
+    const moveActionFocus = (event: KeyboardEvent, direction: number): void => {
+        const buttons = [continueButton.value?.$el, saveButton.value?.$el, discardButton.value?.$el]
+        const currentIndex = buttons.findIndex((button) => button === event.target)
+        const offset = isRtl.value ? -direction : direction
+        const nextIndex = currentIndex === -1 ? 0 : Math.max(0, Math.min(currentIndex + offset, buttons.length - 1))
+        buttons[nextIndex]?.focus({ focusVisible: true })
     }
 
     const isOpen = computed<boolean>({
@@ -143,18 +159,10 @@
         overflow-wrap: anywhere;
     }
 
-    .unsaved-changes-discard {
-        margin-inline-end: auto;
-    }
-
     @media (max-width: 520px) {
         .unsaved-changes-actions {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
-        }
-
-        .unsaved-changes-discard {
-            margin-inline-end: 0;
         }
     }
 </style>

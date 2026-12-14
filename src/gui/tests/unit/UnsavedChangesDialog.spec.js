@@ -10,8 +10,9 @@ const VDialogStub = {
     emits: ['update:modelValue']
 }
 
-function mountDialog(props = {}) {
+function mountDialog(props = {}, attachTo) {
     return mountWithPlugins(UnsavedChangesDialog, {
+        attachTo,
         props: { modelValue: true, ...props },
         global: { stubs: { VDialog: VDialogStub } }
     })
@@ -41,6 +42,29 @@ describe('UnsavedChangesDialog', () => {
 
     // ── Events ────────────────────────────────────
     describe('events', () => {
+        it('focuses Continue editing on entry and moves focus between actions with arrow keys', async () => {
+            const wrapper = mountDialog({}, document.body)
+            const continueButton = buttonByText(wrapper, 'Continue editing')
+            const saveButton = buttonByText(wrapper, 'Save and Close')
+            const discardButton = buttonByText(wrapper, 'Close without saving')
+
+            try {
+                wrapper.getComponent(VDialogStub).vm.$emit('afterEnter')
+                expect(document.activeElement).toBe(continueButton.element)
+
+                await continueButton.trigger('keydown', { key: 'ArrowRight' })
+                expect(document.activeElement).toBe(saveButton.element)
+                await saveButton.trigger('keydown', { key: 'ArrowRight' })
+                expect(document.activeElement).toBe(discardButton.element)
+                await discardButton.trigger('keydown', { key: 'ArrowLeft' })
+                expect(document.activeElement).toBe(saveButton.element)
+                await saveButton.trigger('keydown', { key: 'ArrowLeft' })
+                expect(document.activeElement).toBe(continueButton.element)
+            } finally {
+                wrapper.unmount()
+            }
+        })
+
         it('emits continue when "Continue editing" is clicked', async () => {
             const wrapper = mountDialog()
             await buttonByText(wrapper, 'Continue editing').trigger('click')
