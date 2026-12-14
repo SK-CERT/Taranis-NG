@@ -2541,7 +2541,7 @@
     }
 
     .report-toolbar__state {
-        width: clamp(140px, 20vw, 260px);
+        width: clamp(224px, 20vw, 260px);
     }
 
     @media (max-width: 680px) {
