@@ -120,7 +120,7 @@
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
-        gap: 4px 14px;
+        gap: 16px 14px;
         padding: 24px;
     }
 
