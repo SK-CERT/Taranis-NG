@@ -13,7 +13,7 @@
                 <!-- Read-only or remote -->
                 <div
                     v-if="readOnly || value.remote"
-                    class="tlp-display d-flex align-center ga-3 py-2"
+                    class="tlp-display d-flex flex-wrap align-center ga-3 py-2"
                 >
                     <v-sheet
                         :style="getTLPStyle(value.value)"
@@ -28,27 +28,10 @@
                 <!-- Editable -->
                 <div
                     v-if="!readOnly && canModify && !value.remote"
-                    class="w-100 pt-2 pb-1"
-                    @mouseenter="setHover(index, true)"
-                    @mouseleave="setHover(index, false)"
+                    class="tlp-editor w-100 pt-2 pb-1"
                 >
                     <div class="d-flex align-center ga-2">
-                        <!-- Invisible phantom so both flanking elements are always the same width,
-                             keeping the button group exactly centered regardless of delete visibility. -->
-                        <v-btn
-                            variant="text"
-                            size="small"
-                            style="visibility: hidden; pointer-events: none"
-                            tabindex="-1"
-                        >
-                            <v-icon>{{ ICONS.CLOSE }}</v-icon>
-                        </v-btn>
-
-                        <!-- TLP button group - centered between the two equal-width flankers -->
-                        <div
-                            style="flex: 1"
-                            class="tlp-options d-flex ga-1"
-                        >
+                        <div class="tlp-options d-flex flex-wrap flex-grow-1 ga-1">
                             <button
                                 v-for="tlp in tlpOptions"
                                 :key="tlp"
@@ -62,11 +45,12 @@
                             </button>
                         </div>
 
-                        <!-- Delete button - always occupies the same space; only becomes visible on hover -->
                         <v-btn
+                            v-if="delButtonVisible"
+                            class="tlp-delete"
+                            icon
                             variant="text"
                             size="small"
-                            :style="{ visibility: canShowDelete(index) ? 'visible' : 'hidden' }"
                             :aria-label="t('report_item.tooltip.delete_value')"
                             @click="del(index)"
                         >
@@ -93,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-    import { ref, onMounted, watch } from 'vue'
+    import { onMounted, watch } from 'vue'
     import type { CSSProperties } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { ICONS } from '@/config/ui-constants'
@@ -132,20 +116,7 @@
     )
 
     const { t } = useI18n()
-    const { canModify, addInitialValues, addButtonVisible, add, del, onEdit } = useAttributes(props)
-
-    const itemHovers = ref<Record<number, boolean>>({})
-
-    const setHover = (index: number, state: boolean): void => {
-        itemHovers.value[index] = state
-    }
-
-    const canShowDelete = (index: number): boolean => {
-        return !!(
-            itemHovers.value[index] &&
-            (props.attributeGroup.min_occurrence == null || props.attributeGroup.min_occurrence < props.values.length)
-        )
-    }
+    const { canModify, addInitialValues, addButtonVisible, delButtonVisible, add, del, onEdit } = useAttributes(props)
 
     onMounted(addInitialValues)
 
@@ -210,12 +181,16 @@
 </script>
 
 <style scoped>
+    @media (hover: hover) {
+        .tlp-editor:not(:hover, :focus-within) .tlp-delete {
+            visibility: hidden;
+        }
+    }
+
     .tlp-btn {
-        height: 36px;
-        /* Basis = label width, so every label always fits; extra space is shared.
-           Labels are static, so widths never change after layout. */
+        min-height: 36px;
         flex: 1 1 auto;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         border: none;
         border-radius: 4px;
         font-size: 0.75rem;
