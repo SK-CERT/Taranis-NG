@@ -16,6 +16,7 @@ const mountEditor = async (props: Record<string, unknown> = {}): Promise<VueWrap
 }
 
 const editorOf = (target: VueWrapper): Editor => (target.find('.ProseMirror').element as EditorElement).editor
+const activeTooltipText = () => document.querySelector('.v-tooltip.v-overlay--active')?.textContent
 
 afterEach(() => {
     wrapper?.unmount()
@@ -139,6 +140,17 @@ describe('RichTextEditor citations', () => {
         wrapper?.unmount()
         expect(citeAtEnd(await mountEditor({ modelValue: '<p>See [#aaaaaa]</p>' }), '[#bbbbbb]')).toBe('<p>See [#aaaaaa][#bbbbbb]</p>')
     })
+
+    it('shows the cited URL on hover', async () => {
+        const url = 'https://example.com/advisory'
+        const target = await mountEditor({ modelValue: '<p>Fixed upstream [#aaaaaa]</p>', citations: new Map([['aaaaaa', { url }]]) })
+        const citation = target.get('.rich-text-citation')
+
+        await citation.trigger('mouseover')
+
+        await vi.waitFor(() => expect(activeTooltipText()).toContain(url))
+        expect(citation.attributes('title')).toBeUndefined()
+    })
 })
 
 describe('RichTextEditor links', () => {
@@ -180,10 +192,24 @@ describe('RichTextEditor links', () => {
 
     it('tells how to open a link only while the text is editable', async () => {
         const target = await mountEditor({ modelValue: LINKED })
+        const link = target.get('.ProseMirror a')
 
-        expect(target.find('.ProseMirror a [title]').attributes('title')).toBe('Ctrl+click to open the link')
+        await link.trigger('mouseover')
+        await vi.waitFor(() => expect(activeTooltipText()).toContain('+click to open the link'))
 
         await target.setProps({ readonly: true })
-        expect(target.find('.ProseMirror a [title]').exists()).toBe(false)
+        expect(activeTooltipText()).toBeUndefined()
+    })
+
+    it('shows a saved link label in the tooltip and preserves the label in saved HTML', async () => {
+        const label = 'Read the full advisory'
+        const target = await mountEditor({ modelValue: LINKED.replace('<a ', `<a title="${label}" `), readonly: true })
+        const link = target.get('.ProseMirror a')
+
+        await link.trigger('mouseover')
+
+        await vi.waitFor(() => expect(activeTooltipText()).toContain(label))
+        expect(link.attributes('title')).toBeUndefined()
+        expect(editorOf(target).getHTML()).toContain(`title="${label}"`)
     })
 })

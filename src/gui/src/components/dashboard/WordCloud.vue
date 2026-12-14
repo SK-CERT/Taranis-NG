@@ -30,7 +30,10 @@
                     @keydown.enter.prevent="emit('select-word', word.text)"
                     @keydown.space.prevent="emit('select-word', word.text)"
                 >
-                    <title>{{ wordAccessibleLabel(word) }}</title>
+                    <v-tooltip
+                        activator="parent"
+                        :text="wordAccessibleLabel(word)"
+                    />
                     {{ word.text }}
                 </text>
             </g>

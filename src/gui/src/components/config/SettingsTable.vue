@@ -53,15 +53,20 @@
                             <!-- Shows what the setting switches on, whatever it is set to. -->
                             <v-btn
                                 v-if="isCelebrationSetting(item.key)"
-                                icon="mdi-play-circle-outline"
+                                icon
                                 variant="text"
                                 size="small"
                                 color="primary"
                                 :aria-label="t('settings.celebration_preview')"
-                                :title="t('settings.celebration_preview')"
                                 data-test="celebration-preview"
                                 @click="previewCelebration"
-                            />
+                            >
+                                <v-icon icon="mdi-play-circle-outline" />
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="t('settings.celebration_preview')"
+                                />
+                            </v-btn>
                         </div>
                     </template>
 
