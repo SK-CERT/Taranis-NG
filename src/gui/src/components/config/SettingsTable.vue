@@ -159,6 +159,7 @@
     <v-dialog
         v-model="editDialog"
         max-width="500"
+        persistent
     >
         <v-card>
             <v-card-title>{{ t('settings.update_value') }}</v-card-title>
