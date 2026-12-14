@@ -207,7 +207,7 @@
                     class="report-panes"
                     :class="{ 'report-panes--resizing': splitDrag }"
                     :style="
-                        verticalView ? { gridTemplateColumns: `minmax(0, ${paneSplit}fr) 16px minmax(0, ${100 - paneSplit}fr)` } : undefined
+                        verticalView ? { gridTemplateColumns: `minmax(0, ${paneSplit}fr) 8px minmax(0, ${100 - paneSplit}fr)` } : undefined
                     "
                 >
                     <div
@@ -218,6 +218,7 @@
                         <div
                             v-if="edit && variantLanguages.length > 0"
                             class="d-flex align-center flex-wrap ga-2 px-4 pt-2"
+                            :class="{ 'pe-2': verticalView }"
                             data-test="report-languages"
                         >
                             <v-tabs
@@ -257,6 +258,7 @@
                         <div
                             v-if="translation_job.running"
                             class="px-4 pt-2"
+                            :class="{ 'pe-2': verticalView }"
                             data-test="translation-progress"
                         >
                             <v-progress-linear
@@ -273,6 +275,7 @@
                         <ReportItemTranslation
                             v-if="edit && active_language !== 'source' && report_language && report_item.id"
                             :key="active_language"
+                            :class="{ 'pe-2': verticalView }"
                             :report-item-id="report_item.id"
                             :language="active_language"
                             :title="report_item.title"
@@ -294,6 +297,7 @@
                             v-show="active_language === 'source'"
                             ref="formRef"
                             class="pa-4"
+                            :class="{ 'pe-2': verticalView }"
                             @submit.prevent="addReportItem"
                         >
                             <v-row>
@@ -723,7 +727,7 @@
 
                     <div
                         v-if="verticalView"
-                        class="pa-5 taranis-ng-vertical-view"
+                        class="taranis-ng-vertical-view"
                     >
                         <NewsItemSelector
                             ref="newsItemSelectorRef"
@@ -2574,16 +2578,25 @@
     }
 
     .report-panes__divider {
+        --divider-inset: 16px;
+        --divider-grip-height: 32px;
+        --divider-line: linear-gradient(rgba(var(--v-theme-on-surface), 0.22) 0 0);
         display: grid;
         place-items: center;
         cursor: ew-resize;
         touch-action: none;
         user-select: none;
+        background-image: var(--divider-line), var(--divider-line);
+        background-position:
+            center top var(--divider-inset),
+            center bottom var(--divider-inset);
+        background-size: 1px max(0px, calc(50% - var(--divider-grip-height) / 2 - 2 * var(--divider-inset)));
+        background-repeat: no-repeat;
     }
 
     .report-panes__divider::before {
         width: 4px;
-        height: 32px;
+        height: var(--divider-grip-height);
         border-radius: 2px;
         background-color: rgba(var(--v-theme-on-surface), 0.45);
         content: '';
@@ -2602,6 +2615,8 @@
 
     .taranis-ng-vertical-view {
         position: relative;
+        padding-block: 20px;
+        padding-inline: 10px 20px;
     }
 
     .locked-style :deep(input) {
