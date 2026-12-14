@@ -352,6 +352,8 @@
                                 :disabled="!canModify"
                                 rows="3"
                                 data-test="product-description"
+                                @focus="trackDescriptionSelection(0)"
+                                @selectionchange.self="trackDescriptionSelection(0)"
                                 @blur="onDescriptionBlur"
                                 @keyup="trackDescriptionSelection(0)"
                                 @click="trackDescriptionSelection(0)"
@@ -396,6 +398,7 @@
                             </v-textarea>
                             <ReferencePreview
                                 :text="descriptionModel"
+                                :active-key="activeCitation(0)"
                                 :resolve="resolveProductCitation"
                             />
                         </v-col>
@@ -1231,6 +1234,7 @@
     const {
         setField: setDescriptionField,
         trackSelection: trackDescriptionSelection,
+        activeCitation,
         cite: citeInDescription
     } = useCitingField(
         () => [description],

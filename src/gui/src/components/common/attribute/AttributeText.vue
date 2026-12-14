@@ -109,6 +109,8 @@
                             :class="getLockedStyle(index)"
                             :disabled="value.locked || !canModify"
                             @focus="onFocus(index)"
+                            @focusin="trackSelection(index)"
+                            @selectionchange.self="trackSelection(index)"
                             @blur="onFieldBlur(index)"
                             @keyup="onFieldKeyUp(index)"
                             @click="trackSelection(index)"
@@ -129,6 +131,7 @@
                         <ReferencePreview
                             v-if="references.enabled"
                             :text="value.value"
+                            :active-key="activeCitation(index)"
                             :resolve="references.resolve"
                         />
                     </template>
@@ -203,7 +206,7 @@
         moveUp,
         moveDown
     } = useAttributes(props)
-    const { references, setField, trackSelection, cite } = useCitingField(() => props.values, onEdit)
+    const { references, setField, trackSelection, activeCitation, cite } = useCitingField(() => props.values, onEdit)
 
     // The caret is remembered on the way, so a citation can be inserted where it was.
     const onFieldBlur = (index: number) => {

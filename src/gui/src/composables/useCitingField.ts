@@ -1,10 +1,22 @@
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useLinkReferences } from '@/composables/useLinkReferences'
-import { insertAtCaret, linkToken } from '@/utils/linkReferences'
+import { insertAtCaret, LINK_TOKEN_MAX_LENGTH, LINK_TOKEN_RE, linkToken } from '@/utils/linkReferences'
 
 type CitingValue = { value?: unknown; [key: string]: unknown }
 
 type FieldElement = HTMLInputElement | HTMLTextAreaElement
+
+/** Match only the token containing the caret or the entire selection. */
+function citationAt(text: string, start: number, end: number): string | undefined {
+    const offset = Math.max(0, start - LINK_TOKEN_MAX_LENGTH)
+    const nearby = text.slice(offset, start + LINK_TOKEN_MAX_LENGTH)
+    for (const match of nearby.matchAll(LINK_TOKEN_RE)) {
+        const from = offset + match.index
+        const to = from + match[0].length
+        if (from <= start && start < to && end <= to) return match[1]
+    }
+    return undefined
+}
 
 /**
  * Citing links from the text inputs of an attribute: remembers where the caret was in each
@@ -17,6 +29,9 @@ export function useCitingField(values: () => CitingValue[], save: (index: number
     const references = useLinkReferences()
     const fields = new Map<number, FieldElement>()
     const selections = new Map<number, { start: number | null; end: number | null }>()
+    const activeIndex = ref<number>()
+    const activeKey = ref<string>()
+    const activeCitation = (index: number) => (activeIndex.value === index ? activeKey.value : undefined)
 
     /** Template ref callback for the Vuetify field of value `index`. */
     const setField = (index: number, component: unknown): void => {
@@ -29,11 +44,18 @@ export function useCitingField(values: () => CitingValue[], save: (index: number
         }
     }
 
-    /** Remember the caret of value `index` (on keyup, click and blur). */
+    /** Keep the insertion point on blur, but only highlight in the focused field. */
     const trackSelection = (index: number): void => {
         const element = fields.get(index)
         if (element) {
-            selections.set(index, { start: element.selectionStart, end: element.selectionEnd })
+            const { selectionStart: start, selectionEnd: end } = element
+            selections.set(index, { start, end })
+            if (document.activeElement === element && start !== null && end !== null) {
+                activeIndex.value = index
+                activeKey.value = citationAt(element.value, start, end)
+            } else if (activeIndex.value === index) {
+                activeIndex.value = undefined
+            }
         }
     }
 
@@ -62,5 +84,5 @@ export function useCitingField(values: () => CitingValue[], save: (index: number
         }
     }
 
-    return { references, setField, trackSelection, cite }
+    return { references, setField, trackSelection, activeCitation, cite }
 }

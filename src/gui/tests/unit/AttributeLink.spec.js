@@ -425,6 +425,32 @@ describe('citing links from text attributes', () => {
         expect(wrapper.find('[data-test="reference-chip"]').text()).toBe('[#bbbbbb]nvd.nist.gov/vuln/detail/CVE-2026-0001')
     })
 
+    it('tracks the cited link across adjacent and repeated tags and clears it on blur', async ({ onTestFinished }) => {
+        const text = 'See [#aaaaaa][#bbbbbb][#aaaaaa]'
+        const { wrapper } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa'), linkValue(2, NVD, 'bbbbbb')], text })
+        const field = wrapper.get('textarea')
+        const currentLinks = () => wrapper.findAll('[data-test="reference-chip"][aria-current="true"]').map((chip) => chip.attributes('href'))
+        const moveCaret = async (position, event) => {
+            field.element.setSelectionRange(position, position)
+            await field.trigger(event)
+        }
+
+        document.body.appendChild(wrapper.element)
+        onTestFinished(() => wrapper.unmount())
+        field.element.focus()
+        await moveCaret(text.indexOf('bbbbbb'), 'click')
+        expect(currentLinks()).toEqual([NVD])
+        await moveCaret(text.lastIndexOf('aaaaaa'), 'keyup')
+        expect(currentLinks()).toEqual([VENDOR])
+        await moveCaret(1, 'keyup')
+        expect(currentLinks()).toEqual([])
+        await moveCaret(text.indexOf('aaaaaa'), 'click')
+        expect(currentLinks()).toEqual([VENDOR])
+        field.element.blur()
+        await flushPromises()
+        expect(currentLinks()).toEqual([])
+    })
+
     it('saves an inserted citation in edit mode', async () => {
         const { wrapper } = mountForm({ links: [linkValue(1, VENDOR, 'aaaaaa')], text: 'See', edit: true })
 

@@ -14,7 +14,9 @@
                 v-if="entry.link"
                 role="listitem"
                 size="x-small"
-                variant="tonal"
+                :variant="entry.key === activeKey ? 'flat' : 'tonal'"
+                :color="entry.key === activeKey ? 'primary' : ''"
+                :aria-current="entry.key === activeKey ? 'true' : undefined"
                 :href="isHttpUrl(entry.link.url) ? entry.link.url : ''"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -36,7 +38,8 @@
                 v-else
                 role="listitem"
                 size="x-small"
-                variant="tonal"
+                :variant="entry.key === activeKey ? 'flat' : 'tonal'"
+                :aria-current="entry.key === activeKey ? 'true' : undefined"
                 color="error"
                 :prepend-icon="ICONS.LINK_OFF"
                 data-test="reference-missing"
@@ -66,6 +69,7 @@
     /** Shows each citation's token with the link it resolves to, and flags citations of removed links. */
     const props = defineProps<{
         text: unknown
+        activeKey?: string | undefined
         resolve: (key: string) => CitableLink | undefined
     }>()
 
