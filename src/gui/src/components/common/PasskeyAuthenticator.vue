@@ -6,8 +6,8 @@
         data-test="passkey-authenticator"
     >
         <v-tooltip
+            v-bind="title === undefined ? {} : { text: title }"
             activator="parent"
-            :text="title"
             :disabled="!title"
             :open-delay="150"
         />

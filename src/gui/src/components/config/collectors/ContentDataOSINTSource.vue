@@ -146,7 +146,8 @@
                                 </td>
                                 <td class="source-name">
                                     <v-tooltip
-                                        :text="source.name"
+                                        :text="source.name ?? ''"
+                                        :disabled="!source.name"
                                         :open-delay="150"
                                     >
                                         <template #activator="{ props: tooltipProps }">

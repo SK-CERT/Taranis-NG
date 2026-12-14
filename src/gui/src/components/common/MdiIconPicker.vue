@@ -17,8 +17,8 @@
         >
             <v-tooltip
                 activator="parent"
-                :text="hideLabel ? label : undefined"
-                :disabled="!(hideLabel ? label : undefined)"
+                :text="hideLabel ? (label ?? '') : ''"
+                :disabled="!hideLabel || !label"
                 :open-delay="150"
             />
             <v-icon

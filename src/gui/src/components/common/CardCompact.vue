@@ -15,7 +15,7 @@
                 @click.stop
             >
                 <v-tooltip
-                    :text="card.locked === true ? t('gna.shipped') : undefined"
+                    :text="card.locked === true ? t('gna.shipped') : ''"
                     :disabled="card.locked !== true"
                     :open-delay="150"
                 >
@@ -72,7 +72,7 @@
                                 @click.stop
                             >
                                 <v-tooltip
-                                    :text="toggleHint || undefined"
+                                    :text="toggleHint"
                                     :disabled="!toggleHint"
                                     :open-delay="150"
                                 >

@@ -178,7 +178,7 @@
                                 >
                                     <v-tooltip
                                         activator="parent"
-                                        :text="showTooltips && val.tooltipKey ? $t(val.tooltipKey) : undefined"
+                                        :text="showTooltips && val.tooltipKey ? $t(val.tooltipKey) : ''"
                                         :disabled="!(showTooltips && val.tooltipKey ? $t(val.tooltipKey) : undefined)"
                                         :open-delay="150"
                                     />
@@ -520,7 +520,7 @@
     const metricGroups = computed(() => {
         if (!cvssInstance.value) return []
 
-        const registeredComponents = cvssInstance.value.getRegisteredComponents() as Array<[ any, HotMetric[] ]>
+        const registeredComponents = cvssInstance.value.getRegisteredComponents() as Array<[any, HotMetric[]]>
         const groups: Array<{
             name: string
             label: string

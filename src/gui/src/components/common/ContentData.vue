@@ -62,7 +62,7 @@
                         @click.stop
                     >
                         <v-tooltip
-                            :text="item.locked ? t('gna.shipped') : undefined"
+                            :text="item.locked ? t('gna.shipped') : ''"
                             :disabled="!item.locked"
                             :open-delay="150"
                         >
@@ -90,7 +90,7 @@
                         @click.stop
                     >
                         <v-tooltip
-                            :text="toggleHint"
+                            :text="toggleHint ?? ''"
                             :disabled="!toggleHint"
                             :open-delay="150"
                         >
