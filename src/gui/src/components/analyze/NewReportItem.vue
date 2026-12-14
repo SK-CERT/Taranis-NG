@@ -160,7 +160,7 @@
                     <div class="report-toolbar__controls">
                         <v-btn
                             icon
-                            :variant="verticalView ? 'tonal' : 'plain'"
+                            :variant="verticalView ? 'text' : 'plain'"
                             :aria-label="t('report_item.side_by_side')"
                             :aria-pressed="verticalView"
                             @click="verticalView = !verticalView"
