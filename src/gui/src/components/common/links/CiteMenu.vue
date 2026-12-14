@@ -64,7 +64,7 @@
                     v-for="link in shownLinks"
                     :key="link.key"
                     data-test="cite-link"
-                    @click="pick(link)"
+                    @click="emit('pick', link)"
                 >
                     <template #prepend>
                         <v-icon
@@ -95,7 +95,7 @@
                         v-for="link in group.links"
                         :key="`${group.title}:${link.key}`"
                         data-test="cite-external-link"
-                        @click="pickExternal(link)"
+                        @click="emit('pick-external', link)"
                     >
                         <template #prepend>
                             <v-icon
@@ -179,27 +179,18 @@
         }
     })
 
-    const pick = (link: CitableLink): void => {
-        emit('pick', link)
-        open.value = false
-    }
-
-    const pickExternal = (link: ExternalLink): void => {
-        emit('pick-external', link)
-        open.value = false
-    }
-
-    /** Enter in the search cites the first link found. */
+    /** Enter submits the first match and closes the menu. Clicks allow repeated picks. */
     const pickFirst = (): void => {
         const [link] = shownLinks.value
+        const external = shownGroups.value[0]?.links[0]
         if (link) {
-            pick(link)
+            emit('pick', link)
+        } else if (external) {
+            emit('pick-external', external)
+        } else {
             return
         }
-        const external = shownGroups.value[0]?.links[0]
-        if (external) {
-            pickExternal(external)
-        }
+        open.value = false
     }
 </script>
 
