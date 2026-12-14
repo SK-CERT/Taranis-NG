@@ -1,6 +1,5 @@
 <template>
-    <!-- contained renders the dialog inside its positioned ancestor (e.g. the side-by-side
-         right column) instead of as a centered, full-screen-overlay modal. -->
+    <!-- A contained fullscreen dialog fills its positioned ancestor instead of the viewport. -->
     <!-- No `scrollable`: it makes Vuetify force `max-height: 100%` on the card (which
          resolves against an auto-height overlay = no cap). We cap via .detail-card and
          scroll inside each pane instead. -->
@@ -12,11 +11,15 @@
         v-model="isOpen"
         class="news-item-detail-dialog"
         :contained="contained"
-        :max-width="contained ? '100%' : '90vw'"
+        :fullscreen="contained"
+        max-width="90vw"
         max-height="90vh"
         @update:model-value="handleClose"
     >
-        <v-card class="detail-card">
+        <v-card
+            class="detail-card"
+            :class="{ 'detail-card--contained': contained }"
+        >
             <!-- Toolbar -->
             <v-toolbar
                 color="primary"
@@ -126,6 +129,7 @@
                     v-if="!isAggregate"
                     class="pane"
                     :class="{ 'pane--active': activeTab === 'source' }"
+                    :contained="contained"
                     :collected="firstNewsItemData.collected"
                     :published="firstNewsItemData.published"
                     :source="firstNewsItemData.source"
@@ -141,6 +145,7 @@
                         :key="versionTab(version)"
                         class="pane"
                         :class="{ 'pane--active': activeTab === versionTab(version) }"
+                        :contained="contained"
                         :collected="version.collected"
                         :published="version.published"
                         :source="firstNewsItemData.source"
@@ -632,6 +637,12 @@
         max-height: 90vh;
     }
 
+    .detail-card--contained {
+        min-height: 0;
+        max-height: 100%;
+        overflow: hidden;
+    }
+
     /* Toolbar and tabs hold their natural height and are never compressed. */
     .flex-fixed {
         flex: 0 0 auto;
@@ -646,6 +657,10 @@
         flex: 0 1 auto;
         min-height: 0;
         overflow: hidden;
+    }
+
+    .detail-card--contained .tab-content {
+        flex: 1 1 0;
     }
 
     /* Every pane occupies the same grid cell; inactive panes stay in layout (so the cell

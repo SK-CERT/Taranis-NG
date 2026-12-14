@@ -2615,8 +2615,6 @@
 
     .taranis-ng-vertical-view {
         position: relative;
-        padding-block: 20px;
-        padding-inline: 10px 20px;
     }
 
     .locked-style :deep(input) {

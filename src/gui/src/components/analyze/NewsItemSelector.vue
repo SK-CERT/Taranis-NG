@@ -1,8 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
-        :class="{ 'nis-vertical-fill': verticalView }"
+        :class="verticalView ? 'nis-vertical-fill' : 'pa-0'"
     >
         <!-- Dialog Container -->
         <v-dialog
@@ -78,7 +77,10 @@
              dialog anyway): unmounting it on open collapses this block and reflows the
              report form below it, making the report attributes flash up through the
              dialog's open transition. -->
-        <div :class="{ 'nis-scroll-area': verticalView }">
+        <div
+            :class="{ 'nis-scroll-area': verticalView, 'nis-scroll-area--reader-open': verticalView && detailDialog }"
+            :inert="verticalView && detailDialog"
+        >
             <v-row>
                 <v-col
                     v-for="item in value"
@@ -353,9 +355,7 @@
     }
 
     // Open the news item for reading. In side-by-side mode the dialog is contained to the
-    // right-hand column so the user can read it next to the report form. The list scrolls
-    // inside `.nis-scroll-area`, while the contained dialog is anchored to the non-scrolling
-    // `.nis-vertical-fill` root, so it stays centred in view without moving the list.
+    // right-hand column so the user can read it next to the report form.
     const openDetail = (item: SelectorItem): void => {
         detailItem.value = item
         detailDialog.value = true
@@ -613,12 +613,19 @@
         height: 100%;
         display: flex;
         flex-direction: column;
+        padding-block: 20px;
+        padding-inline: 10px 20px;
     }
 
-    .nis-vertical-fill .nis-scroll-area {
+    .nis-scroll-area {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
+        scrollbar-gutter: stable;
+    }
+
+    .nis-scroll-area--reader-open {
+        overflow: hidden;
     }
 
     .selector-layout {
