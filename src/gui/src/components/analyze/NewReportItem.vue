@@ -160,12 +160,15 @@
                     <div class="report-toolbar__controls">
                         <v-btn
                             icon
-                            :variant="verticalView ? 'text' : 'plain'"
+                            variant="text"
                             :aria-label="t('report_item.side_by_side')"
                             :aria-pressed="verticalView"
                             @click="verticalView = !verticalView"
                         >
-                            <v-icon icon="mdi-view-split-vertical" />
+                            <v-icon
+                                icon="mdi-view-split-vertical"
+                                :class="{ 'opacity-60': !verticalView }"
+                            />
                             <v-tooltip
                                 activator="parent"
                                 :text="t('report_item.side_by_side')"
