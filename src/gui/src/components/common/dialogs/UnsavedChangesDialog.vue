@@ -135,8 +135,9 @@
     }
 
     .unsaved-changes-message {
-        grid-column: 2;
+        grid-column: 1 / -1;
         margin: 0;
+        text-align: center;
         overflow-wrap: anywhere;
     }
 
