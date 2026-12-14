@@ -166,14 +166,10 @@
                         <v-tooltip
                             activator="parent"
                             :text="t('report_item.tooltip.drag_to_reorder')"
-                            :open-delay="150"
                         />
                     </v-icon>
                     <div class="d-flex flex-column ms-1">
-                        <v-tooltip
-                            :text="t('report_item.tooltip.move_up')"
-                            :open-delay="150"
-                        >
+                        <v-tooltip :text="t('report_item.tooltip.move_up')">
                             <template #activator="{ props: tooltipProps }">
                                 <v-btn
                                     v-bind="tooltipProps"
@@ -188,10 +184,7 @@
                                 />
                             </template>
                         </v-tooltip>
-                        <v-tooltip
-                            :text="t('report_item.tooltip.move_down')"
-                            :open-delay="150"
-                        >
+                        <v-tooltip :text="t('report_item.tooltip.move_down')">
                             <template #activator="{ props: tooltipProps }">
                                 <v-btn
                                     v-bind="tooltipProps"

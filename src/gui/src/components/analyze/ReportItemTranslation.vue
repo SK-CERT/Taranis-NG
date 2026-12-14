@@ -65,7 +65,6 @@
                         <v-tooltip
                             v-if="canTranslate && sourceTitle(field)"
                             :text="t('report_item.translation.translate_field')"
-                            :open-delay="150"
                         >
                             <template #activator="{ props: tooltipProps }">
                                 <v-btn
@@ -145,7 +144,6 @@
                                 <v-tooltip
                                     v-if="canTranslate && value.source?.value"
                                     :text="t('report_item.translation.translate_field')"
-                                    :open-delay="150"
                                 >
                                     <template #activator="{ props: tooltipProps }">
                                         <v-btn

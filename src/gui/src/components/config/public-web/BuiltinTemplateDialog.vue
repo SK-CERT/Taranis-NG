@@ -24,10 +24,7 @@
                     >
                         {{ copied ? t('public_web.templates.builtin_copied') : t('public_web.templates.builtin_copy') }}
                     </v-btn>
-                    <v-tooltip
-                        :text="t('common.close')"
-                        :open-delay="150"
-                    >
+                    <v-tooltip :text="t('common.close')">
                         <template #activator="{ props: tooltipProps }">
                             <v-btn
                                 v-bind="tooltipProps"

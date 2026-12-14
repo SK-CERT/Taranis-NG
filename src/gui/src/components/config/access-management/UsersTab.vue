@@ -85,7 +85,6 @@
                     <v-tooltip
                         v-if="asUserItem(item).last_login_at"
                         :text="asUserItem(item).last_login_at || ''"
-                        :open-delay="150"
                     >
                         <template #activator="{ props: tooltipProps }">
                             <span v-bind="tooltipProps">
@@ -135,7 +134,6 @@
                     <v-tooltip
                         v-if="asUserItem(item).mfa?.totp"
                         :text="t('security.totp_title')"
-                        :open-delay="150"
                     >
                         <template #activator="{ props: tooltipProps }">
                             <v-icon

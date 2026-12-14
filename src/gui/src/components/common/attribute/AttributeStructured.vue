@@ -167,7 +167,6 @@
                                                     activator="parent"
                                                     :text="t('gna.field.remove_version')"
                                                     :disabled="!t('gna.field.remove_version')"
-                                                    :open-delay="150"
                                                 />
                                             </v-btn>
                                         </v-col>
@@ -215,7 +214,6 @@
                                                     activator="parent"
                                                     :text="t('gna.field.remove_change')"
                                                     :disabled="!t('gna.field.remove_change')"
-                                                    :open-delay="150"
                                                 />
                                             </v-btn>
                                         </div>

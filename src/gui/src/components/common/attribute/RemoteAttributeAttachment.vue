@@ -30,7 +30,6 @@
                     activator="parent"
                     :text="t('common.download')"
                     :disabled="!t('common.download')"
-                    :open-delay="150"
                 />
             </v-btn>
         </div>

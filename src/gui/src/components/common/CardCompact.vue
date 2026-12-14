@@ -17,7 +17,6 @@
                 <v-tooltip
                     :text="card.locked === true ? t('gna.shipped') : ''"
                     :disabled="card.locked !== true"
-                    :open-delay="150"
                 >
                     <template #activator="{ props: tooltipProps }">
                         <span
@@ -74,7 +73,6 @@
                                 <v-tooltip
                                     :text="toggleHint"
                                     :disabled="!toggleHint"
-                                    :open-delay="150"
                                 >
                                     <template #activator="{ props: tooltipProps }">
                                         <span
@@ -216,7 +214,6 @@
                                         activator="parent"
                                         :text="isolateBidi(card.state.description)"
                                         :disabled="!isolateBidi(card.state.description)"
-                                        :open-delay="150"
                                     />
                                     <v-icon
                                         v-if="card.state.icon"
@@ -289,7 +286,6 @@
                                         activator="parent"
                                         :text="reviewItemCountMessage"
                                         :disabled="!reviewItemCountMessage"
-                                        :open-delay="150"
                                     />
                                     <span class="d-sr-only">{{ reviewItemCountMessage }}</span>
                                     <v-icon

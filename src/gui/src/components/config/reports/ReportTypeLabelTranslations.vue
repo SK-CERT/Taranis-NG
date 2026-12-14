@@ -6,7 +6,6 @@
             <v-tooltip
                 :text="t('reports.types.no_ai_provider')"
                 :disabled="!!aiProviderId"
-                :open-delay="150"
             >
                 <template #activator="{ props: tooltipProps }">
                     <span

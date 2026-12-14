@@ -24,7 +24,6 @@
                     activator="parent"
                     :text="entry.link.url"
                     :disabled="!entry.link.url"
-                    :open-delay="150"
                 />
                 <bdi
                     dir="ltr"
@@ -46,7 +45,6 @@
                     activator="parent"
                     :text="t('links.missing_hint')"
                     :disabled="!t('links.missing_hint')"
-                    :open-delay="150"
                 />
                 <bdi
                     dir="ltr"

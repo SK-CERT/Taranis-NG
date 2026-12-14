@@ -413,6 +413,7 @@
         color: rgb(var(--v-theme-surface)) !important;
         font-size: 0.875rem;
         line-height: 1.25rem;
+        transition: none;
         overflow-wrap: anywhere;
     }
 

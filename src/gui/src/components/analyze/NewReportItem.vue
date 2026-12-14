@@ -343,7 +343,6 @@
                                         <v-tooltip
                                             activator="parent"
                                             :text="t('gna.organization.report_organization_hint')"
-                                            :open-delay="150"
                                         />
                                     </v-chip>
                                     <!-- A CVD Report's GCVE identifier, given when it was created. -->
@@ -361,7 +360,6 @@
                                         <v-tooltip
                                             activator="parent"
                                             :text="t('gna.copy_gcve_id')"
-                                            :open-delay="150"
                                         />
                                     </v-chip>
                                     <!-- Its CVE ID, reserved through the CVE Services account, and where its record stands. -->
@@ -378,12 +376,10 @@
                                             prepend-icon="mdi-shield-star-outline"
                                             data-test="report-item-cve-id"
                                         >
-                                            <bdi dir="ltr">{{ cve_status.cve_id }}</bdi
-                                            >&nbsp;·&nbsp;{{ t('gna.cve.state.' + cveStateKey) }}
+                                            <bdi dir="ltr">{{ cve_status.cve_id }}</bdi>&nbsp;·&nbsp;{{ t('gna.cve.state.' + cveStateKey) }}
                                             <v-tooltip
                                                 activator="parent"
                                                 :text="cve_status.last_error || cve_status.rejected_reason || ''"
-                                                :open-delay="150"
                                             />
                                         </v-chip>
                                         <v-btn
@@ -592,7 +588,6 @@
                                                                         <v-tooltip
                                                                             activator="parent"
                                                                             :text="t('error.required')"
-                                                                            :open-delay="150"
                                                                         />
                                                                     </span>
                                                                     <span class="d-sr-only">{{ t('error.required') }}</span>
@@ -609,7 +604,6 @@
                                                                     <v-tooltip
                                                                         activator="parent"
                                                                         :text="t('gna.field_gcve_only')"
-                                                                        :open-delay="150"
                                                                     />
                                                                 </v-chip>
                                                                 <v-tooltip
@@ -664,7 +658,6 @@
                                                                         <v-tooltip
                                                                             activator="parent"
                                                                             :text="t('report_item.tooltip.auto_generate')"
-                                                                            :open-delay="150"
                                                                         />
                                                                     </v-btn>
                                                                 </v-col>

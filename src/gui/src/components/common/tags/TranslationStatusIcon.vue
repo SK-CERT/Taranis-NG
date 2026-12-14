@@ -7,7 +7,6 @@
         <v-tooltip
             activator="parent"
             :text="tagName(tag)"
-            :open-delay="150"
         />
         <v-icon
             :color="tag.color || ''"

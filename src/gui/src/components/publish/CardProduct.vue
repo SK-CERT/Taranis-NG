@@ -73,7 +73,6 @@
                                 <v-tooltip
                                     activator="parent"
                                     :text="isolateBidi(card.state.description)"
-                                    :open-delay="150"
                                 />
                             </v-chip>
 
@@ -97,7 +96,6 @@
                                 <v-tooltip
                                     activator="parent"
                                     :text="reportItemsCountMessage"
-                                    :open-delay="150"
                                 />
                             </span>
                         </div>

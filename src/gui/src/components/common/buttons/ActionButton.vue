@@ -10,7 +10,6 @@
             v-if="title"
             activator="parent"
             :text="title"
-            :open-delay="150"
         />
         <v-btn
             v-bind="$attrs"
@@ -43,7 +42,6 @@
             v-if="title"
             activator="parent"
             :text="title"
-            :open-delay="150"
         />
         <v-icon
             :color="color"

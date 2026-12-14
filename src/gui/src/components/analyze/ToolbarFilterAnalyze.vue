@@ -35,7 +35,6 @@
                     <v-tooltip
                         activator="parent"
                         :text="completedFilterTooltip"
-                        :open-delay="150"
                     />
                 </v-chip>
                 <TagFilterMenu
@@ -75,7 +74,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('analyze.tooltip.compact_mode')"
-                :open-delay="150"
             />
         </v-btn>
     </v-toolbar>

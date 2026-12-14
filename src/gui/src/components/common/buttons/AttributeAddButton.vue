@@ -13,7 +13,6 @@
             activator="parent"
             :text="title || t('report_item.tooltip.add_value')"
             :disabled="!(title || t('report_item.tooltip.add_value'))"
-            :open-delay="150"
         />
         {{ t('attribute.add_value') }}
     </v-btn>

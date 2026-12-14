@@ -34,7 +34,6 @@
                                 activator="parent"
                                 :text="newsItemLinks.length === 0 ? t('links.no_news_item_links') : t('links.from_news_items')"
                                 :disabled="!(newsItemLinks.length === 0 ? t('links.no_news_item_links') : t('links.from_news_items'))"
-                                :open-delay="150"
                             />
                             {{ t('links.from_news_items') }}
                         </v-btn>

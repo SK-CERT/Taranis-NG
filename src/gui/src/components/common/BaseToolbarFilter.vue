@@ -45,7 +45,6 @@
                         activator="parent"
                         :text="t(day.tooltip)"
                         :disabled="!t(day.tooltip)"
-                        :open-delay="150"
                     />
                     {{ t(day.label) }}
                 </v-chip>
@@ -84,7 +83,6 @@
                             activator="parent"
                             :text="dateSortTooltip"
                             :disabled="!dateSortTooltip"
-                            :open-delay="150"
                         />
                         <v-icon start>{{ ICONS.CLOCK }}</v-icon>
                         <v-icon>{{ dateSortIcon }}</v-icon>

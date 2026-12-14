@@ -19,7 +19,6 @@
                 activator="parent"
                 :text="tag.description || tagName(tag)"
                 :disabled="!(tag.description || tagName(tag))"
-                :open-delay="150"
             />
             <bdi dir="auto">{{ tagName(tag) }}</bdi>
         </v-chip>
@@ -38,7 +37,6 @@
                 activator="parent"
                 :text="chip.title"
                 :disabled="!chip.title"
-                :open-delay="150"
             />
             {{ chip.text }}
         </v-chip>

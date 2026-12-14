@@ -155,7 +155,6 @@
                                     <v-tooltip
                                         activator="parent"
                                         :text="t('assess.read_news_item')"
-                                        :open-delay="150"
                                     />
                                 </div>
 
@@ -173,7 +172,6 @@
                                     <v-tooltip
                                         activator="parent"
                                         :text="t('common.remove')"
-                                        :open-delay="150"
                                     />
                                 </v-btn>
                             </div>

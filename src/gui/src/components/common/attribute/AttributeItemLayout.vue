@@ -20,7 +20,6 @@
                             activator="parent"
                             :text="t('report_item.tooltip.sort_time')"
                             :disabled="!t('report_item.tooltip.sort_time')"
-                            :open-delay="150"
                         />
                         <v-icon>
                             {{ ICONS.CLOCK }}
@@ -34,7 +33,6 @@
                             activator="parent"
                             :text="t('report_item.tooltip.sort_user')"
                             :disabled="!t('report_item.tooltip.sort_user')"
-                            :open-delay="150"
                         />
                         <v-icon>
                             {{ ICONS.ACCOUNT }}

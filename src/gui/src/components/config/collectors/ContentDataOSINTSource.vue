@@ -103,7 +103,6 @@
                                     <v-tooltip
                                         v-if="canUpdate"
                                         :text="source.enabled === false ? t('collectors.sources.disabled') : t('collectors.sources.enabled')"
-                                        :open-delay="150"
                                     >
                                         <template #activator="{ props: tooltipProps }">
                                             <span
@@ -129,10 +128,7 @@
                                     </v-tooltip>
                                 </td>
                                 <td class="collector-icon-column">
-                                    <v-tooltip
-                                        :text="collectorName(source)"
-                                        :open-delay="150"
-                                    >
+                                    <v-tooltip :text="collectorName(source)">
                                         <template #activator="{ props: tooltipProps }">
                                             <v-icon
                                                 v-bind="tooltipProps"
@@ -148,7 +144,6 @@
                                     <v-tooltip
                                         :text="source.name ?? ''"
                                         :disabled="!source.name"
-                                        :open-delay="150"
                                     >
                                         <template #activator="{ props: tooltipProps }">
                                             <bdi
@@ -166,10 +161,7 @@
                                     <bdi dir="ltr">{{ source.last_collected || '—' }}</bdi>
                                 </td>
                                 <td>
-                                    <v-tooltip
-                                        :text="nextRunExact(source)"
-                                        :open-delay="150"
-                                    >
+                                    <v-tooltip :text="nextRunExact(source)">
                                         <template #activator="{ props: tooltipProps }">
                                             <span v-bind="tooltipProps">{{ nextRunLabel(source) }}</span>
                                         </template>

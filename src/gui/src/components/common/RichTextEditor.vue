@@ -42,7 +42,6 @@
                             activator="parent"
                             :text="t(tool.label)"
                             :disabled="!t(tool.label)"
-                            :open-delay="150"
                         />
                     </v-btn>
                     <v-menu
@@ -66,7 +65,6 @@
                                     activator="parent"
                                     :text="t(tool.label)"
                                     :disabled="!t(tool.label)"
-                                    :open-delay="150"
                                 />
                             </v-btn>
                         </template>
@@ -99,7 +97,6 @@
                                                 activator="parent"
                                                 :text="t('rich_text_editor.open_link')"
                                                 :disabled="!t('rich_text_editor.open_link')"
-                                                :open-delay="150"
                                             />
                                         </v-btn>
                                     </template>

@@ -12,7 +12,6 @@
             activator="parent"
             :text="$t('report_item.tooltip.cvss_detail')"
             :disabled="!$t('report_item.tooltip.cvss_detail')"
-            :open-delay="150"
         />
         <v-icon>{{ ICONS.CALCULATOR }}</v-icon>
     </v-btn>
@@ -123,7 +122,6 @@
                         <v-tooltip
                             v-if="showTooltips && group.tooltipKey"
                             :text="$t(group.tooltipKey)"
-                            :open-delay="150"
                         >
                             <template #activator="{ props: tooltipProps }">
                                 <v-icon
@@ -149,7 +147,6 @@
                                 <v-tooltip
                                     v-if="showTooltips && metric.tooltipKey"
                                     :text="$t(metric.tooltipKey)"
-                                    :open-delay="150"
                                 >
                                     <template #activator="{ props: tooltipProps }">
                                         <v-icon
@@ -180,7 +177,6 @@
                                         activator="parent"
                                         :text="showTooltips && val.tooltipKey ? $t(val.tooltipKey) : ''"
                                         :disabled="!(showTooltips && val.tooltipKey ? $t(val.tooltipKey) : undefined)"
-                                        :open-delay="150"
                                     />
                                     <span>{{ val.label }}</span>
                                     <v-icon

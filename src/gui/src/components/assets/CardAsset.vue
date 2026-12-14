@@ -44,7 +44,6 @@
             <v-tooltip
                 activator="parent"
                 :text="cpeCountMessage"
-                :open-delay="150"
             />
         </div>
 

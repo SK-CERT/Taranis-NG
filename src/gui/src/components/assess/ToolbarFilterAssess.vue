@@ -36,7 +36,6 @@
                     <v-tooltip
                         activator="parent"
                         :text="readFilterTooltip"
-                        :open-delay="150"
                     />
                 </v-chip>
                 <v-chip
@@ -50,7 +49,6 @@
                     <v-tooltip
                         activator="parent"
                         :text="importantFilterTooltip"
-                        :open-delay="150"
                     />
                 </v-chip>
                 <v-chip
@@ -64,7 +62,6 @@
                     <v-tooltip
                         activator="parent"
                         :text="relevantFilterTooltip"
-                        :open-delay="150"
                     />
                 </v-chip>
             </div>
@@ -85,7 +82,6 @@
                 <v-tooltip
                     activator="parent"
                     :text="dateSortTooltip"
-                    :open-delay="150"
                 />
             </v-chip>
             <!-- Relevance sort button (Assess-specific) -->
@@ -101,7 +97,6 @@
                 <v-tooltip
                     activator="parent"
                     :text="relevanceSortTooltip"
-                    :open-delay="150"
                 />
             </v-chip>
         </template>
@@ -135,7 +130,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.hide_review')"
-                :open-delay="150"
             />
         </v-btn>
 
@@ -151,7 +145,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.hide_source_link')"
-                :open-delay="150"
             />
         </v-btn>
 
@@ -167,7 +160,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.highlight_wordlist')"
-                :open-delay="150"
             />
         </v-btn>
 
@@ -183,7 +175,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.compact_mode')"
-                :open-delay="150"
             />
         </v-btn>
     </v-toolbar>

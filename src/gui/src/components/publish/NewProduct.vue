@@ -319,7 +319,6 @@
                                     <v-tooltip
                                         v-if="canModify && product.title"
                                         :text="$t('report_item.translation.translate_field')"
-                                        :open-delay="150"
                                     >
                                         <template #activator="{ props: tooltipProps }">
                                             <v-btn
@@ -367,7 +366,6 @@
                                         <v-tooltip
                                             v-if="canModify && product.description"
                                             :text="$t('report_item.translation.translate_field')"
-                                            :open-delay="150"
                                         >
                                             <template #activator="{ props: tooltipProps }">
                                                 <v-btn

@@ -222,7 +222,6 @@
                                     <v-tooltip
                                         v-if="param.description"
                                         :text="String(param.description)"
-                                        :open-delay="150"
                                     >
                                         <template #activator="{ props: tooltipProps }">
                                             <v-icon
@@ -299,8 +298,7 @@
                                             :key="key"
                                             class="tpl-row ml-4"
                                         >
-                                            <strong>{{ t('presenters.formats.report_items_object.' + key) }}</strong
-                                            >:
+                                            <strong>{{ t('presenters.formats.report_items_object.' + key) }}</strong>:
                                             <code class="tpl-var">{{ variableUsage(key) }}</code>
                                         </div>
                                         <div class="tpl-line">{% endfor %}</div>
@@ -321,8 +319,7 @@
                                             :key="key"
                                             class="tpl-row ml-8"
                                         >
-                                            <strong>{{ t('presenters.formats.news_items_object.' + key) }}</strong
-                                            >:
+                                            <strong>{{ t('presenters.formats.news_items_object.' + key) }}</strong>:
                                             <code class="tpl-var">{{ variableUsageNewsItems(key) }}</code>
                                         </div>
                                         <div class="tpl-line ml-4">{% endfor %}</div>
@@ -345,8 +342,7 @@
                                             :key="item.id ?? itemIndex"
                                             class="tpl-row ml-4"
                                         >
-                                            <strong>{{ item.title }}</strong
-                                            >:
+                                            <strong>{{ item.title }}</strong>:
                                             <code class="tpl-var">{{ attributeUsage(item) }}</code>
                                         </div>
                                         <div class="tpl-line">{% endfor %}</div>

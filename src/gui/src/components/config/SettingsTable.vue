@@ -109,10 +109,7 @@
                         <span class="setting-label__icon">
                             <v-icon size="20">{{ getSettingIcon(item.key) }}</v-icon>
                         </span>
-                        <v-tooltip
-                            :text="formatDefaultValue(item.default_val)"
-                            :open-delay="150"
-                        >
+                        <v-tooltip :text="formatDefaultValue(item.default_val)">
                             <template #activator="{ props: tooltipProps }">
                                 <span
                                     v-bind="tooltipProps"

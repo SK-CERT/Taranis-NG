@@ -149,7 +149,6 @@
                                 <v-tooltip
                                     v-else
                                     :text="t('public_web.templates.builtin_always_on')"
-                                    :open-delay="150"
                                 >
                                     <template #activator="{ props: tooltipProps }">
                                         <v-icon

@@ -14,7 +14,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('report_item.translation.ai_hint')"
-                :open-delay="150"
             />
         </v-chip>
         <v-chip
@@ -28,14 +27,12 @@
             <v-tooltip
                 activator="parent"
                 :text="t('report_item.translation.outdated_hint')"
-                :open-delay="150"
             />
         </v-chip>
         <!-- Reviewing an AI translation also checks it against the current source. -->
         <v-tooltip
             v-if="state.origin === 'ai' && reviewable"
             :text="t('report_item.translation.review')"
-            :open-delay="150"
         >
             <template #activator="{ props: tooltipProps }">
                 <v-btn

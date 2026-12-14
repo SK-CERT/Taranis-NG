@@ -20,7 +20,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.open_source')"
-                :open-delay="150"
             />
         </v-btn>
 
@@ -41,7 +40,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.ungroup_item')"
-                :open-delay="150"
             />
         </v-btn>
 
@@ -62,7 +60,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.analyze_item')"
-                :open-delay="150"
             />
         </v-btn>
 
@@ -86,7 +83,6 @@
             <v-tooltip
                 activator="parent"
                 :text="likeState === 'others' ? t('assess.tooltip.liked_by_others') : t('assess.tooltip.like_item')"
-                :open-delay="150"
             />
         </v-btn>
         <span
@@ -117,7 +113,6 @@
             <v-tooltip
                 activator="parent"
                 :text="dislikeState === 'others' ? t('assess.tooltip.disliked_by_others') : t('assess.tooltip.dislike_item')"
-                :open-delay="150"
             />
         </v-btn>
         <span
@@ -148,7 +143,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.important_item')"
-                :open-delay="150"
             />
         </v-btn>
 
@@ -172,7 +166,6 @@
             <v-tooltip
                 activator="parent"
                 :text="t('assess.tooltip.read_item')"
-                :open-delay="150"
             />
         </v-btn>
 

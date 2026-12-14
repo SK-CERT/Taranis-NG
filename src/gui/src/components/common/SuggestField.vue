@@ -24,7 +24,6 @@
                     activator="parent"
                     :text="tooltipText"
                     :disabled="!tooltipText"
-                    :open-delay="150"
                 />
                 <v-icon size="small">mdi-auto-fix</v-icon>
             </v-btn>

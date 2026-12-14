@@ -8,7 +8,6 @@
             v-for="group in groups"
             :key="group.id"
             :text="accessibleLabel(group)"
-            :open-delay="150"
         >
             <template #activator="{ props: tooltipProps }">
                 <v-list-item

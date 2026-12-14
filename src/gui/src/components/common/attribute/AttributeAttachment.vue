@@ -142,7 +142,6 @@
                             activator="parent"
                             :text="t('attribute.add_attachment')"
                             :disabled="!t('attribute.add_attachment')"
-                            :open-delay="150"
                         />
                         <v-icon>mdi-reload</v-icon>
                     </v-btn>
@@ -157,7 +156,6 @@
                             activator="parent"
                             :text="t('drop_zone.download')"
                             :disabled="!t('drop_zone.download')"
-                            :open-delay="150"
                         />
                         <v-icon>{{ ICONS.DOWNLOAD }}</v-icon>
                     </v-btn>
@@ -172,7 +170,6 @@
                             activator="parent"
                             :text="t('common.edit')"
                             :disabled="!t('common.edit')"
-                            :open-delay="150"
                         />
                         <v-icon>mdi-pencil-outline</v-icon>
                     </v-btn>
@@ -188,7 +185,6 @@
                             activator="parent"
                             :text="t('common.delete')"
                             :disabled="!t('common.delete')"
-                            :open-delay="150"
                         />
                         <v-icon>mdi-delete-outline</v-icon>
                     </v-btn>

@@ -19,7 +19,6 @@
                     activator="parent"
                     location="bottom"
                     :text="t('workflow.states.tab_description')"
-                    :open-delay="150"
                 />
             </v-tab>
             <v-tab value="state-workflow">
@@ -32,7 +31,6 @@
                     activator="parent"
                     location="bottom"
                     :text="t('workflow.state_workflow.tab_description')"
-                    :open-delay="150"
                 />
             </v-tab>
             <v-tab value="tags">
@@ -45,7 +43,6 @@
                     activator="parent"
                     location="bottom"
                     :text="t('workflow.tags.tab_description')"
-                    :open-delay="150"
                 />
             </v-tab>
             <v-tab value="tag-workflow">
@@ -58,7 +55,6 @@
                     activator="parent"
                     location="bottom"
                     :text="t('workflow.tag_workflow.tab_description')"
-                    :open-delay="150"
                 />
             </v-tab>
         </v-tabs>

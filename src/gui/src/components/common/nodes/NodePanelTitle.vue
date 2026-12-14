@@ -1,9 +1,6 @@
 <template>
     <v-expansion-panel-title class="node-panel-title">
-        <v-tooltip
-            :text="statusTitle"
-            :open-delay="150"
-        >
+        <v-tooltip :text="statusTitle">
             <template #activator="{ props: tooltipProps }">
                 <v-icon
                     v-bind="tooltipProps"

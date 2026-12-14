@@ -16,7 +16,6 @@
                 <v-tooltip
                     activator="parent"
                     :text="segment.link.url"
-                    :open-delay="150"
                 />
                 [{{ segment.link.number }}]
             </a>
@@ -27,7 +26,6 @@
                 <v-tooltip
                     activator="parent"
                     :text="segment.link.url"
-                    :open-delay="150"
                 />
                 [{{ segment.link.number }}]
             </span>
@@ -38,7 +36,6 @@
                 <v-tooltip
                     activator="parent"
                     :text="t('links.missing_hint')"
-                    :open-delay="150"
                 />
                 [?]
             </span>

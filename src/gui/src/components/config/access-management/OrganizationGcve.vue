@@ -166,7 +166,6 @@
                     <v-tooltip
                         v-if="canUpdate"
                         :text="t('gna.organization.check_hint')"
-                        :open-delay="150"
                     >
                         <template #activator="{ props: tooltipProps }">
                             <v-btn
@@ -258,10 +257,7 @@
                                     </div>
                                 </td>
                                 <td class="text-end">
-                                    <v-tooltip
-                                        :text="t('gna.web.copy_url')"
-                                        :open-delay="150"
-                                    >
+                                    <v-tooltip :text="t('gna.web.copy_url')">
                                         <template #activator="{ props: tooltipProps }">
                                             <v-btn
                                                 v-bind="tooltipProps"

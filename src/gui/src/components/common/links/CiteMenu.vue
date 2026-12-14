@@ -23,7 +23,6 @@
                     activator="parent"
                     :text="t('links.cite')"
                     :disabled="!t('links.cite')"
-                    :open-delay="150"
                 />
                 <v-icon>{{ ICONS.CITE }}</v-icon>
             </v-btn>
@@ -80,7 +79,6 @@
                                 activator="parent"
                                 :text="link.url"
                                 :disabled="!link.url"
-                                :open-delay="150"
                             />{{ shortUrl(link.url) }}</bdi
                         >
                     </v-list-item-title>
@@ -112,7 +110,6 @@
                                     activator="parent"
                                     :text="link.url"
                                     :disabled="!link.url"
-                                    :open-delay="150"
                                 />{{ shortUrl(link.url) }}</bdi
                             >
                         </v-list-item-title>

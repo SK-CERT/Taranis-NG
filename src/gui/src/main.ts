@@ -76,6 +76,12 @@ synchronizeLocalePresentation(defaultLocale)
 const vuetify = createVuetify({
     components,
     directives,
+    defaults: {
+        VTooltip: {
+            transition: false,
+            openDelay: 400
+        }
+    },
     locale: {
         locale: defaultLocale,
         fallback: 'en',

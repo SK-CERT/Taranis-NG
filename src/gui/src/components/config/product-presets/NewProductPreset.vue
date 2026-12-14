@@ -151,10 +151,7 @@
                             </div>
                         </div>
                         <div class="product-preset-row__actions">
-                            <v-tooltip
-                                :text="t('product_presets.move_up')"
-                                :open-delay="150"
-                            >
+                            <v-tooltip :text="t('product_presets.move_up')">
                                 <template #activator="{ props: tooltipProps }">
                                     <span
                                         v-bind="tooltipProps"
@@ -171,10 +168,7 @@
                                     </span>
                                 </template>
                             </v-tooltip>
-                            <v-tooltip
-                                :text="t('product_presets.move_down')"
-                                :open-delay="150"
-                            >
+                            <v-tooltip :text="t('product_presets.move_down')">
                                 <template #activator="{ props: tooltipProps }">
                                     <span
                                         v-bind="tooltipProps"
@@ -191,10 +185,7 @@
                                     </span>
                                 </template>
                             </v-tooltip>
-                            <v-tooltip
-                                :text="t('product_presets.remove_format')"
-                                :open-delay="150"
-                            >
+                            <v-tooltip :text="t('product_presets.remove_format')">
                                 <template #activator="{ props: tooltipProps }">
                                     <span
                                         v-bind="tooltipProps"

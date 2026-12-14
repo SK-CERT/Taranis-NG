@@ -55,10 +55,7 @@
                             v-if="values.length > 1 && !language"
                             class="reorder-controls d-flex align-center"
                         >
-                            <v-tooltip
-                                :text="$t('report_item.tooltip.drag_to_reorder')"
-                                :open-delay="150"
-                            >
+                            <v-tooltip :text="$t('report_item.tooltip.drag_to_reorder')">
                                 <template #activator="{ props: tooltipProps }">
                                     <v-icon
                                         v-bind="tooltipProps"
@@ -87,7 +84,6 @@
                                         activator="parent"
                                         :text="$t('report_item.tooltip.move_up')"
                                         :disabled="!$t('report_item.tooltip.move_up')"
-                                        :open-delay="150"
                                     />
                                 </v-btn>
                                 <v-btn
@@ -103,7 +99,6 @@
                                         activator="parent"
                                         :text="$t('report_item.tooltip.move_down')"
                                         :disabled="!$t('report_item.tooltip.move_down')"
-                                        :open-delay="150"
                                     />
                                 </v-btn>
                             </div>
@@ -150,7 +145,6 @@
                                         activator="parent"
                                         :text="$t('report_item.tooltip.open_link')"
                                         :disabled="!$t('report_item.tooltip.open_link')"
-                                        :open-delay="150"
                                     />
                                     <v-icon>{{ ICONS.OPEN }}</v-icon>
                                 </v-btn>

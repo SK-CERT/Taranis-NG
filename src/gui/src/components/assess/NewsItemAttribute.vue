@@ -12,7 +12,6 @@
                     <v-tooltip
                         v-if="attribute.value"
                         :text="t('assess.copy_value')"
-                        :open-delay="150"
                     >
                         <template #activator="{ props: tooltipProps }">
                             <v-btn

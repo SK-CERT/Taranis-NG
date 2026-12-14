@@ -44,10 +44,7 @@
                         :key="code"
                         :data-test="`glossary-cell-${code}`"
                     >
-                        <v-tooltip
-                            :text="languageName(code)"
-                            :open-delay="150"
-                        >
+                        <v-tooltip :text="languageName(code)">
                             <template #activator="{ props: tooltipProps }">
                                 <span
                                     v-bind="tooltipProps"
@@ -68,7 +65,6 @@
                 <v-tooltip
                     v-if="item.keep"
                     :text="t('reports.glossary.keep')"
-                    :open-delay="150"
                 >
                     <template #activator="{ props: tooltipProps }">
                         <v-icon
@@ -106,10 +102,7 @@
                     :data-test="`glossary-term-${code}`"
                 >
                     <template #append>
-                        <v-tooltip
-                            :text="t('reports.glossary.remove_language', { language: languageName(code) })"
-                            :open-delay="150"
-                        >
+                        <v-tooltip :text="t('reports.glossary.remove_language', { language: languageName(code) })">
                             <template #activator="{ props: tooltipProps }">
                                 <span
                                     v-bind="tooltipProps"

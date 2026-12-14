@@ -23,7 +23,6 @@
                 <v-tooltip
                     activator="parent"
                     :text="$t('asset.vulnerable')"
-                    :open-delay="150"
                 />
             </v-chip>
         </template>
@@ -39,7 +38,6 @@
                 <v-tooltip
                     activator="parent"
                     :text="$t('asset.sort.alphabetical')"
-                    :open-delay="150"
                 />
             </v-chip>
             <v-chip
@@ -52,7 +50,6 @@
                 <v-tooltip
                     activator="parent"
                     :text="$t('asset.sort.vulnerability')"
-                    :open-delay="150"
                 />
             </v-chip>
         </template>

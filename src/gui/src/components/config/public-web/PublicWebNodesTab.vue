@@ -44,10 +44,7 @@
                     @delete="askDeleteNode(node)"
                 >
                     <template #toggle>
-                        <v-tooltip
-                            :text="t('public_web.nodes.enabled')"
-                            :open-delay="150"
-                        >
+                        <v-tooltip :text="t('public_web.nodes.enabled')">
                             <template #activator="{ props: tooltipProps }">
                                 <span
                                     v-bind="tooltipProps"

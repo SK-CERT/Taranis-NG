@@ -92,7 +92,6 @@
                                 <v-tooltip
                                     activator="parent"
                                     :text="card.cve_status.last_error || card.cve_status.rejected_reason || t('gna.cve.state.' + cveStateKey)"
-                                    :open-delay="150"
                                 />
                             </v-chip>
                             <v-chip
@@ -117,7 +116,6 @@
                                 <v-tooltip
                                     activator="parent"
                                     :text="isolateBidi(card.state.description)"
-                                    :open-delay="150"
                                 />
                             </v-chip>
 
@@ -141,7 +139,6 @@
                                 <v-tooltip
                                     activator="parent"
                                     :text="newsItemsCountMessage"
-                                    :open-delay="150"
                                 />
                             </span>
                         </div>

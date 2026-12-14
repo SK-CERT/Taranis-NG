@@ -89,7 +89,6 @@
                         activator="parent"
                         :text="t('assess.tooltip.group_items')"
                         :disabled="!t('assess.tooltip.group_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.GROUP }}</v-icon>
                 </v-btn>
@@ -108,7 +107,6 @@
                         activator="parent"
                         :text="t('assess.tooltip.ungroup_items')"
                         :disabled="!t('assess.tooltip.ungroup_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.UNGROUP }}</v-icon>
                 </v-btn>
@@ -126,7 +124,6 @@
                         activator="parent"
                         :text="t('assess.tooltip.read_items')"
                         :disabled="!t('assess.tooltip.read_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.READ }}</v-icon>
                 </v-btn>
@@ -144,7 +141,6 @@
                         activator="parent"
                         :text="t('assess.tooltip.important_items')"
                         :disabled="!t('assess.tooltip.important_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.IMPORTANT }}</v-icon>
                 </v-btn>
@@ -162,7 +158,6 @@
                         activator="parent"
                         :text="t('assess.tooltip.like_items')"
                         :disabled="!t('assess.tooltip.like_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.LIKE }}</v-icon>
                 </v-btn>
@@ -180,7 +175,6 @@
                         activator="parent"
                         :text="t('assess.tooltip.dislike_items')"
                         :disabled="!t('assess.tooltip.dislike_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.UNLIKE }}</v-icon>
                 </v-btn>
@@ -199,7 +193,6 @@
                         activator="parent"
                         :text="t('assess.tooltip.analyze_items')"
                         :disabled="!t('assess.tooltip.analyze_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.FILE_CHART_OUTLINE }}</v-icon>
                 </v-btn>
@@ -219,7 +212,6 @@
                         activator="parent"
                         :text="t('assess.tooltip.delete_items')"
                         :disabled="!t('assess.tooltip.delete_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.DELETE }}</v-icon>
                 </v-btn>
@@ -239,7 +231,6 @@
                         activator="parent"
                         :text="t('analyze.tooltip.publish_items')"
                         :disabled="!t('analyze.tooltip.publish_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.PUBLISH }}</v-icon>
                 </v-btn>
@@ -258,7 +249,6 @@
                         activator="parent"
                         :text="t('analyze.tooltip.delete_items')"
                         :disabled="!t('analyze.tooltip.delete_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.DELETE }}</v-icon>
                 </v-btn>
@@ -279,7 +269,6 @@
                         activator="parent"
                         :text="t('publish.tooltip.delete_items')"
                         :disabled="!t('publish.tooltip.delete_items')"
-                        :open-delay="150"
                     />
                     <v-icon>{{ ICONS.DELETE }}</v-icon>
                 </v-btn>

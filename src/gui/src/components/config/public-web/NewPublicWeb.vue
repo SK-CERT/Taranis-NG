@@ -365,10 +365,7 @@
                                                     <code>{{ entry.url }}</code>
                                                 </td>
                                                 <td class="text-end">
-                                                    <v-tooltip
-                                                        :text="t('gna.web.copy_url')"
-                                                        :open-delay="150"
-                                                    >
+                                                    <v-tooltip :text="t('gna.web.copy_url')">
                                                         <template #activator="{ props: tooltipProps }">
                                                             <v-btn
                                                                 v-bind="tooltipProps"

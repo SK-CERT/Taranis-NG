@@ -61,7 +61,6 @@
                                 activator="parent"
                                 :text="t('api_keys.copy')"
                                 :disabled="!t('api_keys.copy')"
-                                :open-delay="150"
                             />
                         </v-btn>
                     </template>

@@ -56,7 +56,6 @@
                             activator="parent"
                             :text="t('links.insert_here')"
                             :disabled="!t('links.insert_here')"
-                            :open-delay="150"
                         />
                     </v-btn>
                 </div>
@@ -75,10 +74,7 @@
                         #col_left
                     >
                         <div class="link-list__controls d-flex align-center">
-                            <v-tooltip
-                                :text="t('report_item.tooltip.drag_to_reorder')"
-                                :open-delay="150"
-                            >
+                            <v-tooltip :text="t('report_item.tooltip.drag_to_reorder')">
                                 <template #activator="{ props: tooltipProps }">
                                     <v-icon
                                         v-bind="tooltipProps"
@@ -106,7 +102,6 @@
                                         activator="parent"
                                         :text="t('report_item.tooltip.move_up')"
                                         :disabled="!t('report_item.tooltip.move_up')"
-                                        :open-delay="150"
                                     />
                                 </v-btn>
                                 <v-btn
@@ -122,7 +117,6 @@
                                         activator="parent"
                                         :text="t('report_item.tooltip.move_down')"
                                         :disabled="!t('report_item.tooltip.move_down')"
-                                        :open-delay="150"
                                     />
                                 </v-btn>
                             </div>
@@ -158,7 +152,6 @@
                                         activator="parent"
                                         :text="t('links.cited_hint')"
                                         :disabled="!t('links.cited_hint')"
-                                        :open-delay="150"
                                     />{{ t('links.cited', { count: citations(link) }) }}</v-chip
                                 >
                                 <v-btn
@@ -178,7 +171,6 @@
                                         activator="parent"
                                         :text="t('report_item.tooltip.open_link')"
                                         :disabled="!t('report_item.tooltip.open_link')"
-                                        :open-delay="150"
                                     />
                                     <v-icon>{{ ICONS.OPEN }}</v-icon>
                                 </v-btn>

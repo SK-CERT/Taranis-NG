@@ -19,7 +19,6 @@
                 activator="parent"
                 :text="hideLabel ? (label ?? '') : ''"
                 :disabled="!hideLabel || !label"
-                :open-delay="150"
             />
             <v-icon
                 :icon="modelValue"
@@ -73,7 +72,6 @@
                                         activator="parent"
                                         :text="icon"
                                         :disabled="!icon"
-                                        :open-delay="150"
                                     />
                                     <v-icon
                                         :icon="icon"

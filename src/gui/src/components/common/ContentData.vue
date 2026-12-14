@@ -64,7 +64,6 @@
                         <v-tooltip
                             :text="item.locked ? t('gna.shipped') : ''"
                             :disabled="!item.locked"
-                            :open-delay="150"
                         >
                             <template #activator="{ props: tooltipProps }">
                                 <span
@@ -92,7 +91,6 @@
                         <v-tooltip
                             :text="toggleHint ?? ''"
                             :disabled="!toggleHint"
-                            :open-delay="150"
                         >
                             <template #activator="{ props: tooltipProps }">
                                 <span

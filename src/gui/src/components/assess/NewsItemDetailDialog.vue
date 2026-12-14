@@ -32,7 +32,6 @@
                 <v-tooltip
                     :disabled="!titleTruncated"
                     :text="title"
-                    :open-delay="150"
                     location="bottom"
                 >
                     <template #activator="{ props: tooltipProps }">

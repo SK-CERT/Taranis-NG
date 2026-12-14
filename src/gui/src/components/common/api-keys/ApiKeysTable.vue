@@ -49,7 +49,6 @@
                     activator="parent"
                     :text="asKey(item).user?.name || ''"
                     :disabled="!(asKey(item).user?.name || '')"
-                    :open-delay="150"
                 />
                 <bdi dir="auto">{{ asKey(item).user?.username }}</bdi>
             </span>
@@ -75,7 +74,6 @@
                     activator="parent"
                     :text="scopeTitle(asKey(item))"
                     :disabled="!scopeTitle(asKey(item))"
-                    :open-delay="150"
                 />
                 {{
                     asKey(item).restricted
@@ -97,7 +95,6 @@
                     activator="parent"
                     :text="asKey(item).allowed_ips.join('\n')"
                     :disabled="!asKey(item).allowed_ips.join('\n')"
-                    :open-delay="150"
                 />
                 {{
                     asKey(item).allowed_ips.length
@@ -113,7 +110,6 @@
                     activator="parent"
                     :text="asKey(item).created_by ? t('api_keys.created_by', { user: asKey(item).created_by }) : ''"
                     :disabled="!(asKey(item).created_by ? t('api_keys.created_by', { user: asKey(item).created_by }) : '')"
-                    :open-delay="150"
                 />
                 {{ formatWhen(asKey(item).created_at) }}
             </span>
@@ -132,7 +128,6 @@
                     activator="parent"
                     :text="formatWhen(asKey(item).expires_at)"
                     :disabled="!formatWhen(asKey(item).expires_at)"
-                    :open-delay="150"
                 />
                 {{ t('api_keys.expired') }}
             </v-chip>
@@ -148,7 +143,6 @@
                     activator="parent"
                     :text="t('api_keys.expires_soon')"
                     :disabled="!t('api_keys.expires_soon')"
-                    :open-delay="150"
                 />
                 {{ formatWhen(asKey(item).expires_at) }}
             </v-chip>
@@ -160,7 +154,6 @@
                     activator="parent"
                     :text="formatFull(asKey(item).expires_at)"
                     :disabled="!formatFull(asKey(item).expires_at)"
-                    :open-delay="150"
                 />
                 {{ formatWhen(asKey(item).expires_at) }}
             </span>
@@ -180,7 +173,6 @@
                     activator="parent"
                     :text="lastUsedTitle(asKey(item))"
                     :disabled="!lastUsedTitle(asKey(item))"
-                    :open-delay="150"
                 />
                 {{ formatWhen(asKey(item).last_used_at) }}
             </span>

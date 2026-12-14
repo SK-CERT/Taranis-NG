@@ -9,7 +9,6 @@
             v-bind="title === undefined ? {} : { text: title }"
             activator="parent"
             :disabled="!title"
-            :open-delay="150"
         />
         <img
             v-if="iconSrc"

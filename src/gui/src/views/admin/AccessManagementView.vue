@@ -23,7 +23,6 @@
                     activator="parent"
                     location="bottom"
                     :text="t(tab.description)"
-                    :open-delay="150"
                 />
             </v-tab>
         </v-tabs>

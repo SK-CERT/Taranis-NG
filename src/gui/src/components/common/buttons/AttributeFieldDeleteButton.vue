@@ -17,7 +17,6 @@
             activator="parent"
             :text="t('report_item.tooltip.delete_value')"
             :disabled="!t('report_item.tooltip.delete_value')"
-            :open-delay="150"
         />
         <v-icon>{{ ICONS.CLOSE }}</v-icon>
     </v-btn>

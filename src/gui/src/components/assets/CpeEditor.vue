@@ -38,10 +38,7 @@
                 <bdi dir="auto">{{ value }}</bdi>
             </template>
             <template #item.actions="{ item, index }">
-                <v-tooltip
-                    :text="t('common.edit')"
-                    :open-delay="150"
-                >
+                <v-tooltip :text="t('common.edit')">
                     <template #activator="{ props: tooltipProps }">
                         <v-btn
                             v-bind="tooltipProps"
@@ -53,10 +50,7 @@
                         />
                     </template>
                 </v-tooltip>
-                <v-tooltip
-                    :text="t('common.delete')"
-                    :open-delay="150"
-                >
+                <v-tooltip :text="t('common.delete')">
                     <template #activator="{ props: tooltipProps }">
                         <v-btn
                             v-bind="tooltipProps"

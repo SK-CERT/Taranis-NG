@@ -13,7 +13,6 @@
             activator="parent"
             :text="label"
             :disabled="!label"
-            :open-delay="150"
         />
         <v-icon>{{ removing ? 'mdi-undo' : 'mdi-close' }}</v-icon>
     </v-btn>

@@ -123,7 +123,6 @@
                                     <v-tooltip
                                         v-if="param.description"
                                         :text="String(param.description)"
-                                        :open-delay="150"
                                     >
                                         <template #activator="{ props: tooltipProps }">
                                             <v-icon

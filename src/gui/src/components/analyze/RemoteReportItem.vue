@@ -16,7 +16,6 @@
                     <v-tooltip
                         activator="parent"
                         :text="t('notification.close')"
-                        :open-delay="150"
                     />
                 </v-btn>
                 <v-toolbar-title

@@ -16,7 +16,6 @@
                     activator="parent"
                     :text="t('tags.filter')"
                     :disabled="!t('tags.filter')"
-                    :open-delay="150"
                 />
                 <v-icon>mdi-tag-multiple-outline</v-icon>
                 <span

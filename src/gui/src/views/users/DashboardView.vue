@@ -19,10 +19,7 @@
                         <bdi :dir="latestCollectionDisplay.direction">{{ latestCollectionDisplay.text }}</bdi>
                     </strong>
                 </div>
-                <v-tooltip
-                    :text="t('dashboard.refresh')"
-                    :open-delay="150"
-                >
+                <v-tooltip :text="t('dashboard.refresh')">
                     <template #activator="{ props: tooltipProps }">
                         <v-btn
                             v-bind="tooltipProps"
@@ -91,7 +88,6 @@
                                         point.value
                                     )
                                 "
-                                :open-delay="150"
                             />
                         </div>
                     </div>
@@ -173,10 +169,7 @@
                             </v-btn-toggle>
                         </div>
 
-                        <v-tooltip
-                            :text="t('main_menu.assess')"
-                            :open-delay="150"
-                        >
+                        <v-tooltip :text="t('main_menu.assess')">
                             <template #activator="{ props: tooltipProps }">
                                 <v-btn
                                     v-bind="tooltipProps"
@@ -285,10 +278,7 @@
                                     <strong>{{ t('nav_menu.report_items') }}</strong>
                                 </div>
                             </div>
-                            <v-tooltip
-                                :text="t('main_menu.analyze')"
-                                :open-delay="150"
-                            >
+                            <v-tooltip :text="t('main_menu.analyze')">
                                 <template #activator="{ props: tooltipProps }">
                                     <v-btn
                                         v-bind="tooltipProps"
@@ -332,10 +322,7 @@
                                     <strong>{{ t('nav_menu.products') }}</strong>
                                 </div>
                             </div>
-                            <v-tooltip
-                                :text="t('main_menu.publish')"
-                                :open-delay="150"
-                            >
+                            <v-tooltip :text="t('main_menu.publish')">
                                 <template #activator="{ props: tooltipProps }">
                                     <v-btn
                                         v-bind="tooltipProps"
