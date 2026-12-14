@@ -79,7 +79,10 @@ const vuetify = createVuetify({
     defaults: {
         VTooltip: {
             transition: false,
-            openDelay: 400
+            openDelay: 400,
+            // Size before positioning, including Vuetify's 12px margin on each side.
+            width: 'max-content',
+            maxWidth: 'min(24rem, 100vw - 24px)'
         }
     },
     locale: {

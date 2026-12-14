@@ -406,7 +406,6 @@
 
     /* Keep application tooltips readable and consistent in both themes. */
     .v-tooltip > .v-overlay__content {
-        max-width: 320px;
         padding: 5px 12px;
         border-radius: 4px;
         background: rgb(var(--v-theme-on-surface)) !important;
