@@ -272,13 +272,14 @@ describe('NewReportItem — label-only attributes (max_occurrence 0)', () => {
         })
         await flushPromises()
 
-        const layoutSwitch = wrapper.findComponent({ name: 'VSwitch' })
-        expect(layoutSwitch.props('modelValue')).toBe(true)
+        const layoutButton = wrapper.get('button[aria-label="Side-by-side view"]')
+        expect(layoutButton.attributes('aria-pressed')).toBe('true')
+        expect(wrapper.find('[role="separator"][aria-orientation="vertical"]').exists()).toBe(true)
 
-        layoutSwitch.vm.$emit('update:modelValue', false)
-        await flushPromises()
+        await layoutButton.trigger('click')
 
-        expect(layoutSwitch.props('modelValue')).toBe(false)
+        expect(layoutButton.attributes('aria-pressed')).toBe('false')
+        expect(wrapper.find('[role="separator"][aria-orientation="vertical"]').exists()).toBe(false)
         expect(localStorage.getItem('TNGVericalView')).toBe('false')
     })
 })

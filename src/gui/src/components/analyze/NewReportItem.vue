@@ -140,6 +140,7 @@
                 <v-toolbar
                     color="primary"
                     dark
+                    class="report-toolbar"
                     data-dialog="report-item"
                 >
                     <v-btn
@@ -156,56 +157,62 @@
                         <span v-else>{{ t('report_item.edit') }}</span>
                     </v-toolbar-title>
 
-                    <v-spacer />
+                    <div class="report-toolbar__controls">
+                        <v-btn
+                            icon
+                            :variant="verticalView ? 'tonal' : 'plain'"
+                            :aria-label="t('report_item.side_by_side')"
+                            :aria-pressed="verticalView"
+                            @click="verticalView = !verticalView"
+                        >
+                            <v-icon icon="mdi-view-split-vertical" />
+                            <v-tooltip
+                                activator="parent"
+                                :text="t('report_item.side_by_side')"
+                                location="bottom"
+                            />
+                        </v-btn>
 
-                    <v-switch
-                        v-model="verticalView"
-                        hide-details
-                        density="compact"
-                        :label="t('report_item.side_by_side')"
-                        class="mt-5"
-                    />
+                        <ContentLanguageSelect
+                            :model-value="report_language"
+                            :label="t('report_item.translation.source_language')"
+                            :disabled="!canModify || readOnly || isCvd"
+                            class="report-toolbar__language"
+                            data-test="report-source-language"
+                            @update:model-value="changeSourceLanguage"
+                        />
 
-                    <v-spacer />
+                        <StateSelector
+                            v-if="available_states.length > 0"
+                            v-model="report_item.state_id"
+                            :available-states="available_states"
+                            :label="t('report_item.state')"
+                            :disabled="!canModify"
+                            class="report-toolbar__state"
+                            @update:model-value="saveReportItem('state_id')"
+                        />
 
-                    <ContentLanguageSelect
-                        :model-value="report_language"
-                        :label="t('report_item.translation.source_language')"
-                        :disabled="!canModify || readOnly || isCvd"
-                        class="me-4"
-                        data-test="report-source-language"
-                        @update:model-value="changeSourceLanguage"
-                    />
-
-                    <StateSelector
-                        v-if="available_states.length > 0"
-                        v-model="report_item.state_id"
-                        :available-states="available_states"
-                        :label="t('report_item.state')"
-                        :disabled="!canModify"
-                        class="me-4"
-                        @update:model-value="saveReportItem('state_id')"
-                    />
-
-                    <v-btn
-                        v-if="!edit"
-                        variant="text"
-                        @click="addReportItem"
-                    >
-                        <v-icon start> mdi-content-save </v-icon>
-                        <span>{{ t('common.save') }}</span>
-                    </v-btn>
+                        <v-btn
+                            v-if="!edit"
+                            variant="text"
+                            @click="addReportItem"
+                        >
+                            <v-icon start> mdi-content-save </v-icon>
+                            <span>{{ t('common.save') }}</span>
+                        </v-btn>
+                    </div>
                 </v-toolbar>
 
-                <!-- Row fills the space left below the toolbar; columns scroll internally so the
-                     toolbar stays fixed and there is no overflow when the form is empty. -->
-                <v-row
-                    class="flex-grow-1"
-                    style="min-height: 0"
+                <div
+                    class="report-panes"
+                    :class="{ 'report-panes--resizing': splitDrag }"
+                    :style="
+                        verticalView ? { gridTemplateColumns: `minmax(0, ${paneSplit}fr) 16px minmax(0, ${100 - paneSplit}fr)` } : undefined
+                    "
                 >
-                    <v-col
-                        :cols="verticalView ? 6 : 12"
-                        style="height: 100%; overflow-y: auto"
+                    <div
+                        :id="reportPaneId"
+                        class="report-panes__form"
                     >
                         <!-- Languages: the report's own (chosen in the toolbar), and its report type's variants -->
                         <div
@@ -693,12 +700,29 @@
                                 </v-col>
                             </v-row>
                         </v-form>
-                    </v-col>
+                    </div>
 
-                    <v-col
+                    <div
                         v-if="verticalView"
-                        :cols="6"
-                        style="height: 100%"
+                        class="report-panes__divider"
+                        role="separator"
+                        tabindex="0"
+                        aria-orientation="vertical"
+                        :aria-controls="reportPaneId"
+                        :aria-label="t('report_item.side_by_side')"
+                        :aria-valuemin="REPORT_PANE_SPLIT_MIN"
+                        :aria-valuemax="REPORT_PANE_SPLIT_MAX"
+                        :aria-valuenow="paneSplit"
+                        @pointerdown="startPaneResize"
+                        @pointermove="movePaneResize"
+                        @pointerup="finishPaneResize"
+                        @pointercancel="cancelPaneResize"
+                        @lostpointercapture="cancelPaneResize"
+                        @keydown="resizePanesWithKeyboard"
+                    />
+
+                    <div
+                        v-if="verticalView"
                         class="pa-5 taranis-ng-vertical-view"
                     >
                         <NewsItemSelector
@@ -711,8 +735,8 @@
                             :vertical-view="true"
                             @items-changed="updateNewsItemAggregates"
                         />
-                    </v-col>
-                </v-row>
+                    </div>
+                </div>
             </v-card>
         </v-dialog>
 
@@ -808,14 +832,15 @@
 
 <script setup lang="ts">
     import type { AxiosError } from 'axios'
-    import { ref, computed, watch, watchEffect, onMounted, onUnmounted, reactive, toRaw } from 'vue'
+    import { ref, computed, watch, watchEffect, onMounted, onUnmounted, reactive, toRaw, useId } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useRoute, useRouter } from 'vue-router'
+    import { useLocale } from 'vuetify'
     import { useAuth } from '@/composables/useAuth'
     import { ICONS } from '@/config/ui-constants'
     import { useAnalyzeStore } from '@/stores/analyze'
     import { useSettingsStore } from '@/stores/settings'
-    import { useUserStore } from '@/stores/user'
+    import { REPORT_PANE_SPLIT_MAX, REPORT_PANE_SPLIT_MIN, useUserStore } from '@/stores/user'
     import { Settings } from '@/types/settings'
 
     import {
@@ -1191,6 +1216,70 @@
         get: () => userStore.verticalView,
         set: (value) => userStore.setVerticalView(value)
     })
+
+    const reportPaneId = useId()
+    const { isRtl } = useLocale()
+    const splitDrag = ref<{ pointerId: number; startX: number; startSplit: number; width: number; split: number } | null>(null)
+    const paneSplit = computed(() => splitDrag.value?.split ?? userStore.reportPaneSplit)
+    const clampPaneSplit = (value: number) => Math.min(REPORT_PANE_SPLIT_MAX, Math.max(REPORT_PANE_SPLIT_MIN, Math.round(value * 10) / 10))
+
+    watch([verticalView, visible], ([splitEnabled, open]) => {
+        if (!splitEnabled || !open) splitDrag.value = null
+    })
+
+    function startPaneResize(event: PointerEvent): void {
+        if (event.button !== 0 || splitDrag.value) return
+
+        const divider = event.currentTarget as HTMLElement
+        const width = (divider.parentElement?.clientWidth ?? 0) - divider.offsetWidth
+        if (width <= 0) return
+
+        divider.setPointerCapture(event.pointerId)
+        splitDrag.value = { pointerId: event.pointerId, startX: event.clientX, startSplit: paneSplit.value, width, split: paneSplit.value }
+    }
+
+    function movePaneResize(event: PointerEvent): void {
+        const drag = splitDrag.value
+        if (drag?.pointerId !== event.pointerId) return
+
+        const delta = event.clientX - drag.startX
+        const change = (delta / drag.width) * 100
+        drag.split = clampPaneSplit(drag.startSplit + (isRtl.value ? -change : change))
+    }
+
+    function finishPaneResize(event: PointerEvent): void {
+        if (splitDrag.value?.pointerId !== event.pointerId) return
+
+        userStore.setReportPaneSplit(splitDrag.value.split)
+        splitDrag.value = null
+    }
+
+    function cancelPaneResize(event: PointerEvent): void {
+        if (splitDrag.value?.pointerId === event.pointerId) splitDrag.value = null
+    }
+
+    function resizePanesWithKeyboard(event: KeyboardEvent): void {
+        if (splitDrag.value) return
+
+        const step = isRtl.value ? -5 : 5
+        switch (event.key) {
+            case 'ArrowLeft':
+                userStore.setReportPaneSplit(clampPaneSplit(paneSplit.value - step))
+                break
+            case 'ArrowRight':
+                userStore.setReportPaneSplit(clampPaneSplit(paneSplit.value + step))
+                break
+            case 'Home':
+                userStore.setReportPaneSplit(REPORT_PANE_SPLIT_MIN)
+                break
+            case 'End':
+                userStore.setReportPaneSplit(REPORT_PANE_SPLIT_MAX)
+                break
+            default:
+                return
+        }
+        event.preventDefault()
+    }
 
     // Methods
     const initializeNewReportItem = (newsItemAggregates = []) => {
@@ -2440,6 +2529,77 @@
 </script>
 
 <style scoped>
+    .report-toolbar__controls {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-inline-end: 16px;
+    }
+
+    .report-toolbar__language {
+        width: clamp(120px, 18vw, 220px);
+    }
+
+    .report-toolbar__state {
+        width: clamp(140px, 20vw, 260px);
+    }
+
+    @media (max-width: 680px) {
+        .report-toolbar :deep(.v-toolbar__content) {
+            height: auto !important;
+            flex-wrap: wrap;
+            row-gap: 4px;
+            padding-block: 4px 8px;
+        }
+
+        .report-toolbar__controls {
+            flex: 1 1 100%;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-inline: 8px;
+        }
+    }
+
+    .report-panes {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    .report-panes__form {
+        overflow: auto;
+    }
+
+    .report-panes__divider {
+        display: grid;
+        place-items: center;
+        cursor: ew-resize;
+        touch-action: none;
+        user-select: none;
+    }
+
+    .report-panes__divider::before {
+        width: 4px;
+        height: 32px;
+        border-radius: 2px;
+        background-color: rgba(var(--v-theme-on-surface), 0.45);
+        content: '';
+    }
+
+    .report-panes__divider:hover::before,
+    .report-panes__divider:focus-visible::before,
+    .report-panes--resizing .report-panes__divider::before {
+        background-color: rgb(var(--v-theme-primary));
+    }
+
+    .report-panes__divider:focus-visible {
+        outline: 2px solid rgb(var(--v-theme-primary));
+        outline-offset: -2px;
+    }
+
     .taranis-ng-vertical-view {
         position: relative;
     }
