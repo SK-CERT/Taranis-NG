@@ -1149,6 +1149,7 @@
         "decimal_error": "Значення має бути припустимим десятковим числом!",
         "integer_range_error": "Значення має бути цілим числом від {min} до {max}!",
         "length_range_error": "Значення має містити від {min} до {max} символів!",
+        "reset_to_default": "Відновити типове значення",
         "default_value_with_value": "Типове значення: {value}",
         "input_too_long": "Довжина значення — {count} символів; максимально допустимо {max}.",
         "language_name_with_code": "{name} ({code})",

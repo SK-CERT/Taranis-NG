@@ -1149,6 +1149,7 @@
         "decimal_error": "يجب أن تكون القيمة عددًا عشريًا صالحًا!",
         "integer_range_error": "يجب أن تكون القيمة عددًا صحيحًا من {min} إلى {max}!",
         "length_range_error": "يجب أن يتراوح طول القيمة بين {min} و{max} حرفًا!",
+        "reset_to_default": "استعادة القيمة الافتراضية",
         "default_value_with_value": "القيمة الافتراضية: {value}",
         "input_too_long": "طول القيمة {count} حرفًا؛ والحد الأقصى {max}.",
         "language_name_with_code": "{name} ({code})",

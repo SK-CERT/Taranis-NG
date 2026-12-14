@@ -1149,6 +1149,7 @@
         "decimal_error": "有効な小数を入力してください。",
         "integer_range_error": "{min}から{max}までの整数を入力してください。",
         "length_range_error": "値は{min}から{max}文字で入力してください。",
+        "reset_to_default": "デフォルト値に戻す",
         "default_value_with_value": "デフォルト値: {value}",
         "input_too_long": "値は {count} 文字です。上限は {max} 文字です。",
         "language_name_with_code": "{name}（{code}）",

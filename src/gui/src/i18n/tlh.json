@@ -1149,6 +1149,7 @@
         "decimal_error": "mI' lugh ghaHnIS lo'laHghach!",
         "integer_range_error": "mI' naQ ghaHnIS mI'vam, {min} {max} je joj!",
         "length_range_error": "lo'laHghach {min} {max} je joj ngutlh ghajnIS!",
+        "reset_to_default": "lo'laHghach motlh yIlo'",
         "default_value_with_value": "lo'laHghach motlh: {value}",
         "input_too_long": "{count} ngutlh ghaj lo'laHghach; {max} law'qu'.",
         "language_name_with_code": "{name} ({code})",

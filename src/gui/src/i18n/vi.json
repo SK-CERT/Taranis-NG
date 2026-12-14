@@ -1149,6 +1149,7 @@
         "decimal_error": "Giá trị phải là số thập phân hợp lệ!",
         "integer_range_error": "Giá trị phải là số nguyên từ {min} đến {max}!",
         "length_range_error": "Giá trị phải dài từ {min} đến {max} ký tự!",
+        "reset_to_default": "Khôi phục giá trị mặc định",
         "default_value_with_value": "Giá trị mặc định: {value}",
         "input_too_long": "Giá trị dài {count} ký tự; tối đa là {max}.",
         "language_name_with_code": "{name} ({code})",

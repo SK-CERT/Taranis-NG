@@ -1149,6 +1149,7 @@
         "decimal_error": "ค่าต้องเป็นเลขทศนิยมที่ถูกต้อง",
         "integer_range_error": "ค่าต้องเป็นจำนวนเต็มตั้งแต่ {min} ถึง {max}",
         "length_range_error": "ค่าต้องมีความยาว {min} ถึง {max} ตัวอักษร",
+        "reset_to_default": "คืนค่าเริ่มต้น",
         "default_value_with_value": "ค่าเริ่มต้น: {value}",
         "input_too_long": "ค่ามีความยาว {count} อักขระ; กำหนดได้สูงสุด {max} อักขระ",
         "language_name_with_code": "{name} ({code})",

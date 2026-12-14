@@ -1149,6 +1149,7 @@
         "decimal_error": "Değer geçerli bir ondalık sayı olmalıdır!",
         "integer_range_error": "Değer {min} ile {max} arasında bir tam sayı olmalıdır!",
         "length_range_error": "Değer {min} ile {max} karakter uzunluğunda olmalıdır!",
+        "reset_to_default": "Varsayılan değere dön",
         "default_value_with_value": "Varsayılan değer: {value}",
         "input_too_long": "Değer {count} karakter uzunluğunda; en fazla {max} karakter olabilir.",
         "language_name_with_code": "{name} ({code})",

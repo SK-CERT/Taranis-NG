@@ -1149,6 +1149,7 @@
         "decimal_error": "Der Wert muss eine gültige Dezimalzahl sein!",
         "integer_range_error": "Der Wert muss eine Ganzzahl von {min} bis {max} sein!",
         "length_range_error": "Der Wert muss {min} bis {max} Zeichen lang sein!",
+        "reset_to_default": "Auf Standardwert zurücksetzen",
         "default_value_with_value": "Standardwert: {value}",
         "input_too_long": "Der Wert ist {count} Zeichen lang; maximal sind {max} zulässig.",
         "language_name_with_code": "{name} ({code})",

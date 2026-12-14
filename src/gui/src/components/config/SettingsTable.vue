@@ -126,27 +126,37 @@
                     </div>
                 </template>
 
-                <template #item.default_val="{ item }">
-                    <v-code
-                        v-if="item.default_val"
-                        class="settings-default-code"
-                        dir="auto"
-                    >
-                        {{ item.default_val }}
-                    </v-code>
-                    <span
-                        v-else
-                        class="text-medium-emphasis"
-                        >—</span
-                    >
-                </template>
-
                 <template #item.updated_at="{ item }">
                     <span>{{ formatDate(item.updated_at) }}</span>
+                </template>
+
+                <template #item.actions="{ item }">
+                    <ActionButton
+                        :icon="ICONS.RESTORE"
+                        :title="t('settings.reset_to_default')"
+                        :disabled="getResetValue(item) === undefined"
+                        @click.stop="requestReset(item)"
+                    />
                 </template>
             </v-data-table>
         </v-card>
     </v-container>
+
+    <ConfirmationDialog
+        v-if="globalSetting"
+        v-model="resetDialog"
+        title-key="settings.reset_to_default"
+        confirm-label-key="settings.reset_to_default"
+        :icon="ICONS.RESTORE"
+        @confirm="confirmReset"
+    >
+        <template v-if="resetItem">
+            <div class="font-weight-medium">
+                <bdi dir="auto">{{ settingDescription(resetItem) || resetItem.key }}</bdi>
+            </div>
+            <div>{{ formatDefaultValue(resetItem.default_val) }}</div>
+        </template>
+    </ConfirmationDialog>
 
     <!-- Edit Dialog for text values -->
     <v-dialog
@@ -200,6 +210,9 @@
     import { checkSettingValue, type SettingType, type SettingValueProblem } from '@/utils/settingValue'
     import { celebrate } from '@/composables/useCelebration'
     import { nextCreature, type CreatureId } from '@/components/celebration/creatures'
+    import { ICONS } from '@/config/ui-constants'
+    import ActionButton from '@/components/common/buttons/ActionButton.vue'
+    import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import SearchField from '@/components/common/SearchField.vue'
     import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
@@ -230,6 +243,8 @@
         key: string
         sortable?: boolean
         width?: string
+        align?: 'end'
+        cellProps?: { class: string }
     }
 
     const props = defineProps<{
@@ -247,7 +262,11 @@
     const editDialog = ref(false)
     const editValue = ref('')
     const editItem = ref<SettingsRecord | null>(null)
-    const canEditSettings = computed(() => !props.globalSetting || checkPermission('CONFIG_SETTINGS_UPDATE'))
+    const resetDialog = ref(false)
+    const resetKey = ref<SettingKey | null>(null)
+    const resetItem = computed(() => records.value.find((item) => item.key === resetKey.value))
+    const savingGlobalSetting = ref(false)
+    const canEditSettings = computed(() => !props.globalSetting || (checkPermission('CONFIG_SETTINGS_UPDATE') && !savingGlobalSetting.value))
 
     const hasOptions = (item: SettingsRecord): boolean =>
         item.key === Settings.UI_LANGUAGE || item.key === Settings.UI_THEME || Boolean(item.options)
@@ -286,11 +305,18 @@
         if (!props.globalSetting) return [description, value]
 
         return [
-            { ...description, width: '26%' },
-            { ...value, width: '26%' },
-            { title: t('attribute.default_value'), key: 'default_val', sortable: false, width: '24%' },
-            { title: t('settings.updated_by'), key: 'updated_by', width: '11%' },
-            { title: t('settings.updated_at'), key: 'updated_at', sortable: true, width: '13%' }
+            { ...description, width: '34%' },
+            { ...value, width: '30%' },
+            { title: t('settings.updated_by'), key: 'updated_by', width: '13%' },
+            { title: t('settings.updated_at'), key: 'updated_at', sortable: true, width: '13%' },
+            {
+                title: t('settings.actions'),
+                key: 'actions',
+                sortable: false,
+                align: 'end',
+                width: '10%',
+                cellProps: { class: 'config-table__actions' }
+            }
         ]
     })
 
@@ -445,6 +471,8 @@
 
     const updateSetting = async (item: SettingsRecord, value: string): Promise<void> => {
         if (!canEditSettings.value) return
+        const isGlobal = props.globalSetting
+        if (isGlobal) savingGlobalSetting.value = true
         try {
             const validatedValue = validateValue(item, value)
             const settingData = {
@@ -452,7 +480,7 @@
                 value: validatedValue
             }
 
-            await settingsStore.saveSettings({ data: settingData, is_global: props.globalSetting })
+            await settingsStore.saveSettings({ data: settingData, is_global: isGlobal })
             initRecords()
 
             // Apply special settings immediately
@@ -478,7 +506,27 @@
                     detail: { type: 'error', loc: 'settings.error' }
                 })
             )
+        } finally {
+            if (isGlobal) savingGlobalSetting.value = false
         }
+    }
+
+    const getResetValue = (item: SettingsRecord): string | undefined => {
+        if (!props.globalSetting || !canEditSettings.value || typeof item.default_val !== 'string' || item.value === item.default_val) return
+        return item.default_val
+    }
+
+    const requestReset = (item: SettingsRecord): void => {
+        if (getResetValue(item) === undefined) return
+        resetKey.value = item.key
+        resetDialog.value = true
+    }
+
+    const confirmReset = (): void => {
+        const item = resetItem.value
+        if (!item) return
+        const value = getResetValue(item)
+        if (value !== undefined) void updateSetting(item, value)
     }
 
     const openEditDialog = (item: SettingsRecord): void => {
@@ -547,14 +595,6 @@
 
     .settings-value-chip :deep(.v-chip__content) {
         display: block;
-    }
-
-    .settings-default-code {
-        display: block;
-        width: fit-content;
-        max-width: 100%;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
     }
 
     .settings-table--personal {

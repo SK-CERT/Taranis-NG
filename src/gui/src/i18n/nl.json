@@ -1149,6 +1149,7 @@
         "decimal_error": "De waarde moet een geldig decimaal getal zijn!",
         "integer_range_error": "De waarde moet een geheel getal van {min} tot {max} zijn!",
         "length_range_error": "De waarde moet {min} tot {max} tekens lang zijn!",
+        "reset_to_default": "Standaardwaarde herstellen",
         "default_value_with_value": "Standaardwaarde: {value}",
         "input_too_long": "De waarde is {count} tekens lang; het maximum is {max}.",
         "language_name_with_code": "{name} ({code})",

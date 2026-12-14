@@ -1149,6 +1149,7 @@
         "decimal_error": "Hodnota musí být platné desetinné číslo!",
         "integer_range_error": "Hodnota musí být celé číslo od {min} do {max}!",
         "length_range_error": "Hodnota musí mít {min} až {max} znaků!",
+        "reset_to_default": "Obnovit výchozí hodnotu",
         "default_value_with_value": "Výchozí hodnota: {value}",
         "input_too_long": "Hodnota má {count} znaků; maximum je {max}.",
         "language_name_with_code": "{name} ({code})",

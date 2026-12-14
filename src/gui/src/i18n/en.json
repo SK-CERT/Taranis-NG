@@ -1149,6 +1149,7 @@
         "decimal_error": "Value must be a valid decimal number!",
         "integer_range_error": "Value must be a whole number from {min} to {max}!",
         "length_range_error": "Value must be {min} to {max} characters long!",
+        "reset_to_default": "Reset to default",
         "default_value_with_value": "Default value: {value}",
         "input_too_long": "The value is {count} characters long; the maximum is {max}.",
         "language_name_with_code": "{name} ({code})",

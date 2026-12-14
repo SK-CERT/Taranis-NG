@@ -1149,6 +1149,7 @@
         "decimal_error": "Мән жарамды ондық сан болуы керек!",
         "integer_range_error": "Мән {min} мен {max} аралығындағы бүтін сан болуы керек!",
         "length_range_error": "Мән {min} мен {max} таңба аралығында болуы керек!",
+        "reset_to_default": "Әдепкі мәнді қалпына келтіру",
         "default_value_with_value": "Әдепкі мән: {value}",
         "input_too_long": "Мәннің ұзындығы {count} таңба; ең көбі {max}.",
         "language_name_with_code": "{name} ({code})",

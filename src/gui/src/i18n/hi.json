@@ -1149,6 +1149,7 @@
         "decimal_error": "मान एक मान्य दशमलव संख्या होना चाहिए!",
         "integer_range_error": "मान {min} से {max} तक का पूर्णांक होना चाहिए!",
         "length_range_error": "मान {min} से {max} अक्षरों का होना चाहिए!",
+        "reset_to_default": "डिफ़ॉल्ट मान बहाल करें",
         "default_value_with_value": "डिफ़ॉल्ट मान: {value}",
         "input_too_long": "मान {count} वर्ण लंबा है; अधिकतम {max} है।",
         "language_name_with_code": "{name} ({code})",

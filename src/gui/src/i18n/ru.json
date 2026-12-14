@@ -1149,6 +1149,7 @@
         "decimal_error": "Значение должно быть допустимым десятичным числом!",
         "integer_range_error": "Значение должно быть целым числом от {min} до {max}!",
         "length_range_error": "Значение должно содержать от {min} до {max} символов!",
+        "reset_to_default": "Восстановить значение по умолчанию",
         "default_value_with_value": "Значение по умолчанию: {value}",
         "input_too_long": "Длина значения — {count} символов; максимально допустимо {max}.",
         "language_name_with_code": "{name} ({code})",

@@ -1149,6 +1149,7 @@
         "decimal_error": "值必须是有效小数！",
         "integer_range_error": "值必须是 {min} 到 {max} 之间的整数！",
         "length_range_error": "值的长度必须在 {min} 到 {max} 个字符之间！",
+        "reset_to_default": "恢复默认值",
         "default_value_with_value": "默认值：{value}",
         "input_too_long": "该值包含 {count} 个字符；最多允许 {max} 个字符。",
         "language_name_with_code": "{name}（{code}）",

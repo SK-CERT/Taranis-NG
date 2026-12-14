@@ -1149,6 +1149,7 @@
         "decimal_error": "Wartość musi być prawidłową liczbą dziesiętną!",
         "integer_range_error": "Wartość musi być liczbą całkowitą od {min} do {max}!",
         "length_range_error": "Wartość musi mieć od {min} do {max} znaków!",
+        "reset_to_default": "Przywróć wartość domyślną",
         "default_value_with_value": "Wartość domyślna: {value}",
         "input_too_long": "Wartość ma {count} znaków; maksymalna liczba to {max}.",
         "language_name_with_code": "{name} ({code})",

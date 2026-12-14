@@ -99,6 +99,7 @@ export const ICONS = Object.freeze({
     READ: 'mdi-eye',
     READ_OUTLINE: 'mdi-eye-outline',
     RELOAD: 'mdi-reload',
+    RESTORE: 'mdi-restore',
     RELEVANT: 'mdi-thumb-up',
     REMOTE_DESKTOP: 'mdi-remote-desktop',
     REMOVE: 'mdi-minus-thick',
