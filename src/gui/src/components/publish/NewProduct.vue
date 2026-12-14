@@ -84,17 +84,17 @@
                     </template>
                 </i18n-t>
             </div>
-            <!-- What rendering falls back on, for each language the ticked deliveries send. -->
-            <ProductLanguageNotices
-                v-for="entry in publishChecks"
-                :key="entry.language"
-                class="mt-3"
-                :check="entry.check"
-                :language="entry.language"
-            />
-            <div class="text-body-2 text-grey mt-3">
-                {{ $t('product.publish_confirmation_message') }}
-            </div>
+            <template #details>
+                <div class="mt-3">
+                    <ProductLanguageNotices
+                        v-for="entry in publishChecks"
+                        :key="entry.language"
+                        :check="entry.check"
+                        :language="entry.language"
+                    />
+                    <p class="my-0">{{ $t('product.publish_confirmation_message') }}</p>
+                </div>
+            </template>
         </ConfirmationDialog>
 
         <ConfirmationDialog
@@ -1993,6 +1993,6 @@
 
     .publish-deliveries {
         list-style: none;
-        padding-inline-start: 16px;
+        padding-inline-start: 0;
     }
 </style>

@@ -3,7 +3,7 @@
         v-model="isOpen"
         :max-width="maxWidth"
         :aria-labelledby="titleId"
-        :aria-describedby="message || $slots['default'] ? messageId : undefined"
+        :aria-describedby="message || $slots['default'] || $slots['details'] ? messageId : undefined"
         @keydown.stop="handleDialogKeydown"
         @after-enter="focusCancelButton"
     >
@@ -26,11 +26,17 @@
                     {{ t(titleKey) }}
                 </v-card-title>
                 <div
-                    v-if="message || $slots['default']"
+                    v-if="message || $slots['default'] || $slots['details']"
                     :id="messageId"
-                    class="confirmation-message text-body-2"
+                    class="confirmation-content text-body-2"
                 >
-                    <slot>{{ message }}</slot>
+                    <div
+                        v-if="message || $slots['default']"
+                        class="confirmation-message"
+                    >
+                        <slot>{{ message }}</slot>
+                    </div>
+                    <slot name="details" />
                 </div>
             </div>
             <v-card-actions class="confirmation-actions">
@@ -129,6 +135,7 @@
     }
 
     .confirmation-title {
+        margin: 0;
         padding: 0;
         font-size: 1.125rem;
         font-weight: 650;
@@ -137,12 +144,15 @@
         overflow-wrap: anywhere;
     }
 
+    .confirmation-content {
+        grid-column: 1 / -1;
+        overflow-wrap: anywhere;
+    }
+
     .confirmation-message {
-        grid-column: 2;
         padding: 8px 12px;
         border-radius: 6px;
         background: rgba(var(--v-theme-on-surface), 0.05);
-        overflow-wrap: anywhere;
     }
 
     .confirmation-actions {
