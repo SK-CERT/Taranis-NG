@@ -38,7 +38,7 @@
                 <v-btn
                     ref="continueButton"
                     color="primary"
-                    variant="elevated"
+                    variant="text"
                     @click="emit('continue')"
                 >
                     {{ t('confirm_close.continue') }}
@@ -46,7 +46,7 @@
                 <v-btn
                     ref="saveButton"
                     color="success"
-                    variant="elevated"
+                    variant="text"
                     @click="emit('save')"
                 >
                     {{ t('confirm_close.save_and_close') }}
@@ -54,7 +54,7 @@
                 <v-btn
                     ref="discardButton"
                     color="error"
-                    variant="elevated"
+                    variant="text"
                     @click="emit('discard')"
                 >
                     {{ t('confirm_close.close') }}
