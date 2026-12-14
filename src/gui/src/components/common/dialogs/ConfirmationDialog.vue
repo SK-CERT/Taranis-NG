@@ -11,7 +11,7 @@
             <div class="confirmation-body">
                 <v-avatar
                     color="error"
-                    :variant="isDeleteConfirmation ? 'text' : 'tonal'"
+                    variant="tonal"
                     rounded="lg"
                     size="44"
                     aria-hidden="true"
@@ -33,7 +33,7 @@
                     <div
                         v-if="message || $slots['default']"
                         class="confirmation-message"
-                        :class="{ 'text-center': isDeleteConfirmation }"
+                        :class="{ 'text-center': confirmLabelKey === 'common.delete' }"
                     >
                         <slot>{{ message }}</slot>
                     </div>
@@ -90,7 +90,6 @@
     const { t } = useI18n()
     const titleId = useId()
     const messageId = useId()
-    const isDeleteConfirmation = computed(() => props.confirmLabelKey === 'common.delete')
 
     const isOpen = computed({
         get: () => props.modelValue,
