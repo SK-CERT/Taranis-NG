@@ -54,7 +54,7 @@
         "@playwright/test": "^1.66.0",
         "@types/node": "^26.6.12",
         "@types/qrcode": "^1.5.6",
-        "@typescript-eslint/parser": "^8.75.0",
+        "@typescript-eslint/parser": "^8.76.0",
         "@vitejs/plugin-vue": "^6.0.10",
         "@vitest/coverage-v8": "^5.1.0",
         "@vitest/ui": "^5.1.2",
