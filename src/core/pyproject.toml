@@ -28,7 +28,7 @@ dependencies = [
     "psycopg[binary]==3.3.10",
     "pycryptodomex==3.24.2",
     "pyjwt==2.15.1",
-    "pyotp==2.12.4",
+    "pyotp==2.12.5",
     "python-dotenv==1.2.4",
     "webauthn==3.0.1",
     "redis==8.2.0",
