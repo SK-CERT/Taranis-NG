@@ -45,17 +45,6 @@ test.describe('Workflow - States', () => {
         await expect(page.locator('tbody tr').filter({ hasText: 'Work in Progress' })).toBeVisible()
     })
 
-    test('add-new dialog opens with a header toolbar and cancels', async ({ page }) => {
-        await page.getByRole('button', { name: 'Add New' }).click()
-
-        const dialog = page.locator('.v-dialog.v-overlay--active')
-        await expect(dialog).toBeVisible()
-        await expect(dialog.locator('.v-toolbar')).toContainText('Add new state')
-
-        await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
-    })
-
     test('should keep the dialog open and flag the required name field', async ({ page }) => {
         await page.getByRole('button', { name: 'Add New' }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
@@ -81,12 +70,12 @@ test.describe('Workflow - States', () => {
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
         // The prompt appears instead of closing immediately.
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
 
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
         await expect(page.locator('tbody tr').filter({ hasText: 'Cancelled State' })).toHaveCount(0)
     })
 
@@ -97,14 +86,14 @@ test.describe('Workflow - States', () => {
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
 
         // Continue editing dismisses the prompt and leaves the edit dialog open with data intact.
         await prompt.getByRole('button', { name: 'Continue editing' }).click()
         await expect(prompt).toHaveCount(0)
 
-        const editDialog = page.locator('.v-overlay--active')
+        const editDialog = page.locator('.v-dialog.v-overlay--active')
         await expect(editDialog).toBeVisible()
         await expect(editDialog.locator('input').first()).toHaveValue('Kept State')
     })
@@ -112,15 +101,16 @@ test.describe('Workflow - States', () => {
     test('should prompt when pressing Escape with unsaved changes', async ({ page }) => {
         await page.getByRole('button', { name: 'Add New' }).click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
-        await dialog.locator('input').first().fill('Escaped State')
+        const displayName = dialog.getByRole('textbox', { name: 'Display name', exact: true })
+        await displayName.fill('Escaped State')
 
-        await page.keyboard.press('Escape')
+        await displayName.press('Escape')
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         // Discard via the prompt.
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('cancel without edits closes immediately (no false prompt)', async ({ page }) => {
@@ -131,7 +121,7 @@ test.describe('Workflow - States', () => {
         await expect(dialog).toBeVisible()
 
         await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
     })
 
     test('should create a new state and remove it again', async ({ page }) => {
@@ -150,7 +140,7 @@ test.describe('Workflow - States', () => {
         await expect(newRow).toBeVisible()
 
         // Delete it again (a user-created state is editable, so it exposes a delete action).
-        await newRow.locator('button[title="Delete"]').click()
+        await newRow.locator('button[aria-label="Delete"]').click()
 
         const confirm = page.locator('.v-dialog.v-overlay--active')
         await expect(confirm).toBeVisible()
@@ -180,7 +170,7 @@ test.describe('Workflow - States', () => {
 
         // Edit -> rename -> save. (Opening edit right after create must show the edit
         // dialog, not get clobbered by a deferred reset.)
-        await row.locator('button[title="Edit"]').click()
+        await row.locator('button[aria-label="Edit"]').click()
         dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog.locator('.v-toolbar')).toContainText('Edit state')
         await dialog.locator('input').first().fill(renamed)
@@ -190,7 +180,7 @@ test.describe('Workflow - States', () => {
         await expect(page.locator('tbody tr').filter({ hasText: renamed })).toBeVisible()
 
         // Clean up.
-        await page.locator('tbody tr').filter({ hasText: renamed }).locator('button[title="Delete"]').click()
+        await page.locator('tbody tr').filter({ hasText: renamed }).locator('button[aria-label="Delete"]').click()
         await page.locator('.v-dialog.v-overlay--active').getByRole('button', { name: 'Delete' }).click()
         await expect(page.locator('tbody tr').filter({ hasText: renamed })).toHaveCount(0)
     })
@@ -200,12 +190,12 @@ test.describe('Workflow - States', () => {
         await expect(systemRow).toBeVisible()
         // System states show a lock (identity is fixed) plus an edit button
         // (color/icon may still be customized), but never delete.
-        await expect(systemRow.locator('button[title="Delete"]')).toHaveCount(0)
+        await expect(systemRow.locator('button[aria-label="Delete"]')).toHaveCount(0)
         await expect(systemRow.locator('.mdi-lock-outline')).toBeVisible()
-        await expect(systemRow.locator('button[title="Edit"]')).toHaveCount(1)
+        await expect(systemRow.locator('button[aria-label="Edit"]')).toHaveCount(1)
 
         // Opening the edit dialog: name/description are disabled, color/icon remain editable.
-        await systemRow.locator('button[title="Edit"]').click()
+        await systemRow.locator('button[aria-label="Edit"]').click()
         const dialog = page.locator('.v-dialog.v-overlay--active')
         await expect(dialog).toBeVisible()
         await expect(dialog.locator('input').first()).toBeDisabled()

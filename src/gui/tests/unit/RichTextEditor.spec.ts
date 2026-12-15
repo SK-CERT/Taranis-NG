@@ -178,12 +178,10 @@ describe('RichTextEditor links', () => {
         expect(open).not.toHaveBeenCalled()
     })
 
-    it('tells how to open a link only while the text is editable', async () => {
-        const target = await mountEditor({ modelValue: LINKED })
+    it('preserves a link label in saved HTML', async () => {
+        const label = 'Read the full advisory'
+        const target = await mountEditor({ modelValue: LINKED.replace('<a ', `<a title="${label}" `), readonly: true })
 
-        expect(target.find('.ProseMirror a [title]').attributes('title')).toBe('Ctrl+click to open the link')
-
-        await target.setProps({ readonly: true })
-        expect(target.find('.ProseMirror a [title]').exists()).toBe(false)
+        expect(editorOf(target).getHTML()).toContain(`title="${label}"`)
     })
 })

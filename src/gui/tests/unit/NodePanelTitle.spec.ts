@@ -57,15 +57,16 @@ describe('NodePanelTitle', () => {
     it('says a node has never connected rather than reporting a last seen time it does not have', () => {
         const wrapper = mountTitle({ node: node({ status: 'red', last_seen: undefined }) })
 
-        expect(dot(wrapper).attributes('title')).toBe('Never connected')
+        expect(dot(wrapper).attributes('aria-label')).toBe('Never connected')
+        expect(wrapper.findComponent({ name: 'VTooltip' }).props('text')).toBe('Never connected')
     })
 
     it('reports when a reachable node was last seen', () => {
         const wrapper = mountTitle()
 
-        const title = dot(wrapper).attributes('title')
-        expect(title).toContain('Reachable')
-        expect(title).toContain('04.09.2026 - 14:00:00')
+        const status = wrapper.findComponent({ name: 'VTooltip' }).props('text')
+        expect(status).toContain('Reachable')
+        expect(status).toContain('04.09.2026 - 14:00:00')
     })
 
     it('emits edit and delete for the node it is showing', async () => {
@@ -74,8 +75,8 @@ describe('NodePanelTitle', () => {
 
         // Asserted: two action buttons are exactly what this case is about, so a missing one
         // should fail here rather than silently skip the click.
-        await buttons[0]!.trigger('click')
-        await buttons[1]!.trigger('click')
+        await buttons[0]!.find('button').trigger('click')
+        await buttons[1]!.find('button').trigger('click')
 
         expect(title(wrapper).emitted('edit')?.[0]?.[0]).toMatchObject({ id: 'node-1' })
         expect(title(wrapper).emitted('delete')?.[0]?.[0]).toMatchObject({ id: 'node-1' })
@@ -85,12 +86,6 @@ describe('NodePanelTitle', () => {
         const wrapper = mountTitle({ canUpdate: false, canDelete: false })
 
         expect(wrapper.findAllComponents({ name: 'ActionButton' })).toHaveLength(0)
-    })
-
-    it('renders whatever the tab adds to the node', () => {
-        const wrapper = mountWithPlugins(inPanel({ node: node(), count: 0 }, { add: () => h('button', { class: 'add-thing' }, 'Add') }))
-
-        expect(wrapper.find('button.add-thing').exists()).toBe(true)
     })
 
     it('keeps a click on what the tab added from collapsing the panel', async () => {

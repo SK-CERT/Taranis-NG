@@ -28,8 +28,7 @@
                          variable in whatever follows a component with a scoped slot. -->
                     <v-btn
                         v-if="tool.name !== 'link'"
-                        :icon="tool.icon"
-                        :title="t(tool.label)"
+                        icon
                         :aria-label="t(tool.label)"
                         :active="isActive(tool)"
                         :disabled="!isEnabled(tool)"
@@ -38,7 +37,14 @@
                         variant="text"
                         density="comfortable"
                         @click="tool.run?.()"
-                    />
+                    >
+                        <v-icon :icon="tool.icon" />
+                        <v-tooltip
+                            activator="parent"
+                            :text="t(tool.label)"
+                            :disabled="!t(tool.label)"
+                        />
+                    </v-btn>
                     <v-menu
                         v-else
                         v-model="linkMenu"
@@ -48,15 +54,21 @@
                         <template #activator="{ props: menuProps }">
                             <v-btn
                                 v-bind="menuProps"
-                                :icon="tool.icon"
-                                :title="t(tool.label)"
+                                icon
                                 :aria-label="t(tool.label)"
                                 :active="isActive(tool)"
                                 :data-test="`rich-text-${tool.name}`"
                                 size="small"
                                 variant="text"
                                 density="comfortable"
-                            />
+                            >
+                                <v-icon :icon="tool.icon" />
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="t(tool.label)"
+                                    :disabled="!t(tool.label)"
+                                />
+                            </v-btn>
                         </template>
                         <v-card min-width="320">
                             <v-card-text class="pb-0">
@@ -75,15 +87,21 @@
                                 >
                                     <template #append-inner>
                                         <v-btn
-                                            icon="mdi-open-in-new"
-                                            :title="t('rich_text_editor.open_link')"
+                                            icon
                                             :aria-label="t('rich_text_editor.open_link')"
                                             :disabled="!normalizeLink(linkUrl)"
                                             size="x-small"
                                             variant="text"
                                             data-test="rich-text-link-open"
                                             @click="openLink(normalizeLink(linkUrl))"
-                                        />
+                                        >
+                                            <v-icon icon="mdi-open-in-new" />
+                                            <v-tooltip
+                                                activator="parent"
+                                                :text="t('rich_text_editor.open_link')"
+                                                :disabled="!t('rich_text_editor.open_link')"
+                                            />
+                                        </v-btn>
                                     </template>
                                 </v-text-field>
                             </v-card-text>
@@ -124,19 +142,32 @@
             class="rich-text-editor__content"
             :style="contentStyle"
         >
-            <EditorContent
-                v-if="editor"
-                :editor="editor"
-                class="rich-text-editor__document"
-            />
+            <v-tooltip
+                v-model="hintOpen"
+                v-bind="hintTarget ? { target: hintTarget } : {}"
+                :text="hintText"
+            >
+                <template #activator="{ props: activator }">
+                    <EditorContent
+                        v-if="editor"
+                        :editor="editor"
+                        class="rich-text-editor__document"
+                        @mouseover="showHint($event, activator['onMouseenter'])"
+                        @mouseout="hideHint($event, activator['onMouseleave'])"
+                        @focusin="showHint($event, activator['onFocus'])"
+                        @focusout="hideHint($event, activator['onBlur'])"
+                    />
+                </template>
+            </v-tooltip>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-    import { computed, ref, watch } from 'vue'
+    import { computed, ref, shallowRef, watch } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { EditorContent, Extension, useEditor } from '@tiptap/vue-3'
+    import { DOMSerializer } from '@tiptap/pm/model'
     import { Plugin, PluginKey } from '@tiptap/pm/state'
     import { Decoration, DecorationSet } from '@tiptap/pm/view'
     import StarterKit from '@tiptap/starter-kit'
@@ -209,19 +240,66 @@
     }
 
     const modifierKey = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'
+    const hintTarget = shallowRef<HTMLElement>()
+    const hintOpen = ref(false)
+    const hintText = computed(() => {
+        const target = hintTarget.value
+        if (!target) return ''
+        if (target.dataset['citationTooltip']) return target.dataset['citationTooltip']
+        const label = target.dataset['linkTooltip'] || ''
+        if (props.readonly) return label
+        const shortcut = t('rich_text_editor.open_link_hint', { key: modifierKey })
+        return label ? `${label} (${shortcut})` : shortcut
+    })
+    watch(hintText, (text) => {
+        if (!text) hintOpen.value = false
+    })
+
+    const findHintTarget = (node: MouseEvent['target']): HTMLElement | null =>
+        node instanceof Element ? node.closest<HTMLElement>('a[href], [data-citation-tooltip]') : null
+
+    type HintEvent = MouseEvent | FocusEvent
+    type HintHandler = ((event: HintEvent) => void) | undefined
+
+    // The editor creates its links and citations outside Vue. Use a single tooltip and
+    // forward activator events only when crossing a link's or citation's boundary.
+    const showHint = (event: HintEvent, activate: HintHandler): void => {
+        const target = findHintTarget(event.target)
+        if (!target || target === findHintTarget(event.relatedTarget)) return
+        hintTarget.value = target
+        if (hintText.value) activate?.(event)
+    }
+
+    const hideHint = (event: HintEvent, deactivate: HintHandler): void => {
+        const target = findHintTarget(event.target)
+        if (!target || target === findHintTarget(event.relatedTarget)) return
+        deactivate?.(event)
+    }
 
     /**
-     * Follow links: a plain click in editable text has to place the cursor, so there a link opens
-     * on Ctrl/Cmd+click - which its hover title says - and in read-only text on a plain click.
+     * Follow links with Ctrl/Cmd+click when editing so a plain click can place the cursor.
+     * In read-only text a plain click opens the link.
      */
     const LinkOpening = Extension.create({
         name: 'linkOpening',
         addProseMirrorPlugins() {
-            const instance = this.editor
             return [
                 new Plugin({
                     key: new PluginKey('linkOpening'),
                     props: {
+                        markViews: {
+                            link: (mark, view, inline) => {
+                                const spec = mark.type.spec.toDOM?.(mark, inline) ?? ['a', 0]
+                                const rendered = DOMSerializer.renderSpec(view.dom.ownerDocument, spec)
+                                const label = rendered.dom.getAttribute('title')
+                                if (label !== null) {
+                                    // Keep the label in the saved document and use it in the editor's Vuetify tooltip.
+                                    rendered.dom.removeAttribute('title')
+                                    rendered.dom.dataset['linkTooltip'] = label
+                                }
+                                return rendered
+                            }
+                        },
                         handleDOMEvents: {
                             click: (view, event) => {
                                 const link = (event.target as Element | null)?.closest('a[href]')
@@ -235,19 +313,6 @@
                                 openLink(link.getAttribute('href'))
                                 return true
                             }
-                        },
-                        decorations: (state) => {
-                            if (!instance.isEditable) {
-                                return null
-                            }
-                            const title = t('rich_text_editor.open_link_hint', { key: modifierKey })
-                            const hints: Decoration[] = []
-                            state.doc.descendants((node, pos) => {
-                                if (node.isText && node.marks.some((mark) => mark.type.name === 'link')) {
-                                    hints.push(Decoration.inline(pos, pos + node.nodeSize, { title }))
-                                }
-                            })
-                            return DecorationSet.create(state.doc, hints)
                         }
                     }
                 })
@@ -256,7 +321,7 @@
     })
 
     /**
-     * Mark link citations ("[#k3f9a2]"): the title shows the URL of the cited link. A citation of a
+     * Mark link citations ("[#k3f9a2]"): the tooltip shows the URL of the cited link. A citation of a
      * link that no longer exists is flagged.
      */
     const CitationMarks = Extension.create({
@@ -282,8 +347,8 @@
                                     const link = citations.get(match[1] as string)
                                     marks.push(
                                         Decoration.inline(from, to, {
-                                            class: link ? 'rich-text-citation' : 'rich-text-citation rich-text-citation--missing',
-                                            title: link ? link.url : t('links.missing_hint')
+                                            'class': link ? 'rich-text-citation' : 'rich-text-citation rich-text-citation--missing',
+                                            'data-citation-tooltip': link ? link.url : t('links.missing_hint')
                                         })
                                     )
                                 }

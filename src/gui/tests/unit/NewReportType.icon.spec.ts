@@ -58,6 +58,6 @@ describe('Report type icon', () => {
 
         expect(picker.props('modelValue')).toBe('mdi-bug')
         expect(picker.find('.mdi-icon-picker__label').exists()).toBe(false)
-        expect(picker.get('.mdi-icon-picker__trigger').attributes('title')).toBe('Icon')
+        expect(picker.get('.mdi-icon-picker__trigger').attributes('aria-label')).toBe('Icon: mdi-bug')
     })
 })

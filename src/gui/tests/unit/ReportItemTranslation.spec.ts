@@ -116,7 +116,7 @@ describe('ReportItemTranslation', () => {
         const wrapper = mountWithPlugins(ReportItemTranslation, { props: makeProps() })
         await flushPromises()
 
-        const buttons = wrapper.findAll('button[title="Translate with AI"]')
+        const buttons = wrapper.findAll('button[aria-label="Translate with AI"]')
         // Name prefix (no translation), name (manual), description value (AI).
         await buttons[1]!.trigger('click')
         await flushPromises()
@@ -133,7 +133,7 @@ describe('ReportItemTranslation', () => {
         const wrapper = mountWithPlugins(ReportItemTranslation, { props: makeProps() })
         await flushPromises()
 
-        const buttons = wrapper.findAll('button[title="Translate with AI"]')
+        const buttons = wrapper.findAll('button[aria-label="Translate with AI"]')
         await buttons[2]!.trigger('click')
         await flushPromises()
 

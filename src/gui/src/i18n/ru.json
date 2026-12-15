@@ -1149,6 +1149,7 @@
         "decimal_error": "Значение должно быть допустимым десятичным числом!",
         "integer_range_error": "Значение должно быть целым числом от {min} до {max}!",
         "length_range_error": "Значение должно содержать от {min} до {max} символов!",
+        "reset_to_default": "Восстановить значение по умолчанию",
         "default_value_with_value": "Значение по умолчанию: {value}",
         "input_too_long": "Длина значения — {count} символов; максимально допустимо {max}.",
         "language_name_with_code": "{name} ({code})",
@@ -1334,7 +1335,7 @@
         "processing_items": "Нет обрабатываемых элементов… | Обрабатывается {count} элемент… | Обрабатываются {count} элемента… | Обрабатывается {count} элементов…",
         "deleting_items": "Нет удаляемых элементов… | Удаляется {count} элемент… | Удаляются {count} элемента… | Удаляется {count} элементов…",
         "messagebox": {
-            "delete": "Удалить следующий элемент?",
+            "delete": "Удалить элемент?",
             "delete_confirm": "Удалить «{name}»?",
             "delete_confirm_item": "Удалить этот элемент?",
             "remove": "Убрать следующий элемент?"
@@ -1363,6 +1364,7 @@
         "groups": {
             "tab_description": "Здесь можно управлять группами источников OSINT.",
             "add_new": "Добавить группу источников OSINT",
+            "add_group": "Добавить группу источников",
             "edit": "Изменить группу источников OSINT",
             "error": "Не удалось сохранить группу источников OSINT",
             "name": "Имя",
@@ -1381,6 +1383,7 @@
         "sources": {
             "tab_description": "Здесь можно управлять источниками OSINT.",
             "add_new": "Добавить источник OSINT",
+            "add_source": "Добавить источник",
             "edit": "Изменить источник OSINT",
             "node": "Узел Collector",
             "collector": "Collector",
@@ -1443,6 +1446,7 @@
         "nodes": {
             "tab_description": "Здесь можно управлять узлами Collector.",
             "add_new": "Добавить узел Collector",
+            "add_collector": "Добавить Collector",
             "edit": "Изменить узел Collector",
             "error": "Не удалось подключиться к узлу Collector",
             "name": "Имя",

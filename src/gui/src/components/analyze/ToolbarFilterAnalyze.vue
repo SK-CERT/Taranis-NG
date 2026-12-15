@@ -29,10 +29,13 @@
                     size="small"
                     :color="filter['completed'] === 'ALL' ? 'default' : 'primary'"
                     :variant="filter['completed'] === 'ALL' ? 'outlined' : 'flat'"
-                    :title="completedFilterTooltip"
                     @click="cycleFilter('completed')"
                 >
                     <v-icon>{{ completedFilterIcon }}</v-icon>
+                    <v-tooltip
+                        activator="parent"
+                        :text="completedFilterTooltip"
+                    />
                 </v-chip>
                 <TagFilterMenu
                     v-model="tagFilter"
@@ -64,10 +67,14 @@
             size="small"
             :color="compactMode ? 'primary' : 'default'"
             :variant="compactMode ? 'tonal' : 'text'"
-            :title="t('analyze.tooltip.compact_mode')"
+            :aria-label="t('analyze.tooltip.compact_mode')"
             @click="toggleCompactMode"
         >
             <v-icon>mdi-format-list-bulleted</v-icon>
+            <v-tooltip
+                activator="parent"
+                :text="t('analyze.tooltip.compact_mode')"
+            />
         </v-btn>
     </v-toolbar>
 </template>

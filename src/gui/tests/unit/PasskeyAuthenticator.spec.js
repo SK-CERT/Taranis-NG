@@ -21,8 +21,7 @@ const icon = (wrapper) => wrapper.find('[data-test="passkey-authenticator-icon"]
 const genericIcon = (wrapper) => wrapper.find('[data-test="passkey-authenticator-generic-icon"]')
 const name = (wrapper) => wrapper.get('[data-test="passkey-authenticator-name"]').text()
 const aaguidLine = (wrapper) => wrapper.find('[data-test="passkey-authenticator-aaguid"]')
-// The browser's own tooltip: the title attribute of the icon and name.
-const aaguidTitle = (wrapper) => wrapper.get('[data-test="passkey-authenticator"]').attributes('title')
+const aaguidTooltip = (wrapper) => wrapper.findComponent({ name: 'VTooltip' }).props('text')
 
 describe('PasskeyAuthenticator', () => {
     describe('icon follows the dark/light mode', () => {
@@ -127,7 +126,7 @@ describe('PasskeyAuthenticator', () => {
     })
 
     describe('AAGUID in a tooltip', () => {
-        it('shows the icon and the name, and the AAGUID only in the browser tooltip', () => {
+        it('shows the icon and the name, and the AAGUID only in the tooltip', () => {
             const { wrapper } = mountAuthenticator({
                 aaguid: YUBIKEY,
                 authenticator: { name: 'YubiKey 5 Series', icon_light: LIGHT },
@@ -136,16 +135,16 @@ describe('PasskeyAuthenticator', () => {
             expect(icon(wrapper).attributes('src')).toBe(LIGHT)
             expect(name(wrapper)).toBe('YubiKey 5 Series')
             expect(aaguidLine(wrapper).exists()).toBe(false)
-            expect(aaguidTitle(wrapper)).toBe(`AAGUID ${YUBIKEY}`)
+            expect(aaguidTooltip(wrapper)).toBe(`AAGUID ${YUBIKEY}`)
         })
 
         it('keeps the fallback labels and puts their AAGUID in the tooltip', () => {
             const unknown = mountAuthenticator({ aaguid: YUBIKEY, authenticator: null, aaguidTooltip: true })
             const undisclosed = mountAuthenticator({ aaguid: ZERO, authenticator: null, aaguidTooltip: true })
             expect(name(unknown.wrapper)).toBe('Unknown authenticator')
-            expect(aaguidTitle(unknown.wrapper)).toBe(`AAGUID ${YUBIKEY}`)
+            expect(aaguidTooltip(unknown.wrapper)).toBe(`AAGUID ${YUBIKEY}`)
             expect(name(undisclosed.wrapper)).toBe('Not disclosed by the authenticator')
-            expect(aaguidTitle(undisclosed.wrapper)).toBe(`AAGUID ${ZERO}`)
+            expect(aaguidTooltip(undisclosed.wrapper)).toBe(`AAGUID ${ZERO}`)
         })
 
         it('says "not identified" while the lookup is off, with the AAGUID in the tooltip', () => {
@@ -153,19 +152,19 @@ describe('PasskeyAuthenticator', () => {
             expect(genericIcon(wrapper).exists()).toBe(true)
             expect(name(wrapper)).toBe('Not identified')
             expect(aaguidLine(wrapper).exists()).toBe(false)
-            expect(aaguidTitle(wrapper)).toBe(`AAGUID ${YUBIKEY}`)
+            expect(aaguidTooltip(wrapper)).toBe(`AAGUID ${YUBIKEY}`)
         })
 
         it('has no tooltip when no AAGUID was recorded', () => {
             const { wrapper } = mountAuthenticator({ aaguid: null, authenticator: null, aaguidTooltip: true })
             expect(name(wrapper)).toBe('Not recorded')
-            expect(aaguidTitle(wrapper)).toBeUndefined()
+            expect(aaguidTooltip(wrapper)).toBeUndefined()
         })
 
         it('leaves the AAGUID on its own line, without a tooltip, by default', () => {
             const { wrapper } = mountAuthenticator({ aaguid: YUBIKEY, authenticator: null })
             expect(aaguidLine(wrapper).exists()).toBe(true)
-            expect(aaguidTitle(wrapper)).toBeUndefined()
+            expect(aaguidTooltip(wrapper)).toBeUndefined()
         })
     })
 
@@ -177,7 +176,7 @@ describe('PasskeyAuthenticator', () => {
                 iconOnly: true
             })
             expect(icon(wrapper).attributes('src')).toBe(LIGHT)
-            expect(aaguidTitle(wrapper)).toBe('YubiKey 5 Series')
+            expect(aaguidTooltip(wrapper)).toBe('YubiKey 5 Series')
             expect(wrapper.get('[data-test="passkey-authenticator"]').attributes('aria-label')).toBe('YubiKey 5 Series')
             expect(wrapper.get('[data-test="passkey-authenticator"]').attributes('role')).toBe('img')
             expect(wrapper.text()).toBe('')
@@ -187,13 +186,13 @@ describe('PasskeyAuthenticator', () => {
             const unknown = mountAuthenticator({ aaguid: YUBIKEY, authenticator: null, iconOnly: true })
             const off = mountAuthenticator({ aaguid: YUBIKEY, authenticator: null, lookup: false, iconOnly: true })
             expect(genericIcon(unknown.wrapper).exists()).toBe(true)
-            expect(aaguidTitle(unknown.wrapper)).toBe(`AAGUID ${YUBIKEY}`)
-            expect(aaguidTitle(off.wrapper)).toBe(`AAGUID ${YUBIKEY}`)
+            expect(aaguidTooltip(unknown.wrapper)).toBe(`AAGUID ${YUBIKEY}`)
+            expect(aaguidTooltip(off.wrapper)).toBe(`AAGUID ${YUBIKEY}`)
         })
 
         it('says "not recorded" when there is no AAGUID either', () => {
             const { wrapper } = mountAuthenticator({ aaguid: null, authenticator: null, iconOnly: true })
-            expect(aaguidTitle(wrapper)).toBe('Not recorded')
+            expect(aaguidTooltip(wrapper)).toBe('Not recorded')
         })
 
         it('follows the dark/light mode like the full display', () => {

@@ -1,37 +1,33 @@
 <template>
-    <v-container fluid>
-        <v-card>
-            <!-- Toolbar -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <SearchField
-                            v-model="search"
-                            :width="350"
-                        />
-                    </v-col>
-                    <v-col
-                        cols="4"
-                        class="text-end"
-                    >
-                        <NewAuthProvider
-                            :edit-item="editItem"
-                            @saved="handleSaved"
-                            @update:model-value="onDialogChange"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            v-model:search="search"
+            :total-count="configStore.authProviders.total_count"
+            total-count-title="auth_provider.total_count"
+        >
+            <template #addbutton>
+                <NewAuthProvider
+                    :edit-item="editItem"
+                    @saved="handleSaved"
+                    @update:model-value="onDialogChange"
+                />
+            </template>
+        </ToolbarFilter>
 
-            <!-- Data Table -->
+        <v-card class="config-table-card">
             <v-data-table
+                class="config-table"
+                density="compact"
                 :headers="headers"
                 :aria-busy="loading"
                 :items="configStore.authProviders.items as AuthProviderItem[]"
                 :items-per-page="-1"
                 :search="search"
                 item-key="id"
-                class="elevation-1"
+                v-on="canUpdate ? { 'click:row': handleRowEdit } : {}"
             >
                 <template
                     v-if="loading"
@@ -95,19 +91,21 @@
                     {{ n(item.linked_identity_count ?? 0) }}
                 </template>
                 <template #item.actions="{ item }">
-                    <ActionButton
-                        v-if="canUpdate"
-                        action="edit"
-                        :title="t('common.edit')"
-                        class="me-1"
-                        @click="handleEdit(item)"
-                    />
-                    <ActionButton
-                        v-if="canDelete && !isLocal(item)"
-                        action="delete"
-                        :title="t('common.delete')"
-                        @click="askDelete(item)"
-                    />
+                    <div class="d-inline-flex flex-nowrap">
+                        <ActionButton
+                            v-if="canUpdate"
+                            action="edit"
+                            :title="t('common.edit')"
+                            class="me-1"
+                            @click="handleEdit(item)"
+                        />
+                        <ActionButton
+                            v-if="canDelete && !isLocal(item)"
+                            action="delete"
+                            :title="t('common.delete')"
+                            @click="askDelete(item)"
+                        />
+                    </div>
                 </template>
             </v-data-table>
         </v-card>
@@ -130,9 +128,10 @@
     import { deleteAuthProvider } from '@/api/config'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import NewAuthProvider from '@/components/config/auth-providers/NewAuthProvider.vue'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     const { t, n } = useI18n()
     const { checkPermission } = useAuth()
@@ -204,6 +203,10 @@
         } finally {
             loading.value = false
         }
+    }
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: AuthProviderItem }): void => {
+        if (shouldOpenOnRowClick(event)) handleEdit(item)
     }
 
     const handleEdit = (item: AuthProviderItem): void => {

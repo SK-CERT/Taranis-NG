@@ -3129,6 +3129,34 @@ class RemoteNodeResource(Resource):
             return _delete_failed("Could not delete remote node", ex)
 
 
+class RemoteNodeEnabledResource(Resource):
+    """Switch a remote node on or off from the list."""
+
+    @auth_required("CONFIG_REMOTE_NODE_UPDATE")
+    def put(self, remote_node_id: int) -> tuple[dict, HTTPStatus]:
+        """Update the enabled state of a remote node.
+
+        Args:
+            remote_node_id (int): The remote node ID.
+
+        Returns:
+            (dict, HTTPStatus): The result of the update.
+        """
+        enabled = _switch_state()
+        if enabled is None:
+            return _not_a_switch()
+        try:
+            if not remote_manager.set_node_enabled(remote_node_id, enabled=enabled):
+                return {"error": "Remote node not found"}, HTTPStatus.NOT_FOUND
+            if not enabled:
+                remote_manager.disconnect_from_node(remote_node_id)
+        except Exception as ex:
+            msg = "Could not change the remote node state"
+            log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
+            return {"error": msg}, HTTPStatus.BAD_REQUEST
+        return {}, HTTPStatus.OK
+
+
 class RemoteNodeConnectResource(Resource):
     """Remote node connect API endpoint."""
 
@@ -3959,6 +3987,7 @@ def initialize(api: Api) -> None:  # noqa: PLR0915
 
     api.add_resource(RemoteNodesResource, "/api/v1/config/remote-nodes")
     api.add_resource(RemoteNodeResource, "/api/v1/config/remote-nodes/<int:remote_node_id>")
+    api.add_resource(RemoteNodeEnabledResource, "/api/v1/config/remote-nodes/<int:remote_node_id>/enabled")
     api.add_resource(RemoteNodeConnectResource, "/api/v1/config/remote-nodes/<int:remote_node_id>/connect")
 
     api.add_resource(PresentersNodesResource, "/api/v1/config/presenters-nodes")

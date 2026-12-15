@@ -13,6 +13,7 @@
             :items="model"
             :items-per-page="-1"
             hide-default-footer
+            @click:row="(event, { item }) => shouldOpenOnRowClick(event) && edit(item)"
         >
             <template #item.actions="{ item }">
                 <ActionButton
@@ -63,6 +64,7 @@
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import DialogToolbar from '@/components/common/dialogs/DialogToolbar.vue'
     import type { NotificationRecipient } from '@/types/assets'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     const model = defineModel<NotificationRecipient[]>({ default: () => [] })
     const { t } = useI18n()
     const spellcheck = useSpellcheck()

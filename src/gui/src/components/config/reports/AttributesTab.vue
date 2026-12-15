@@ -1,37 +1,32 @@
 <template>
-    <v-container fluid>
-        <v-card>
-            <!-- Toolbar -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <SearchField
-                            v-model="search"
-                            :width="350"
-                        />
-                    </v-col>
-                    <v-col
-                        cols="4"
-                        class="text-end"
-                    >
-                        <NewAttribute
-                            :edit-item="editItem"
-                            @saved="handleSaved"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            v-model:search="search"
+            :total-count="configStore.attributes.total_count"
+            total-count-title="reports.attributes.total_count"
+        >
+            <template #addbutton>
+                <NewAttribute
+                    :edit-item="editItem"
+                    @saved="handleSaved"
+                />
+            </template>
+        </ToolbarFilter>
 
-            <!-- Data Table -->
+        <v-card class="config-table-card">
             <v-data-table
-                ref="tableRef"
                 :headers="headers"
                 :items="configStore.attributes.items"
                 :items-per-page="-1"
                 :search="search"
+                :row-props="editRowProps"
                 :loading="loading"
                 item-key="id"
-                class="elevation-1"
+                density="compact"
+                class="config-table"
             >
                 <template #item.name="{ item }">
                     <v-icon
@@ -69,9 +64,10 @@
     import { ICONS } from '@/config/ui-constants'
     import NewAttribute from '@/components/config/reports/NewAttribute.vue'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     // Representative icon per attribute type.
     const TYPE_ICONS: Record<string, string> = {
@@ -101,12 +97,6 @@
     }
     const typeIcon = (type?: string): string => (type && TYPE_ICONS[type]) || ICONS.FILE_DOCUMENT
 
-    type HeaderEntry = {
-        title: string
-        key: string
-        sortable?: boolean
-    }
-
     type AttributeItem = {
         id: string | number
         name?: string
@@ -119,17 +109,24 @@
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
     const canDelete = computed(() => checkPermission('CONFIG_ATTRIBUTE_DELETE'))
+    const canUpdate = computed(() => checkPermission('CONFIG_ATTRIBUTE_UPDATE'))
 
     const search = ref('')
     const loading = ref(false)
     const editItem = ref<AttributeItem | null>(null)
 
-    const headers: HeaderEntry[] = [
+    const headers = computed(() => [
         { title: t('reports.attributes.name'), key: 'name' },
         { title: t('reports.attributes.type'), key: 'type' },
         { title: t('reports.attributes.description'), key: 'description' },
-        { title: t('settings.actions'), key: 'actions', sortable: false }
-    ]
+        {
+            title: t('settings.actions'),
+            key: 'actions',
+            sortable: false,
+            align: 'end' as const,
+            cellProps: { class: 'config-table__actions' }
+        }
+    ])
 
     const asAttributeItem = (item: unknown): AttributeItem => item as AttributeItem
 
@@ -149,6 +146,15 @@
         editItem.value = null
         await nextTick()
         editItem.value = item
+    }
+
+    function editRowProps({ item }: { item: unknown }) {
+        if (!canUpdate.value) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) handleEdit(asAttributeItem(item))
+            }
+        }
     }
 
     const handleDelete = async (item: AttributeItem): Promise<void> => {

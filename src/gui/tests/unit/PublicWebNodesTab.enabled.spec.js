@@ -63,7 +63,7 @@ describe('PublicWebNodesTab node switch', () => {
         const off = panel(wrapper, 'Remote')
         expect(nodeSwitch(off).props('modelValue')).toBe(false)
         expect(off.find('[data-test="node-disabled"]').text()).toBe('Disabled')
-        expect(off.find('[data-test="node-status"]').attributes('title')).toBe('Disabled')
+        expect(off.find('[data-test="node-status"]').attributes('aria-label')).toBe('Disabled')
         expect(off.find('[data-test="node-disabled-notice"]').text()).toContain('none of its webs are published')
 
         const on = panel(wrapper, 'Default Public Web')
@@ -110,6 +110,19 @@ describe('PublicWebNodesTab node switch', () => {
         const wrapper = await mountTab()
 
         expect(nodeSwitch(panel(wrapper, 'Default Public Web')).props('disabled')).toBe(true)
+    })
+
+    it('opens the site editor from the row while leaving the switch independent', async () => {
+        const wrapper = await mountTab()
+        const firstPanel = panel(wrapper, 'Default Public Web')
+        const row = firstPanel.get('tbody tr')
+        const editor = firstPanel.findComponent({ name: 'NewPublicWeb' })
+
+        await row.get('input[type="checkbox"]').trigger('click')
+        expect(editor.props('editItem')).toBeNull()
+
+        await row.get('td:nth-child(2)').trigger('click')
+        expect(editor.props('editItem')).toMatchObject({ name: 'Cyberfeed' })
     })
 })
 

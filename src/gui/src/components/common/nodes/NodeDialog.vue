@@ -9,6 +9,7 @@
         <template #activator="{ props: activatorProps }">
             <AddNewButton
                 :show="canCreate"
+                :label="addButtonLabel"
                 v-bind="activatorProps"
             />
         </template>
@@ -150,9 +151,11 @@
     const props = withDefaults(
         defineProps<{
             type: NodeType
+            addButtonLabel?: string
             editItem?: Partial<NodeItem> | null
         }>(),
         {
+            addButtonLabel: 'common.add_btn',
             editItem: null
         }
     )

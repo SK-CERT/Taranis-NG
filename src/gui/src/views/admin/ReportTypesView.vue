@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
@@ -30,8 +30,9 @@
 
         <!-- Content -->
         <ContentData
-            :items="configStore.reportItemTypesConfig.items"
-            card-item="CardCompact"
+            :items="configStore.reportItemTypesConfig.items as ReportTypeItem[]"
+            update-permission="CONFIG_REPORT_TYPE_UPDATE"
+            name-label="card_item.title"
             :multi-select-active="reportTypesMultiSelectActive"
             :selected-ids="selectedIds"
             delete-permission="CONFIG_REPORT_TYPE_DELETE"
@@ -41,7 +42,6 @@
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
-            @refresh="loadData"
             @selection-change="handleSelectionChange"
             @toggle-enabled="handleToggleEnabled"
         />
@@ -155,14 +155,14 @@
     const reportTypesMultiSelectActive = computed(() => reportTypesStore.getReportTypesMultiSelect)
     const typeItems = computed(() => configStore.reportItemTypesConfig.items as ReportTypeItem[])
 
-    const loadData = async (): Promise<void> => {
-        loading.value = true
+    const loadData = async ({ quiet = false }: { quiet?: boolean } = {}): Promise<void> => {
+        if (!quiet) loading.value = true
         try {
             await configStore.loadReportItemTypesConfig(filter.value)
         } catch (error) {
             console.error('Error loading report types:', error)
         } finally {
-            loading.value = false
+            if (!quiet) loading.value = false
         }
     }
 
@@ -190,14 +190,14 @@
         }
     }
 
-    // The on/off switch on each card: flipped at once, put back if the save fails.
+    // The on/off switch on each row: flipped at once, put back if the save fails.
     const { busyId: togglingId, toggle } = useOptimisticToggle()
 
     const handleToggleEnabled = async (reportType: ReportTypeItem, enabled: boolean): Promise<void> => {
         if (reportType.id === undefined || reportType.id === null) return
         await toggle(reportType as { id: string | number; enabled?: boolean }, enabled, {
             save: (value) => setReportItemTypeEnabled({ id: reportType.id as string | number }, value),
-            reload: loadData,
+            reload: () => loadData({ quiet: true }),
             onError: () => window.dispatchEvent(new CustomEvent('notification', { detail: { type: 'error', loc: 'common.error_saving' } }))
         })
     }

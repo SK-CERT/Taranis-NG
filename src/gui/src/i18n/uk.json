@@ -1149,6 +1149,7 @@
         "decimal_error": "Значення має бути припустимим десятковим числом!",
         "integer_range_error": "Значення має бути цілим числом від {min} до {max}!",
         "length_range_error": "Значення має містити від {min} до {max} символів!",
+        "reset_to_default": "Відновити типове значення",
         "default_value_with_value": "Типове значення: {value}",
         "input_too_long": "Довжина значення — {count} символів; максимально допустимо {max}.",
         "language_name_with_code": "{name} ({code})",
@@ -1334,7 +1335,7 @@
         "processing_items": "Немає елементів, що обробляються… | Обробляється {count} елемент… | Обробляються {count} елементи… | Обробляється {count} елементів…",
         "deleting_items": "Немає елементів, що видаляються… | Видаляється {count} елемент… | Видаляються {count} елементи… | Видаляється {count} елементів…",
         "messagebox": {
-            "delete": "Видалити наступний елемент?",
+            "delete": "Видалити елемент?",
             "delete_confirm": "Видалити «{name}»?",
             "delete_confirm_item": "Видалити цей елемент?",
             "remove": "Прибрати наступний елемент?"
@@ -1363,6 +1364,7 @@
         "groups": {
             "tab_description": "Тут можна керувати групами джерел OSINT.",
             "add_new": "Додати групу джерел OSINT",
+            "add_group": "Додати групу джерел",
             "edit": "Редагувати групу джерел OSINT",
             "error": "Не вдалося зберегти групу джерел OSINT",
             "name": "Ім’я",
@@ -1381,6 +1383,7 @@
         "sources": {
             "tab_description": "Тут можна керувати джерелами OSINT.",
             "add_new": "Додати джерело OSINT",
+            "add_source": "Додати джерело",
             "edit": "Редагувати джерело OSINT",
             "node": "Вузол Collector",
             "collector": "Collector",
@@ -1443,6 +1446,7 @@
         "nodes": {
             "tab_description": "Тут можна керувати вузлами Collector.",
             "add_new": "Додати вузол Collector",
+            "add_collector": "Додати Collector",
             "edit": "Редагувати вузол Collector",
             "error": "Не вдалося підключитися до вузла Collector",
             "name": "Ім’я",

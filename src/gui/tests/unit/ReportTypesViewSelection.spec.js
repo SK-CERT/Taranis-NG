@@ -71,7 +71,7 @@ describe('ReportTypesView selection mode', () => {
 
         const toolbarStore = useReportTypesStore()
 
-        const toggle = () => wrapper.find('button[title="Toggle report type selection mode"]')
+        const toggle = () => wrapper.find('button[aria-label="Toggle report type selection mode"]')
         expect(wrapper.html()).toContain('data-multi="false"')
 
         await toggle().trigger('click')
@@ -201,14 +201,14 @@ describe('ReportTypesView selection mode', () => {
         wrapper.unmount()
     })
 
-    it('switches a report type from its card, and puts the switch back when that fails', async () => {
+    it('switches a report type without showing the table loader and rolls back a failed save', async () => {
         const wrapper = mountWithPlugins(ReportTypesView, {
             global: {
                 stubs: {
                     ContentData: {
                         name: 'ContentData',
                         template: '<div />',
-                        props: ['items', 'multiSelectActive', 'selectedIds', 'togglePermission', 'toggleHint', 'togglingId'],
+                        props: ['items', 'multiSelectActive', 'selectedIds', 'togglePermission', 'toggleHint', 'togglingId', 'loading'],
                         emits: ['toggle-enabled']
                     }
                 }
@@ -216,7 +216,8 @@ describe('ReportTypesView selection mode', () => {
         })
         await flushPromises()
         const configStore = useConfigStore()
-        configStore.loadReportItemTypesConfig = vi.fn().mockResolvedValue(undefined)
+        const { promise: refresh, resolve: finishRefresh } = Promise.withResolvers()
+        configStore.loadReportItemTypesConfig = vi.fn().mockReturnValueOnce(refresh)
         configStore.reportItemTypesConfig = {
             total_count: 1,
             items: [{ id: 3, title: 'CVD Report', locked: true, enabled: true }]
@@ -232,6 +233,12 @@ describe('ReportTypesView selection mode', () => {
         expect(setReportItemTypeEnabled).toHaveBeenCalledWith({ id: 3 }, false)
         expect(item().enabled).toBe(false)
         expect(configStore.loadReportItemTypesConfig).toHaveBeenCalled()
+        expect(list.props('loading')).toBe(false)
+        expect(list.props('togglingId')).toBe(3)
+
+        finishRefresh()
+        await flushPromises()
+        expect(list.props('togglingId')).toBeNull()
 
         vi.mocked(setReportItemTypeEnabled).mockRejectedValueOnce(new Error('refused'))
         list.vm.$emit('toggle-enabled', item(), true)

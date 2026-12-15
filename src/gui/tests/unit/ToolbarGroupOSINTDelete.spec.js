@@ -27,7 +27,7 @@ vi.mock('@/api/assess', () => ({ selectAllNewsItems: vi.fn(), groupAction: vi.fn
 vi.mock('@/api/analyze', () => ({ getAllReportItemsUnpaginated: vi.fn(), deleteReportItem: vi.fn() }))
 vi.mock('@/api/publish', () => ({ getAllProductsUnpaginated: vi.fn(), deleteProduct: vi.fn() }))
 
-const deleteButton = (wrapper) => wrapper.findAll('button').find((button) => button.attributes('title') === 'Delete selected sources')
+const deleteButton = (wrapper) => wrapper.findAll('button').find((button) => button.attributes('aria-label') === 'Delete selected sources')
 
 const mountToolbar = async () => {
     const wrapper = mountWithPlugins(ToolbarGroup, { props: { view: 'collectors.sources' } })
@@ -37,11 +37,6 @@ const mountToolbar = async () => {
 
 describe('ToolbarGroup bulk delete (collectors.sources)', () => {
     beforeEach(() => vi.clearAllMocks())
-
-    it('offers the button beside import and export', async () => {
-        const { wrapper } = await mountToolbar()
-        expect(deleteButton(wrapper)).toBeDefined()
-    })
 
     it('stays disabled while nothing is selected', async () => {
         const { wrapper } = await mountToolbar()

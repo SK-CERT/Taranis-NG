@@ -4,6 +4,7 @@
         height="60"
         color="surface"
         class="main-menu"
+        :class="{ 'main-menu--compact': compactNavigation }"
     >
         <!-- Menu toggle button -->
         <v-app-bar-nav-icon
@@ -42,11 +43,18 @@
                 :class="{ 'primary-navigation__item--active': isButtonActive(button) }"
                 class="primary-navigation__item"
                 :aria-current="isButtonActive(button) ? 'page' : undefined"
+                :aria-label="compactNavigation ? t(button.title) : undefined"
             >
                 <v-icon start>
                     {{ button.icon }}
                 </v-icon>
-                <span class="primary-navigation__label">{{ t(button.title) }}</span>
+                <v-tooltip
+                    v-if="compactNavigation"
+                    activator="parent"
+                    :text="t(button.title)"
+                    location="bottom"
+                />
+                <span v-else>{{ t(button.title) }}</span>
             </v-btn>
         </nav>
 
@@ -64,6 +72,7 @@
     import { computed } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useRoute } from 'vue-router'
+    import { useDisplay } from 'vuetify'
     import { useAuth } from '@/composables/useAuth'
     import { ICONS } from '@/config/ui-constants'
     import UserMenu from './UserMenu.vue'
@@ -82,6 +91,8 @@
     const { t } = useI18n()
     const { isAuth, checkPermission } = useAuth()
     const route = useRoute()
+    const { width } = useDisplay()
+    const compactNavigation = computed(() => width.value <= 1080)
 
     type MenuButton = {
         title: string
@@ -230,23 +241,17 @@
         }
     }
 
-    @media (max-width: 1080px) {
-        .brand-link :deep(.v-img) {
-            width: 116px !important;
-        }
+    .main-menu--compact .brand-link :deep(.v-img) {
+        width: 116px !important;
+    }
 
-        .primary-navigation__label {
-            display: none;
-        }
+    .main-menu--compact .primary-navigation__item {
+        min-width: 36px;
+        padding-inline: 0.55rem;
+    }
 
-        .primary-navigation__item {
-            min-width: 36px;
-            padding-inline: 0.55rem;
-        }
-
-        .primary-navigation__item :deep(.v-icon) {
-            margin-inline-end: 0;
-        }
+    .main-menu--compact .primary-navigation__item :deep(.v-icon) {
+        margin-inline-end: 0;
     }
 
     @media (max-width: 680px) {

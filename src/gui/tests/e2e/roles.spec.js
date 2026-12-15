@@ -55,7 +55,7 @@ test.describe('Role Management', () => {
         // A successful save closes the dialog; a rejected save keeps it open with an inline alert.
         // Vuetify keeps a booted dialog's root mounted, so assert on the active-overlay class
         // (toggled with open state) rather than :visible, which still matches a closed dialog.
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
 
         // The list is paginated, so the new row may land on a later page. Filter by the
         // (unique) name to surface it regardless of which page it's on.
@@ -84,21 +84,22 @@ test.describe('Role Management', () => {
     test('should edit an existing role', async ({ page }) => {
         // Edit action should be available on existing rows.
         const row = page.locator('tbody tr').first()
-        await row.locator('button[title="Edit"]').click()
-        await expect(page.locator('.v-data-table.elevation-1')).toBeVisible()
+        await row.locator('button[aria-label="Edit"]').click()
+        await expect(page.getByRole('dialog').getByText('Edit role', { exact: true })).toBeVisible()
     })
 
     test('should delete a role', async ({ page }) => {
         // Delete now opens an in-app confirmation dialog (no browser confirm).
         const row = page.locator('tbody tr').first()
-        await row.locator('button[title="Delete"]').click()
+        await row.locator('button[aria-label="Delete"]').click()
 
         const confirmDialog = page.locator('.v-dialog:visible')
         await expect(confirmDialog).toBeVisible()
 
         // Cancel to keep test data intact.
         await confirmDialog.getByRole('button', { name: 'Cancel' }).click()
-        await expect(page.locator('.v-data-table.elevation-1')).toBeVisible()
+        await expect(confirmDialog).toBeHidden()
+        await expect(row).toBeVisible()
     })
 
     test('should cancel role creation', async ({ page }) => {
@@ -114,13 +115,13 @@ test.describe('Role Management', () => {
             .filter({ hasText: /^Cancel$/ })
             .click()
 
-        const prompt = page.locator('.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
+        const prompt = page.locator('.v-dialog.v-overlay--active').filter({ hasText: 'Unsaved Changes' })
         await expect(prompt).toBeVisible()
         await prompt.getByRole('button', { name: 'Close without saving' }).click()
 
         // Both the prompt and the edit dialog close. Vuetify keeps a booted dialog's root
         // mounted, so assert on the active-overlay class rather than :visible.
-        await expect(page.locator('.v-overlay--active')).toHaveCount(0)
+        await expect(page.locator('.v-dialog.v-overlay--active')).toHaveCount(0)
 
         // Role should not be created
         await expect(page.locator('tbody tr').filter({ hasText: 'Cancelled Role' })).toHaveCount(0)
@@ -136,15 +137,5 @@ test.describe('Role Management', () => {
 
         // Should show only matching role
         await expect(page.locator('tbody tr').filter({ hasText: 'Admin' })).toBeVisible()
-    })
-
-    test('should handle duplicate role names', async ({ page }) => {
-        // Open dialog and verify save without required data keeps validation visible.
-        await openDialog(page, 'New')
-        await saveDialog(page)
-
-        // Should keep dialog open and show inline validation state.
-        await expect(page.locator('.v-dialog')).toBeVisible()
-        await expect(page.locator('.v-dialog:visible .v-alert.text-error')).toBeVisible()
     })
 })

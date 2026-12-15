@@ -1,13 +1,19 @@
 <template>
-    <v-icon
+    <span
         v-if="tag && tag.icon"
-        :color="tag.color || ''"
-        :title="tagName(tag)"
-        size="small"
+        :aria-label="tagName(tag)"
         :data-test="`tab-status-${status}`"
     >
-        {{ tag.icon }}
-    </v-icon>
+        <v-tooltip
+            activator="parent"
+            :text="tagName(tag)"
+        />
+        <v-icon
+            :color="tag.color || ''"
+            size="small"
+            >{{ tag.icon }}</v-icon
+        >
+    </span>
 </template>
 
 <script setup lang="ts">

@@ -84,6 +84,11 @@ function mountTable() {
                 VCol: passthroughStub('VCol'),
                 VDataTable: DataTableStub,
                 VSelect: SelectStub,
+                VTooltip: defineComponent({
+                    name: 'VTooltip',
+                    props: { text: { type: String, default: '' } },
+                    template: '<div><slot name="activator" :props="{}" /></div>'
+                }),
                 VIcon: true,
                 SearchField: true,
                 VDialog: true
@@ -140,7 +145,7 @@ describe('SettingsTable language options', () => {
         const wrapper = mountTable()
         await flushPromises()
 
-        expect(wrapper.find('[title]').attributes('title')).toBe('default=\u2068de\u2069')
+        expect(wrapper.findComponent({ name: 'VTooltip' }).props('text')).toBe('default=\u2068de\u2069')
     })
 
     it('returns a translated count-aware maximum-length validation message', async () => {

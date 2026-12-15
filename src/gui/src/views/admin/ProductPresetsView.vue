@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <ToolbarFilter
             :total-count="configStore.productPresets.total_count"
@@ -17,8 +17,8 @@
         </ToolbarFilter>
 
         <ContentData
-            :items="cards"
-            card-item="CardCompact"
+            :items="rows"
+            update-permission="CONFIG_PRODUCT_PRESET_UPDATE"
             delete-permission="CONFIG_PRODUCT_PRESET_DELETE"
             toggle-permission="CONFIG_PRODUCT_PRESET_UPDATE"
             :toggle-hint="t('gna.enabled_preset_hint')"
@@ -26,7 +26,6 @@
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
-            @refresh="loadData"
             @toggle-enabled="handleToggleEnabled"
         />
     </v-container>
@@ -83,7 +82,7 @@
         return parts.join(' · ')
     }
 
-    const cards = computed(() =>
+    const rows = computed(() =>
         (configStore.productPresets.items as ProductPreset[]).map((productPreset) => ({ ...productPreset, subtitle: summary(productPreset) }))
     )
 
@@ -113,7 +112,7 @@
         }
     }
 
-    // The on/off switch on each card: flipped at once, put back if the save fails. The cards are
+    // The on/off switch in each row: flipped at once, put back if the save fails. The rows are
     // copies (with their summary), so the stored preset is the one flipped.
     const { busyId: togglingId, toggle } = useOptimisticToggle()
 

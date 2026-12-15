@@ -175,15 +175,18 @@ describe('UsersTab - status and login methods', () => {
         expect(deleteUser).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }))
     })
 
-    it('clears editItem when the dialog closes so a row can be re-edited', async () => {
+    it('opens the editor from a row and allows reopening it after closing', async () => {
         const { wrapper } = await mountTab()
+        const row = wrapper.get('tbody tr:first-child')
 
-        wrapper.vm.handleEdit(USERS[0])
-        await wrapper.vm.$nextTick()
+        await row.get('td:first-child').trigger('click')
         expect(wrapper.vm.editItem).toEqual(USERS[0])
 
         wrapper.vm.onDialogChange(false)
         await wrapper.vm.$nextTick()
         expect(wrapper.vm.editItem).toBeNull()
+
+        await row.get('td:first-child').trigger('click')
+        expect(wrapper.vm.editItem).toEqual(USERS[0])
     })
 })

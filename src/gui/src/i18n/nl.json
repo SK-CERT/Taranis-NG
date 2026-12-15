@@ -1149,6 +1149,7 @@
         "decimal_error": "De waarde moet een geldig decimaal getal zijn!",
         "integer_range_error": "De waarde moet een geheel getal van {min} tot {max} zijn!",
         "length_range_error": "De waarde moet {min} tot {max} tekens lang zijn!",
+        "reset_to_default": "Standaardwaarde herstellen",
         "default_value_with_value": "Standaardwaarde: {value}",
         "input_too_long": "De waarde is {count} tekens lang; het maximum is {max}.",
         "language_name_with_code": "{name} ({code})",
@@ -1334,7 +1335,7 @@
         "processing_items": "{count} item verwerken… | {count} items verwerken…",
         "deleting_items": "{count} item verwijderen… | {count} items verwijderen…",
         "messagebox": {
-            "delete": "Weet u zeker dat u het volgende item wilt verwijderen?",
+            "delete": "Item verwijderen?",
             "delete_confirm": "Weet u zeker dat u \"{name}\" wilt verwijderen?",
             "delete_confirm_item": "Weet u zeker dat u dit item wilt verwijderen?",
             "remove": "Weet u zeker dat u het volgende item wilt weghalen?"
@@ -1363,6 +1364,7 @@
         "groups": {
             "tab_description": "Hier kunt u OSINT-brongroepen beheren.",
             "add_new": "Nieuwe OSINT-brongroep toevoegen",
+            "add_group": "Brongroep toevoegen",
             "edit": "OSINT-brongroep bewerken",
             "error": "Deze OSINT-brongroep kon niet worden opgeslagen",
             "name": "Naam",
@@ -1381,6 +1383,7 @@
         "sources": {
             "tab_description": "Hier kunt u OSINT-bronnen beheren.",
             "add_new": "Nieuwe OSINT-bron toevoegen",
+            "add_source": "Bron toevoegen",
             "edit": "OSINT-bron bewerken",
             "node": "Collectorknooppunt",
             "collector": "Collector",
@@ -1443,6 +1446,7 @@
         "nodes": {
             "tab_description": "Hier kunt u collectorknooppunten beheren.",
             "add_new": "Nieuwe collectorknooppunt toevoegen",
+            "add_collector": "Collector toevoegen",
             "edit": "Collectorknooppunt bewerken",
             "error": "Kon geen verbinding maken met het collectorknooppunt",
             "name": "Naam",

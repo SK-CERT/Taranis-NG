@@ -14,18 +14,26 @@
                 >
                     <v-chip
                         size="small"
-                        :title="t('report_item.tooltip.sort_time')"
                         @click="sort(false)"
                     >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t('report_item.tooltip.sort_time')"
+                            :disabled="!t('report_item.tooltip.sort_time')"
+                        />
                         <v-icon>
                             {{ ICONS.CLOCK }}
                         </v-icon>
                     </v-chip>
                     <v-chip
                         size="small"
-                        :title="t('report_item.tooltip.sort_user')"
                         @click="sort(true, currentUserName)"
                     >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t('report_item.tooltip.sort_user')"
+                            :disabled="!t('report_item.tooltip.sort_user')"
+                        />
                         <v-icon>
                             {{ ICONS.ACCOUNT }}
                         </v-icon>

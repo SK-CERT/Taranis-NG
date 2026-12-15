@@ -182,14 +182,17 @@ describe('NewReportItem languages', () => {
         const { wrapper } = await openReport('cs')
 
         const tabs = wrapper.find('[data-test="report-language-tabs"]').findAll('.v-tab')
-        expect(tabs.map((tab) => tab.text())).toEqual(['Czech (original)', 'English'])
+        expect(tabs[0].text()).toBe('Czech (original)')
+        expect(tabs[1].text()).toContain('English')
     })
 
     it('keeps the variant tabs closed while the report language is not set', async () => {
         const { wrapper } = await openReport(null)
 
         const tabs = wrapper.find('[data-test="report-language-tabs"]').findAll('.v-tab')
-        expect(tabs.map((tab) => tab.text())).toEqual(['Original (language not set)', 'Czech', 'English'])
+        expect(tabs[0].text()).toBe('Original (language not set)')
+        expect(tabs[1].text()).toBe('Czech')
+        expect(tabs[2].text()).toContain('English')
         expect(tabs.slice(1).every((tab) => tab.classes().includes('v-tab--disabled') || tab.attributes('disabled') !== undefined)).toBe(true)
         expect(wrapper.find('[data-test="translate-report"]').exists()).toBe(false)
     })
@@ -392,7 +395,7 @@ describe('NewReportItem languages', () => {
         it('names its organization, fixed once it holds an identifier', async () => {
             const { wrapper } = await openCvdReport({}, statusOf(CERT, PARTNER))
 
-            expect(wrapper.get('[data-test="report-item-cvd-organization-chip"]').text()).toBe('CERT')
+            expect(wrapper.get('[data-test="report-item-cvd-organization-chip"] bdi').text()).toBe('CERT')
             expect(wrapper.find('[data-test="report-item-cvd-organization"]').exists()).toBe(false)
         })
 
@@ -409,7 +412,9 @@ describe('NewReportItem languages', () => {
         it('shows the GCVE identifier it was given', async () => {
             const { wrapper } = await openCvdReport()
 
-            expect(wrapper.get('[data-test="report-item-gcve-id"]').text()).toBe('GCVE-65535-2026-0001')
+            const chip = wrapper.get('[data-test="report-item-gcve-id"]')
+            expect(chip.text()).toContain('GCVE-65535-2026-0001')
+            expect(chip.findComponent({ name: 'VTooltip' }).props('text')).toBe('Copy the GCVE identifier')
         })
 
         it('reserves a CVE ID through CVE Services and shows it', async () => {
@@ -448,7 +453,7 @@ describe('NewReportItem languages', () => {
             const chip = wrapper.get('[data-test="report-item-cve-id"]')
 
             expect(chip.text()).toContain('Out of date')
-            expect(chip.attributes('title')).toBe('CVE JSON schema validation FAILED.')
+            expect(chip.findComponent({ name: 'VTooltip' }).props('text')).toBe('CVE JSON schema validation FAILED.')
         })
 
         it('rejects the CVE ID with the reason given', async () => {

@@ -28,11 +28,11 @@
             <template v-if="item">
                 <v-icon
                     :color="asStateItem(item).color || ''"
-                    class="me-2"
+                    class="me-2 flex-shrink-0"
                 >
                     {{ asStateItem(item).icon }}
                 </v-icon>
-                <span>{{ getStateTitle(asStateItem(item)) }}</span>
+                <span class="text-truncate">{{ getStateTitle(asStateItem(item)) }}</span>
             </template>
         </template>
     </v-select>

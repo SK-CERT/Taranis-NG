@@ -84,17 +84,17 @@
                     </template>
                 </i18n-t>
             </div>
-            <!-- What rendering falls back on, for each language the ticked deliveries send. -->
-            <ProductLanguageNotices
-                v-for="entry in publishChecks"
-                :key="entry.language"
-                class="mt-3"
-                :check="entry.check"
-                :language="entry.language"
-            />
-            <div class="text-body-2 text-grey mt-3">
-                {{ $t('product.publish_confirmation_message') }}
-            </div>
+            <template #details>
+                <div class="mt-3">
+                    <ProductLanguageNotices
+                        v-for="entry in publishChecks"
+                        :key="entry.language"
+                        :check="entry.check"
+                        :language="entry.language"
+                    />
+                    <p class="my-0">{{ $t('product.publish_confirmation_message') }}</p>
+                </div>
+            </template>
         </ConfirmationDialog>
 
         <ConfirmationDialog
@@ -316,20 +316,27 @@
                                         :reviewable="canModify"
                                         @review="reviewField('title')"
                                     />
-                                    <v-btn
+                                    <v-tooltip
                                         v-if="canModify && product.title"
-                                        icon="mdi-translate"
-                                        variant="text"
-                                        density="compact"
-                                        size="small"
-                                        tabindex="-1"
-                                        :loading="translatingKey === 'title'"
-                                        :disabled="translationBusy"
-                                        :title="$t('report_item.translation.translate_field')"
-                                        data-test="translate-product-title"
-                                        @mousedown.stop
-                                        @click.stop="translateField('title')"
-                                    />
+                                        :text="$t('report_item.translation.translate_field')"
+                                    >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <v-btn
+                                                v-bind="tooltipProps"
+                                                icon="mdi-translate"
+                                                variant="text"
+                                                density="compact"
+                                                size="small"
+                                                tabindex="-1"
+                                                :loading="translatingKey === 'title'"
+                                                :disabled="translationBusy"
+                                                :aria-label="$t('report_item.translation.translate_field')"
+                                                data-test="translate-product-title"
+                                                @mousedown.stop
+                                                @click.stop="translateField('title')"
+                                            />
+                                        </template>
+                                    </v-tooltip>
                                 </template>
                             </v-text-field>
                         </v-col>
@@ -345,6 +352,8 @@
                                 :disabled="!canModify"
                                 rows="3"
                                 data-test="product-description"
+                                @focus="trackDescriptionSelection(0)"
+                                @selectionchange.self="trackDescriptionSelection(0)"
                                 @blur="onDescriptionBlur"
                                 @keyup="trackDescriptionSelection(0)"
                                 @click="trackDescriptionSelection(0)"
@@ -356,20 +365,27 @@
                                             :reviewable="canModify"
                                             @review="reviewField('description')"
                                         />
-                                        <v-btn
+                                        <v-tooltip
                                             v-if="canModify && product.description"
-                                            icon="mdi-translate"
-                                            variant="text"
-                                            density="compact"
-                                            size="small"
-                                            tabindex="-1"
-                                            :loading="translatingKey === 'description'"
-                                            :disabled="translationBusy"
-                                            :title="$t('report_item.translation.translate_field')"
-                                            data-test="translate-product-description"
-                                            @mousedown.stop
-                                            @click.stop="translateField('description')"
-                                        />
+                                            :text="$t('report_item.translation.translate_field')"
+                                        >
+                                            <template #activator="{ props: tooltipProps }">
+                                                <v-btn
+                                                    v-bind="tooltipProps"
+                                                    icon="mdi-translate"
+                                                    variant="text"
+                                                    density="compact"
+                                                    size="small"
+                                                    tabindex="-1"
+                                                    :loading="translatingKey === 'description'"
+                                                    :disabled="translationBusy"
+                                                    :aria-label="$t('report_item.translation.translate_field')"
+                                                    data-test="translate-product-description"
+                                                    @mousedown.stop
+                                                    @click.stop="translateField('description')"
+                                                />
+                                            </template>
+                                        </v-tooltip>
                                     </template>
                                     <CiteMenu
                                         :links="productCitableLinks"
@@ -382,6 +398,7 @@
                             </v-textarea>
                             <ReferencePreview
                                 :text="descriptionModel"
+                                :active-key="activeCitation(0)"
                                 :resolve="resolveProductCitation"
                             />
                         </v-col>
@@ -1217,6 +1234,7 @@
     const {
         setField: setDescriptionField,
         trackSelection: trackDescriptionSelection,
+        activeCitation,
         cite: citeInDescription
     } = useCitingField(
         () => [description],
@@ -1976,7 +1994,8 @@
     }
 
     .publish-deliveries {
-        list-style: none;
-        padding-inline-start: 16px;
+        list-style: disc;
+        margin-block: 4px 0;
+        padding-inline-start: 1.25em;
     }
 </style>

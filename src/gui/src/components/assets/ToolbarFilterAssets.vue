@@ -17,10 +17,13 @@
                 size="small"
                 :color="filter['vulnerable'] ? 'error' : 'default'"
                 :variant="filter['vulnerable'] ? 'flat' : 'outlined'"
-                :title="$t('asset.vulnerable')"
                 @click="toggleVulnerable(filter, emitFilter)"
             >
                 <v-icon>mdi-shield-alert</v-icon>
+                <v-tooltip
+                    activator="parent"
+                    :text="$t('asset.vulnerable')"
+                />
             </v-chip>
         </template>
 
@@ -29,19 +32,25 @@
                 size="small"
                 :color="filter.sort === 'ALPHABETICAL' ? 'primary' : 'default'"
                 :variant="filter.sort === 'ALPHABETICAL' ? 'flat' : 'outlined'"
-                :title="$t('asset.sort.alphabetical')"
                 @click="selectSort(filter, 'ALPHABETICAL', emitFilter)"
             >
                 <v-icon>mdi-sort-alphabetical-ascending</v-icon>
+                <v-tooltip
+                    activator="parent"
+                    :text="$t('asset.sort.alphabetical')"
+                />
             </v-chip>
             <v-chip
                 size="small"
                 :color="filter.sort === 'VULNERABILITY' ? 'primary' : 'default'"
                 :variant="filter.sort === 'VULNERABILITY' ? 'flat' : 'outlined'"
-                :title="$t('asset.sort.vulnerability')"
                 @click="selectSort(filter, 'VULNERABILITY', emitFilter)"
             >
                 <v-icon>mdi-sort-numeric-descending</v-icon>
+                <v-tooltip
+                    activator="parent"
+                    :text="$t('asset.sort.vulnerability')"
+                />
             </v-chip>
         </template>
     </BaseToolbarFilter>

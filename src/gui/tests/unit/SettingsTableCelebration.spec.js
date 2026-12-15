@@ -70,6 +70,7 @@ async function mountTable(globalSetting) {
                 VSwitch: true,
                 VIcon: true,
                 VChip: true,
+                VTooltip: true,
                 SearchField: true,
                 VDialog: true
             }

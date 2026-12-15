@@ -73,7 +73,7 @@ test.describe('My Assets smoke', () => {
         // Scope to the primary navigation — the dashboard renders its own icon link
         // to the same route, which would make an unscoped locator ambiguous.
         await page.locator('.primary-navigation').getByRole('link', { name: 'My Assets' }).click()
-        const groupLink = page.getByText(groupName, { exact: true })
+        const groupLink = page.getByRole('listitem', { name: groupName, exact: true })
         await expect(groupLink).toBeVisible({ timeout: 10000 })
         await groupLink.click()
         await expect(page).toHaveURL(new RegExp(`/myassets/group/${groupId}$`), { timeout: 10000 })

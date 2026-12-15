@@ -1,11 +1,15 @@
 <template>
     <span
         class="passkey-authenticator"
-        :title="title"
         :role="iconOnly ? 'img' : undefined"
         :aria-label="iconOnly ? title : undefined"
         data-test="passkey-authenticator"
     >
+        <v-tooltip
+            v-bind="title === undefined ? {} : { text: title }"
+            activator="parent"
+            :disabled="!title"
+        />
         <img
             v-if="iconSrc"
             :src="iconSrc"
@@ -59,11 +63,11 @@
             // false while core does not name authenticators (the setting is off): an
             // authenticator without a name is then not "unknown", just not identified
             lookup?: boolean | undefined
-            // Show the AAGUID as the browser's own tooltip (title) over the icon and name
+            // Show the AAGUID as a tooltip over the icon and name
             // instead of on a line of its own, where the name alone is enough to tell
             // passkeys apart.
             aaguidTooltip?: boolean | undefined
-            // Just the icon, for a compact list; the browser tooltip names the
+            // Just the icon, for a compact list; the tooltip names the
             // authenticator, or gives its AAGUID when it has no name.
             iconOnly?: boolean | undefined
         }>(),
@@ -106,7 +110,7 @@
 
     const aaguidText = computed((): string | null => (props.aaguid ? `${t('security.passkey_aaguid')} ${props.aaguid}` : null))
 
-    // The browser tooltip; undefined leaves the attribute out.
+    // Tooltip text; undefined disables the tooltip.
     const title = computed((): string | undefined => {
         if (props.iconOnly) return props.authenticator?.name || aaguidText.value || label.value
         if (props.aaguidTooltip) return aaguidText.value ?? undefined

@@ -56,8 +56,8 @@ describe('TagChips', () => {
         expect(wrapper.findAll('[data-test="tag-chip"]').map((chip) => chip.text())).toEqual(['Urgent'])
         const slovak = wrapper.get('[data-test="translation-status-sk"]')
         expect(slovak.text()).toBe('SK')
-        expect(slovak.attributes('title')).toBe('Slovak: Translation outdated')
-        expect(wrapper.get('[data-test="translation-status-cs"]').attributes('title')).toBe('Czech: Translated')
+        expect(slovak.attributes('aria-label')).toBe('Slovak: Translation outdated')
+        expect(wrapper.get('[data-test="translation-status-cs"]').attributes('aria-label')).toBe('Czech: Translated')
     })
 
     it('leaves out a status whose tag is switched off', async () => {

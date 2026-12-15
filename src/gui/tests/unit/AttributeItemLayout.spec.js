@@ -31,7 +31,7 @@ describe('AttributeItemLayout', () => {
 
         const button = wrapper.get('.attribute-item-layout__add button')
         expect(button.text()).toBe('Add value')
-        expect(button.attributes('title')).toBe('Add new value to this attribute')
+        expect(button.attributes('aria-label')).toBe('Add new value to this attribute')
         await button.trigger('click')
 
         expect(wrapper.emitted('add-value')).toHaveLength(1)

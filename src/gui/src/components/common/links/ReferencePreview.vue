@@ -14,13 +14,19 @@
                 v-if="entry.link"
                 role="listitem"
                 size="x-small"
-                variant="tonal"
+                :variant="entry.key === activeKey ? 'flat' : 'tonal'"
+                :color="entry.key === activeKey ? 'primary' : ''"
+                :aria-current="entry.key === activeKey ? 'true' : undefined"
                 :href="isHttpUrl(entry.link.url) ? entry.link.url : ''"
                 target="_blank"
                 rel="noopener noreferrer"
-                :title="entry.link.url"
                 data-test="reference-chip"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="entry.link.url"
+                    :disabled="!entry.link.url"
+                />
                 <bdi
                     dir="ltr"
                     class="reference-preview__token"
@@ -32,12 +38,17 @@
                 v-else
                 role="listitem"
                 size="x-small"
-                variant="tonal"
+                :variant="entry.key === activeKey ? 'flat' : 'tonal'"
+                :aria-current="entry.key === activeKey ? 'true' : undefined"
                 color="error"
                 :prepend-icon="ICONS.LINK_OFF"
-                :title="t('links.missing_hint')"
                 data-test="reference-missing"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="t('links.missing_hint')"
+                    :disabled="!t('links.missing_hint')"
+                />
                 <bdi
                     dir="ltr"
                     class="reference-preview__token"
@@ -58,6 +69,7 @@
     /** Shows each citation's token with the link it resolves to, and flags citations of removed links. */
     const props = defineProps<{
         text: unknown
+        activeKey?: string | undefined
         resolve: (key: string) => CitableLink | undefined
     }>()
 

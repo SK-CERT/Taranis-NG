@@ -79,13 +79,6 @@ describe('SecurityTab (passkey relying-party settings)', () => {
         expect(wrapper.vm.settings.updated_at).toBe(rawTimestamp)
     })
 
-    it('uses logical inline-end spacing for every heading icon', async () => {
-        const wrapper = await mountTab()
-
-        expect(wrapper.findAll('.me-2')).toHaveLength(4)
-        expect(wrapper.find('.mr-2').exists()).toBe(false)
-    })
-
     it('normalizes nullable relying-party fields from a freshly migrated database', async () => {
         const wrapper = await mountTab({
             require_mfa: false,

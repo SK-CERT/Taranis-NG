@@ -135,27 +135,42 @@
                         variant="text"
                         size="small"
                         color="error"
-                        :title="t('attribute.add_attachment')"
+                        :aria-label="t('attribute.add_attachment')"
                         @click="uploadValue(value)"
                     >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t('attribute.add_attachment')"
+                            :disabled="!t('attribute.add_attachment')"
+                        />
                         <v-icon>mdi-reload</v-icon>
                     </v-btn>
                     <v-btn
                         v-if="canDownload(value)"
                         variant="text"
                         size="small"
-                        :title="t('drop_zone.download')"
+                        :aria-label="t('drop_zone.download')"
                         @click="downloadAttachmentNow(value)"
                     >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t('drop_zone.download')"
+                            :disabled="!t('drop_zone.download')"
+                        />
                         <v-icon>{{ ICONS.DOWNLOAD }}</v-icon>
                     </v-btn>
                     <v-btn
                         v-if="canManageValue(value)"
                         variant="text"
                         size="small"
-                        :title="t('common.edit')"
+                        :aria-label="t('common.edit')"
                         @click="openDescriptionEditor(value)"
                     >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t('common.edit')"
+                            :disabled="!t('common.edit')"
+                        />
                         <v-icon>mdi-pencil-outline</v-icon>
                     </v-btn>
                     <v-btn
@@ -163,9 +178,14 @@
                         variant="text"
                         size="small"
                         color="error"
-                        :title="t('common.delete')"
+                        :aria-label="t('common.delete')"
                         @click="requestDelete(value)"
                     >
+                        <v-tooltip
+                            activator="parent"
+                            :text="t('common.delete')"
+                            :disabled="!t('common.delete')"
+                        />
                         <v-icon>mdi-delete-outline</v-icon>
                     </v-btn>
                 </div>

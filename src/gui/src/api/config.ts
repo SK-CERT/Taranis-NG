@@ -465,6 +465,10 @@ export function updateRemoteNode(remote_node) {
     return ApiService.put('/config/remote-nodes/' + remote_node.id, remote_node)
 }
 
+export function setRemoteNodeEnabled(node: { id: string | number }, enabled: boolean) {
+    return ApiService.put(`/config/remote-nodes/${node.id}/enabled`, { enabled })
+}
+
 export function deleteRemoteNode(remote_node) {
     return ApiService.delete('/config/remote-nodes/' + remote_node.id)
 }

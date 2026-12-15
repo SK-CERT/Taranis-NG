@@ -38,7 +38,7 @@ vi.mock('@/api/publish', () => ({
 }))
 
 const selectAllButton = (wrapper) =>
-    wrapper.findAll('button').find((button) => ['Select All', 'Unselect All'].includes(button.attributes('title')))
+    wrapper.findAll('button').find((button) => ['Select All', 'Unselect All'].includes(button.attributes('aria-label')))
 
 const collectNotifications = () => {
     const notifications = []
@@ -122,13 +122,13 @@ describe('ToolbarGroup select all (assess)', () => {
 
         await selectAllButton(wrapper).trigger('click')
         await flushPromises()
-        expect(selectAllButton(wrapper).attributes('title')).toBe('Unselect All')
+        expect(selectAllButton(wrapper).attributes('aria-label')).toBe('Unselect All')
 
         // What a group tab switch does.
         store.clearSelection()
         await flushPromises()
 
-        expect(selectAllButton(wrapper).attributes('title')).toBe('Select All')
+        expect(selectAllButton(wrapper).attributes('aria-label')).toBe('Select All')
     })
 })
 
@@ -287,7 +287,7 @@ describe('ToolbarGroup select all availability', () => {
 
             await selectAllButton(wrapper).trigger('click')
             expect(wrapper.emitted('select-all')).toHaveLength(1)
-            expect(selectAllButton(wrapper).attributes('title')).toBe('Unselect All')
+            expect(selectAllButton(wrapper).attributes('aria-label')).toBe('Unselect All')
 
             // The view fills the selection in response to `select-all`; emulate that.
             store.selection = [{ id: 11 }, { id: 12 }]

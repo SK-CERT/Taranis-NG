@@ -1,9 +1,26 @@
 <template>
-    <v-card
-        variant="outlined"
-        class="editable-entity-table mt-2 mb-4"
+    <ToolbarFilter
+        v-if="listToolbar"
+        v-model:search="search"
+        :total-count="server ? itemsLength : rows.length"
     >
-        <v-card-title class="editable-entity-table__title text-subtitle-1 d-flex align-center">
+        <template #addbutton>
+            <AddNewButton
+                :show="canAdd"
+                :label="addButtonLabel"
+                @click="openDialog()"
+            />
+        </template>
+    </ToolbarFilter>
+
+    <v-card
+        :variant="listToolbar ? 'flat' : 'outlined'"
+        :class="listToolbar ? 'config-table-card' : 'editable-entity-table mt-2 mb-4'"
+    >
+        <v-card-title
+            v-if="!listToolbar"
+            class="editable-entity-table__title text-subtitle-1 d-flex align-center"
+        >
             <span>{{ title }}</span>
             <v-spacer />
             <SearchField
@@ -17,7 +34,10 @@
                 v-if="canAdd"
                 class="ms-3"
             >
-                <AddNewButton @click="openDialog()" />
+                <AddNewButton
+                    :label="addButtonLabel"
+                    @click="openDialog()"
+                />
             </div>
         </v-card-title>
 
@@ -25,7 +45,7 @@
             :is="server ? 'v-data-table-server' : 'v-data-table'"
             v-bind="tableProps"
             density="compact"
-            class="editable-entity-table__table"
+            :class="listToolbar ? 'config-table' : 'editable-entity-table__table'"
             @update:options="(o: TableOptions) => emit('update:options', o)"
         >
             <!-- Forward any cell/template slots the caller defined (e.g. #item.name). -->
@@ -44,25 +64,29 @@
                     v-if="reorderable && canEdit"
                     icon="mdi-arrow-up-bold"
                     :title="t('common.up')"
+                    :disabled="rowActionsDisabled"
                     @click="move(index, -1)"
                 />
                 <ActionButton
                     v-if="reorderable && canEdit"
                     icon="mdi-arrow-down-bold"
                     :title="t('common.down')"
+                    :disabled="rowActionsDisabled"
                     @click="move(index, 1)"
                 />
                 <ActionButton
                     v-if="canEdit"
                     action="edit"
                     :title="t('common.edit')"
+                    :disabled="rowActionsDisabled"
                     class="me-1"
-                    @click="openDialog(item as Row, index)"
+                    @click="openDialog(item as Row)"
                 />
                 <ActionButton
                     v-if="canDelete"
                     action="delete"
                     :title="t('common.delete')"
+                    :disabled="rowActionsDisabled"
                     @click="remove(item as Row, index)"
                 />
             </template>
@@ -126,6 +150,8 @@
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import AddNewButton from '@/components/common/buttons/AddNewButton.vue'
     import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type TableHeader = {
         title: string
@@ -149,14 +175,21 @@
             defaultItem: () => Row
             addTitle: string
             editTitle: string
+            addButtonLabel?: string
             dialogMaxWidth?: string | number
             disabled?: boolean
             /** Fine-grained row permissions; `disabled` still overrides all three. */
             allowAdd?: boolean
             allowEdit?: boolean
             allowDelete?: boolean
+            /** Temporarily disable existing-row controls while keeping the Add button usable. */
+            rowActionsDisabled?: boolean
             reorderable?: boolean
             searchable?: boolean
+            /** Use the configuration toolbar and card for a top-level settings list. */
+            listToolbar?: boolean
+            /** Let the caller save and delete while using a locally filtered table. */
+            managed?: boolean
             noDataText?: string
             /** Disable the dialog's Save button (e.g. a required selection is empty). */
             saveDisabled?: boolean
@@ -170,13 +203,17 @@
             itemsPerPageOptions?: number[]
         }>(),
         {
+            addButtonLabel: 'common.add_btn',
             dialogMaxWidth: 600,
             disabled: false,
             allowAdd: true,
             allowEdit: true,
             allowDelete: true,
+            rowActionsDisabled: false,
             reorderable: false,
             searchable: false,
+            listToolbar: false,
+            managed: false,
             noDataText: '',
             saveDisabled: false,
             saving: false,
@@ -194,7 +231,7 @@
         (e: 'delete', item: Row, index: number): void
     }>()
 
-    // In-memory list (uncontrolled mode). Ignored when `server` is set.
+    // Local table rows. Ignored when `server` is set.
     const model = defineModel<Row[]>({ default: () => [] })
     // Dialog open state; callers may bind it (v-model:dialog) to close after async save.
     const dialog = defineModel<boolean>('dialog', { default: false })
@@ -211,6 +248,7 @@
     const editedItem = ref(props.defaultItem()) as Ref<Row>
 
     const rows = computed<Row[]>(() => (props.server ? (props.items ?? []) : model.value))
+    const managedWrites = computed(() => props.server || props.managed)
     const canAdd = computed(() => !props.disabled && props.allowAdd)
     const canEdit = computed(() => !props.disabled && props.allowEdit)
     const canDelete = computed(() => !props.disabled && props.allowDelete)
@@ -223,9 +261,14 @@
 
     const tableProps = computed(() => {
         const base: Record<string, unknown> = {
-            headers: props.headers,
+            headers: props.listToolbar
+                ? props.headers.map((header) =>
+                      header.key === 'actions' ? { ...header, align: 'end', cellProps: { class: 'config-table__actions' } } : header
+                  )
+                : props.headers,
             items: rows.value,
-            loading: props.loading
+            loading: props.loading,
+            rowProps: canEdit.value && !props.rowActionsDisabled ? editRowProps : undefined
         }
         if (props.server) {
             base['itemsLength'] = props.itemsLength
@@ -237,15 +280,26 @@
         } else {
             base['itemsPerPage'] = -1
             base['hideDefaultFooter'] = true
-            if (props.searchable) {
+            if (props.searchable || props.listToolbar) {
                 base['search'] = search.value
             }
         }
         return base
     })
 
-    const openDialog = (item?: Row, index = -1): void => {
-        if (index === -1 ? !canAdd.value : !canEdit.value) return
+    function editRowProps({ item }: { item: Row }): Record<string, unknown> {
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) openDialog(item)
+            }
+        }
+    }
+
+    const openDialog = (item?: Row): void => {
+        if (item ? !canEdit.value || props.rowActionsDisabled : !canAdd.value) return
+        // The displayed index can change when the table is searched or sorted.
+        const index = item ? rows.value.indexOf(item) : -1
+        if (item && index < 0) return
         editedIndex.value = index
         editedItem.value = item ? ({ ...item } as Row) : props.defaultItem()
         formRef.value?.resetValidation?.()
@@ -254,9 +308,7 @@
         dialog.value = true
     }
 
-    // Guard the cancel/Escape path against unsaved edits. save() itself is left in charge of
-    // closing (it closes in uncontrolled mode and defers to the caller in server mode), so the
-    // prompt's "Save and Close" routes through it rather than force-closing here.
+    // Managed saves leave the dialog open until the caller finishes persisting the row.
     const { confirmVisible, capture, requestClose, continueEditing, discardAndClose } = useUnsavedChanges({
         getState: () => editedItem.value,
         close: () => {
@@ -270,6 +322,7 @@
     }
 
     const save = async (): Promise<void> => {
+        if (props.saving || props.saveDisabled) return
         if (editedIndex.value === -1 ? !canAdd.value : !canEdit.value) return
         const result = await formRef.value?.validate()
         if (result && !result.valid) {
@@ -277,7 +330,7 @@
         }
         const isNew = editedIndex.value === -1
 
-        if (props.server) {
+        if (managedWrites.value) {
             // Caller persists and closes the dialog.
             emit('save', editedItem.value, { isNew })
             return
@@ -295,8 +348,8 @@
     }
 
     const remove = (item: Row, index: number): void => {
-        if (!canDelete.value) return
-        if (props.server) {
+        if (!canDelete.value || props.rowActionsDisabled) return
+        if (managedWrites.value) {
             emit('delete', item, index)
             return
         }
@@ -307,7 +360,7 @@
     }
 
     const move = (index: number, offset: number): void => {
-        if (!canEdit.value) return
+        if (!canEdit.value || props.rowActionsDisabled) return
         const target = index + offset
         const list = [...model.value]
         if (target < 0 || target >= list.length) {

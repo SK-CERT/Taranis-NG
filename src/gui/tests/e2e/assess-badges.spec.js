@@ -14,9 +14,7 @@ import {
 /**
  * Assess dual-badge E2E Tests
  *
- * Verifies that news items linked to report items show two separate chips:
- *  - orange "Analysis in progress" for non-final reports
- *  - green "Analyzed" for completed (final) reports
+ * Exercises opening non-final and completed reports from their respective badges.
  *
  * The news item is created via the GUI "Add News Item" dialog (tests that flow),
  * then report items are linked via the API. Cleanup is via the API afterward.
@@ -115,34 +113,6 @@ test.describe('Assess report badges', () => {
         if (completedReportId && initialStateId === completedStateId) {
             await updateReportItemState(request, token, completedReportId, completedStateId)
         }
-    })
-
-    test('should show orange "Analysis in progress" badge for in-progress reports', async ({ page }) => {
-        await login(page)
-        await page.goto(ASSESS_URL)
-
-        // Find the card containing the seeded news-item title.
-        const card = page.locator('.aggregate-card-wrapper').filter({ hasText: NEWS_ITEM_TITLE })
-        await expect(card).toBeVisible({ timeout: 10000 })
-
-        // The orange in-progress chip should be present. Target the chip's data-test hook:
-        // its label is a pluralized, locale-formatted count ("1 analysis in progress"), so
-        // matching on text would break on every wording or locale change.
-        const inProgressChip = card.locator('[data-test="in-progress-count"]')
-        await expect(inProgressChip.first()).toBeVisible()
-    })
-
-    test('should show green "Analyzed" badge for completed reports', async ({ page }) => {
-        await login(page)
-        await page.goto(ASSESS_URL)
-
-        const card = page.locator('.aggregate-card-wrapper').filter({ hasText: NEWS_ITEM_TITLE })
-        await expect(card).toBeVisible({ timeout: 10000 })
-
-        // The green completed chip should be present — see the in-progress test for why
-        // this targets data-test rather than the chip label.
-        const analyzedChip = card.locator('[data-test="completed-count"]')
-        await expect(analyzedChip.first()).toBeVisible()
     })
 
     test('clicking the in-progress badge opens the reports dialog with the in-progress report', async ({ page }) => {

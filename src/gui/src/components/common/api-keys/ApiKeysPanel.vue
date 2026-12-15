@@ -1,14 +1,24 @@
 <template>
     <div class="api-keys-panel">
-        <div
-            class="d-flex align-center flex-wrap ga-3 mb-3"
-            :class="{ 'px-4 pt-4': mode === 'self' }"
+        <ToolbarFilter
+            v-if="mode === 'admin'"
+            v-model:search="search"
+            :total-count="visibleItems.length"
         >
-            <SearchField
-                v-if="mode === 'admin'"
-                v-model="search"
-                :width="320"
-            />
+            <template #addbutton>
+                <AddNewButton
+                    :show="canCreate"
+                    label="api_keys.add"
+                    data-test="api-keys-add"
+                    @click="openCreate"
+                />
+            </template>
+        </ToolbarFilter>
+
+        <div
+            class="d-flex align-center flex-wrap ga-3"
+            :class="mode === 'self' ? 'mb-3 px-4 pt-4' : 'px-3'"
+        >
             <v-autocomplete
                 v-if="mode === 'admin'"
                 v-model="ownerFilter"
@@ -33,8 +43,9 @@
                 class="api-keys-panel__filter"
                 data-test="api-keys-status-filter"
             />
-            <v-spacer />
+            <v-spacer v-if="mode === 'self'" />
             <AddNewButton
+                v-if="mode === 'self'"
                 :show="canCreate"
                 label="api_keys.add"
                 data-test="api-keys-add"
@@ -42,29 +53,44 @@
             />
         </div>
 
+        <p
+            v-if="mode === 'admin'"
+            class="mt-3 mb-0 px-3 text-body-2 text-medium-emphasis"
+        >
+            {{ t('api_keys.tab_description') }}
+        </p>
+
         <v-alert
             v-if="loadError"
             type="error"
             variant="tonal"
             density="compact"
             class="mb-3"
-            :class="{ 'mx-4': mode === 'self' }"
+            :class="mode === 'self' ? 'mx-4' : 'mt-3'"
         >
             {{ t('api_keys.load_error') }}
         </v-alert>
 
-        <ApiKeysTable
-            :items="visibleItems"
-            :loading="loading"
-            :show-owner="mode === 'admin'"
-            :compact="mode === 'self'"
-            :can-update="canUpdate"
-            :can-delete="canDelete"
-            :busy-id="togglingId"
-            @edit="openEdit"
-            @toggle="toggle"
-            @delete="askDelete"
-        />
+        <component
+            :is="mode === 'admin' ? VCard : 'div'"
+            :class="{ 'config-table-card': mode === 'admin' }"
+        >
+            <ApiKeysTable
+                :class="{ 'config-table': mode === 'admin' }"
+                :density="mode === 'admin' ? 'compact' : undefined"
+                :items="visibleItems"
+                :loading="loading"
+                :show-owner="mode === 'admin'"
+                :compact="mode === 'self'"
+                :can-update="canUpdate"
+                :can-delete="canDelete"
+                :edit-on-row-click="mode === 'admin'"
+                :busy-id="togglingId"
+                @edit="openEdit"
+                @toggle="toggle"
+                @delete="askDelete"
+            />
+        </component>
 
         <ApiKeyDialog
             v-model="dialogOpen"
@@ -87,7 +113,7 @@
 
         <ConfirmationDialog
             v-model="deleteOpen"
-            max-width="600px"
+            :max-width="mode === 'self' ? '600px' : undefined"
             @confirm="confirmDelete"
         >
             {{ t('api_keys.delete_message', { name: toDelete?.name || '' }) }}
@@ -98,9 +124,10 @@
 <script setup lang="ts">
     import { computed, onMounted, ref, watch } from 'vue'
     import { useI18n } from 'vue-i18n'
+    import { VCard } from 'vuetify/components/VCard'
     import AddNewButton from '@/components/common/buttons/AddNewButton.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useAuth } from '@/composables/useAuth'
     import { useOptimisticToggle } from '@/composables/useOptimisticToggle'
     import { notifyDeleteError } from '@/utils/deleteError'
@@ -139,7 +166,6 @@
     const loading = ref(true)
     const loadError = ref(false)
 
-    // SearchField's clear button sets null at runtime; the filter reads it as ''.
     const search = ref('')
     const ownerFilter = ref<number | null>(null)
     const statusFilter = ref<ApiKeyStatus | null>(null)

@@ -2,27 +2,45 @@
     <v-dialog
         v-model="isOpen"
         :max-width="maxWidth"
+        :aria-labelledby="titleId"
+        :aria-describedby="message || $slots['default'] || $slots['details'] ? messageId : undefined"
         @keydown.stop="handleDialogKeydown"
         @after-enter="focusCancelButton"
     >
-        <v-card style="min-width: min(500px, calc(100vw - 48px))">
-            <v-card-title
-                class="d-flex align-center"
-                style="white-space: normal; font-size: 1.1rem; line-height: 1.4"
-            >
-                <v-icon
+        <v-card rounded="lg">
+            <div class="confirmation-body">
+                <v-avatar
                     color="error"
-                    class="me-2"
+                    variant="tonal"
+                    rounded="lg"
+                    size="44"
+                    aria-hidden="true"
                 >
-                    {{ icon }}
-                </v-icon>
-                {{ t(titleKey) }}
-            </v-card-title>
-            <v-card-text class="text-center">
-                <slot>{{ message }}</slot>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
+                    <v-icon :icon="icon" />
+                </v-avatar>
+                <v-card-title
+                    :id="titleId"
+                    tag="h2"
+                    class="confirmation-title"
+                >
+                    {{ t(titleKey) }}
+                </v-card-title>
+                <div
+                    v-if="message || $slots['default'] || $slots['details']"
+                    :id="messageId"
+                    class="confirmation-content text-body-2"
+                >
+                    <div
+                        v-if="message || $slots['default']"
+                        class="confirmation-message"
+                        :class="{ 'text-center': confirmLabelKey === 'common.delete' }"
+                    >
+                        <slot>{{ message }}</slot>
+                    </div>
+                    <slot name="details" />
+                </div>
+            </div>
+            <v-card-actions class="confirmation-actions">
                 <v-btn
                     ref="cancelButton"
                     variant="text"
@@ -44,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-    import { computed, ref, watch } from 'vue'
+    import { computed, ref, useId } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { ICONS } from '@/config/ui-constants'
 
@@ -54,7 +72,7 @@
             message?: string
             titleKey?: string
             confirmLabelKey?: string
-            maxWidth?: string
+            maxWidth?: string | undefined
             icon?: string
         }>(),
         {
@@ -62,7 +80,7 @@
             message: '',
             titleKey: 'common.messagebox.delete',
             confirmLabelKey: 'common.delete',
-            maxWidth: '600px',
+            maxWidth: '400px',
             icon: ICONS.ALERT_CIRCLE
         }
     )
@@ -70,8 +88,8 @@
     const emit = defineEmits(['update:modelValue', 'confirm'])
 
     const { t } = useI18n()
-    const titleKey = props.titleKey
-    const confirmLabelKey = props.confirmLabelKey
+    const titleId = useId()
+    const messageId = useId()
 
     const isOpen = computed({
         get: () => props.modelValue,
@@ -107,3 +125,42 @@
         isOpen.value = false
     }
 </script>
+
+<style scoped>
+    .confirmation-body {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 16px 14px;
+        padding: 24px;
+    }
+
+    .confirmation-title {
+        margin: 0;
+        padding: 0;
+        font-size: 1.125rem;
+        font-weight: 650;
+        line-height: 1.4;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .confirmation-content {
+        grid-column: 1 / -1;
+        overflow-wrap: anywhere;
+    }
+
+    .confirmation-message {
+        padding: 8px 12px;
+        border-radius: 6px;
+        background: rgba(var(--v-theme-on-surface), 0.05);
+    }
+
+    .confirmation-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px 24px;
+        border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+    }
+</style>

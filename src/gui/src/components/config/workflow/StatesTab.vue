@@ -1,35 +1,30 @@
 <template>
-    <v-container fluid>
-        <v-card>
-            <!-- Toolbar -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <SearchField
-                            v-model="search"
-                            :width="350"
-                        />
-                    </v-col>
-                    <v-col
-                        cols="4"
-                        class="text-end"
-                    >
-                        <AddNewButton
-                            :show="canCreate"
-                            @click="addItem"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            v-model:search="search"
+            :total-count="filteredRecords.length"
+        >
+            <template #addbutton>
+                <AddNewButton
+                    :show="canCreate"
+                    @click="addItem"
+                />
+            </template>
+        </ToolbarFilter>
 
-            <!-- Data Table -->
+        <v-card class="config-table-card">
             <v-data-table
                 :headers="headers"
                 :items="filteredRecords"
                 :items-per-page="-1"
                 :search="search"
+                :row-props="editRowProps"
                 item-key="id"
-                class="elevation-1"
+                density="compact"
+                class="config-table"
             >
                 <template #item.display_name="{ item }">
                     {{ $te(`workflow.states.${item.display_name}`) ? $t(`workflow.states.${item.display_name}`) : item.display_name }}
@@ -87,7 +82,6 @@
         <ConfirmationDialog
             v-model="dialogDelete"
             :message="editedItem.display_name"
-            max-width="500"
             @confirm="deleteRecord"
         />
 
@@ -185,11 +179,12 @@
     import DialogToolbar from '@/components/common/dialogs/DialogToolbar.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
     import UnsavedChangesDialog from '@/components/common/dialogs/UnsavedChangesDialog.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import MdiIconPicker from '@/components/common/MdiIconPicker.vue'
     import { useConfigStore } from '@/stores/config'
     import { useAuth } from '@/composables/useAuth'
     import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
     import { createNewStateDefinition, updateStateDefinition, deleteStateDefinition } from '@/api/config'
     import { notifyDeleteError } from '@/utils/deleteError'
 
@@ -207,6 +202,8 @@
         title: string
         key: string
         sortable?: boolean
+        align?: 'end'
+        cellProps?: { class: string }
     }
 
     type FormValidationResult = {
@@ -243,7 +240,7 @@
         { title: t('workflow.states.description'), key: 'description' },
         { title: t('workflow.states.color'), key: 'color' },
         { title: t('workflow.states.icon'), key: 'icon' },
-        { title: t('settings.actions'), key: 'actions', sortable: false }
+        { title: t('settings.actions'), key: 'actions', sortable: false, align: 'end', cellProps: { class: 'config-table__actions' } }
     ]
 
     const canCreate = computed(() => checkPermission('CONFIG_WORKFLOW_CREATE'))
@@ -281,6 +278,15 @@
         editedIndex.value = records.indexOf(item)
         editedItem.value = { ...item }
         dialogEdit.value = true
+    }
+
+    function editRowProps({ item }: { item: StateDefinition }) {
+        if (!canUpdate.value) return {}
+        return {
+            onClick: (event: MouseEvent) => {
+                if (shouldOpenOnRowClick(event)) editItem(item)
+            }
+        }
     }
 
     function deleteItem(item: StateDefinition): void {

@@ -59,7 +59,8 @@ const mountWordCloud = (props: Record<string, unknown>) =>
             ],
             stubs: {
                 VContainer: { template: '<div><slot /></div>' },
-                VAlert: { template: '<div><slot /></div>' }
+                VAlert: { template: '<div><slot /></div>' },
+                VTooltip: true
             }
         }
     })
@@ -78,7 +79,6 @@ describe('WordCloud', () => {
         expect(wrapper.find('.word-cloud').attributes('role')).toBe('group')
         expect(wrapper.find('.word-cloud').attributes('aria-label')).toBe('Wortwolke')
         expect(wrapper.findAll('.word-cloud-item').every((item) => item.attributes('dir') === 'auto')).toBe(true)
-        expect(wrapper.find('title').text()).toBe('Suchen \u2068مصدر\u2069: 12.000 Ergebnisse')
         expect(wrapper.find('.word-cloud-container').attributes('style')).toBeUndefined()
         wrapper.unmount()
     })

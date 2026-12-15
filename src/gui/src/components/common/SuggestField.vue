@@ -18,9 +18,13 @@
                 size="small"
                 :disabled="disabled || !suggested"
                 :aria-label="tooltipText"
-                :title="tooltipText"
                 @click="applySuggested"
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="tooltipText"
+                    :disabled="!tooltipText"
+                />
                 <v-icon size="small">mdi-auto-fix</v-icon>
             </v-btn>
         </template>

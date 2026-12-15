@@ -1,5 +1,8 @@
 <template>
-    <v-container fluid>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
         <!-- Which changes users are notified of -->
         <v-card class="mb-4">
             <v-card-title class="d-flex align-center">
@@ -265,13 +268,16 @@
         </v-card>
 
         <!-- Delivery log -->
-        <v-card>
+        <v-card class="config-table-card">
             <v-card-title class="d-flex align-center">
                 <v-icon class="mr-2">mdi-history</v-icon>
                 {{ t('notification_channels.outbox_title') }}
             </v-card-title>
-            <v-card-text>
-                <div class="d-flex align-center flex-wrap ga-2 mb-3">
+            <ToolbarFilter
+                :show-search="false"
+                :total-count="outbox.length"
+            >
+                <template #prepend>
                     <v-select
                         v-model="statusFilter"
                         :items="statusItems"
@@ -283,6 +289,8 @@
                         class="status-filter"
                         data-test="status-filter"
                     />
+                </template>
+                <template #addbutton>
                     <v-btn
                         variant="text"
                         size="small"
@@ -293,51 +301,52 @@
                     >
                         {{ t('notification_channels.refresh') }}
                     </v-btn>
-                </div>
-                <v-data-table
-                    :headers="outboxHeaders"
-                    :items="outbox"
-                    :loading="loadingOutbox"
-                    :no-data-text="t('notification_channels.outbox_empty')"
-                    density="compact"
-                    data-test="outbox-table"
-                >
-                    <template #item.created_at="{ item }">
-                        {{ formatTime(asOutboxItem(item).created_at) }}
-                    </template>
-                    <template #item.event="{ item }">
-                        {{ eventLabel(asOutboxItem(item).event) }}
-                    </template>
-                    <template #item.recipient="{ item }">
-                        <bdi dir="ltr">{{ asOutboxItem(item).recipient }}</bdi>
-                    </template>
-                    <template #item.status="{ item }">
-                        <v-chip
-                            size="small"
-                            variant="tonal"
-                            :color="statusColor(asOutboxItem(item).status)"
-                            :data-test="'status-' + asOutboxItem(item).status"
-                        >
-                            {{ t('notification_channels.statuses.' + asOutboxItem(item).status) }}
-                        </v-chip>
-                    </template>
-                    <template #item.last_error="{ item }">
-                        <span class="text-caption">{{ asOutboxItem(item).last_error || '' }}</span>
-                    </template>
-                    <template #item.actions="{ item }">
-                        <v-btn
-                            v-if="canUpdate && asOutboxItem(item).status === 'failed'"
-                            size="small"
-                            variant="text"
-                            prepend-icon="mdi-replay"
-                            data-test="retry"
-                            @click="retry(asOutboxItem(item))"
-                        >
-                            {{ t('notification_channels.retry') }}
-                        </v-btn>
-                    </template>
-                </v-data-table>
-            </v-card-text>
+                </template>
+            </ToolbarFilter>
+            <v-data-table
+                :headers="outboxHeaders"
+                :items="outbox"
+                :loading="loadingOutbox"
+                :no-data-text="t('notification_channels.outbox_empty')"
+                density="compact"
+                class="config-table"
+                data-test="outbox-table"
+            >
+                <template #item.created_at="{ item }">
+                    {{ formatTime(asOutboxItem(item).created_at) }}
+                </template>
+                <template #item.event="{ item }">
+                    {{ eventLabel(asOutboxItem(item).event) }}
+                </template>
+                <template #item.recipient="{ item }">
+                    <bdi dir="ltr">{{ asOutboxItem(item).recipient }}</bdi>
+                </template>
+                <template #item.status="{ item }">
+                    <v-chip
+                        size="small"
+                        variant="tonal"
+                        :color="statusColor(asOutboxItem(item).status)"
+                        :data-test="'status-' + asOutboxItem(item).status"
+                    >
+                        {{ t('notification_channels.statuses.' + asOutboxItem(item).status) }}
+                    </v-chip>
+                </template>
+                <template #item.last_error="{ item }">
+                    <span class="text-caption">{{ asOutboxItem(item).last_error || '' }}</span>
+                </template>
+                <template #item.actions="{ item }">
+                    <v-btn
+                        v-if="canUpdate && asOutboxItem(item).status === 'failed'"
+                        size="small"
+                        variant="text"
+                        prepend-icon="mdi-replay"
+                        data-test="retry"
+                        @click="retry(asOutboxItem(item))"
+                    >
+                        {{ t('notification_channels.retry') }}
+                    </v-btn>
+                </template>
+            </v-data-table>
         </v-card>
     </v-container>
 </template>
@@ -345,6 +354,7 @@
 <script setup lang="ts">
     import { ref, computed, onMounted, watch } from 'vue'
     import StoredSecretToggle from '@/components/common/StoredSecretToggle.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useI18n } from 'vue-i18n'
     import { useAuth } from '@/composables/useAuth'
     import { useLocaleFormatters } from '@/composables/useLocaleFormatters'

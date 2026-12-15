@@ -1,12 +1,16 @@
 <template>
-    <div class="source-tab">
-        <!-- One revision of a news item as collected: pinned metadata header, scrolling body,
-             pinned link footer. Used for the single Source tab, and for each version tab of a
-             versioned item. Kept inside the root, so the component stays single-root and the
-             dialog's pane classes fall through to it. -->
-        <!-- Fixed header: metadata + article title stay pinned -->
+    <div
+        class="source-tab"
+        :class="{ 'source-tab--contained': contained }"
+        :data-detail-scroll="contained ? '' : undefined"
+        :tabindex="contained ? 0 : undefined"
+    >
+        <!-- One revision of a news item as collected, used in the Source and Version tabs. -->
         <div class="source-header">
-            <v-row class="mb-6">
+            <v-row
+                class="source-metadata"
+                :class="{ 'mb-6': !contained }"
+            >
                 <v-col
                     cols="12"
                     md="3"
@@ -98,10 +102,9 @@
             <v-divider />
         </div>
 
-        <!-- Scrollable body: only the article content scrolls -->
         <div
             class="source-body"
-            data-detail-scroll
+            :data-detail-scroll="contained ? undefined : ''"
         >
             <div
                 class="text-body-2 text-medium-emphasis"
@@ -109,7 +112,6 @@
             />
         </div>
 
-        <!-- Fixed footer: link stays pinned -->
         <div
             v-if="link"
             class="source-footer"
@@ -155,6 +157,7 @@
             author?: string | null | undefined
             content?: string | null | undefined
             link?: string | null | undefined
+            contained?: boolean
             /** When a newer version replaced this one; set only for older versions. */
             superseded?: string | null | undefined
         }>(),
@@ -165,6 +168,7 @@
             author: null,
             content: null,
             link: null,
+            contained: false,
             superseded: null
         }
     )
@@ -219,6 +223,47 @@
     .source-footer {
         flex: 0 0 auto;
         padding: 0 24px 24px;
+    }
+
+    /* A split pane can be both narrow and short. Scroll the metadata, article and link
+       together so none of them can squeeze the article out of view. */
+    .source-tab--contained {
+        container: contained-source / inline-size;
+        overflow-y: auto;
+        overflow-wrap: anywhere;
+    }
+
+    .source-tab--contained .source-header {
+        padding: 16px 16px 0;
+    }
+
+    .source-tab--contained .source-body {
+        flex: 0 0 auto;
+        overflow: visible;
+        padding-inline: 16px;
+    }
+
+    .source-tab--contained .source-footer {
+        padding: 0 16px 16px;
+    }
+
+    .source-tab--contained .source-metadata {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px 16px;
+        margin: 0 0 12px;
+    }
+
+    @container contained-source (max-width: 640px) {
+        .source-tab--contained .source-metadata {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @container contained-source (max-width: 260px) {
+        .source-tab--contained .source-metadata {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 
     /* Collected content is injected by v-html, so it carries no scope attribute - :deep()

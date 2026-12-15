@@ -15,6 +15,7 @@ from http import HTTPStatus
 import requests
 import sseclient
 from managers import sse_manager
+from managers.db_manager import db
 from managers.log_manager import logger
 from model.news_item import NewsItemAggregate
 from model.remote import RemoteNode
@@ -64,6 +65,8 @@ class EventThread(threading.Thread):
                     return
                 client = sseclient.SSEClient(response)
                 for event in client.events():
+                    if self.event_handler.is_set():
+                        return
                     try:
                         data = json.loads(event.data)
                         logger.debug(f"SSE event received: {event.event}, data: {data}")
@@ -173,6 +176,26 @@ def connect_to_node(node_id: int) -> tuple[dict, HTTPStatus]:
     return access_info, status_code
 
 
+def set_node_enabled(node_id: int, *, enabled: bool) -> bool:
+    """Switch a remote node without rewriting its connection and sync settings.
+
+    Args:
+        node_id (int): ID of the remote node to switch.
+        enabled (bool): Whether the remote node is enabled.
+
+    Returns:
+        (bool): False when the node does not exist.
+    """
+    remote_node = RemoteNode.find(node_id)
+    if remote_node is None:
+        return False
+    remote_node.enabled = enabled
+    if not enabled:
+        remote_node.event_id = None
+    db.session.commit()
+    return True
+
+
 def disconnect_from_node(node_id: int) -> None:
     """Disconnect from a remote node by its ID.
 
@@ -180,7 +203,11 @@ def disconnect_from_node(node_id: int) -> None:
         node_id (int): The ID of the remote node to disconnect from.
     """
     remote_node = RemoteNode.find(node_id)
-    RemoteApi(remote_node.remote_url, remote_node.api_key).disconnect()
+    if remote_node is None:
+        return
+    disconnect_from_events(remote_node)
+    if remote_node.remote_url and remote_node.api_key:
+        RemoteApi(remote_node.remote_url, remote_node.api_key).disconnect()
 
 
 def initialize(app: Flask) -> None:

@@ -55,15 +55,20 @@
                             v-if="values.length > 1 && !language"
                             class="reorder-controls d-flex align-center"
                         >
-                            <v-icon
-                                class="drag-handle"
-                                size="small"
-                                draggable="true"
-                                :title="$t('report_item.tooltip.drag_to_reorder')"
-                                :icon="ICONS.DRAG_HANDLE"
-                                @dragstart="onDragStart(index, $event)"
-                                @dragend="onDragEnd"
-                            />
+                            <v-tooltip :text="$t('report_item.tooltip.drag_to_reorder')">
+                                <template #activator="{ props: tooltipProps }">
+                                    <v-icon
+                                        v-bind="tooltipProps"
+                                        class="drag-handle"
+                                        size="small"
+                                        draggable="true"
+                                        :aria-label="$t('report_item.tooltip.drag_to_reorder')"
+                                        :icon="ICONS.DRAG_HANDLE"
+                                        @dragstart="onDragStart(index, $event)"
+                                        @dragend="onDragEnd"
+                                    />
+                                </template>
+                            </v-tooltip>
                             <span class="string-number text--disabled">{{ index + 1 }}.</span>
                             <div class="reorder-arrows d-flex flex-column ms-1">
                                 <v-btn
@@ -72,18 +77,30 @@
                                     size="x-small"
                                     :icon="ICONS.ARROW_UP"
                                     :disabled="index === 0 || value.locked === true"
-                                    :title="$t('report_item.tooltip.move_up')"
+                                    :aria-label="$t('report_item.tooltip.move_up')"
                                     @click="moveUp(index)"
-                                />
+                                >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="$t('report_item.tooltip.move_up')"
+                                        :disabled="!$t('report_item.tooltip.move_up')"
+                                    />
+                                </v-btn>
                                 <v-btn
                                     variant="text"
                                     density="compact"
                                     size="x-small"
                                     :icon="ICONS.ARROW_DOWN"
                                     :disabled="index === values.length - 1 || value.locked === true"
-                                    :title="$t('report_item.tooltip.move_down')"
+                                    :aria-label="$t('report_item.tooltip.move_down')"
                                     @click="moveDown(index)"
-                                />
+                                >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="$t('report_item.tooltip.move_down')"
+                                        :disabled="!$t('report_item.tooltip.move_down')"
+                                    />
+                                </v-btn>
                             </div>
                         </div>
                     </template>
@@ -99,6 +116,8 @@
                             :class="getLockedStyle(index)"
                             :disabled="value.locked || !canModify"
                             @focus="onFocus(index)"
+                            @focusin="trackSelection(index)"
+                            @selectionchange.self="trackSelection(index)"
                             @blur="onFieldBlur(index)"
                             @keyup="onFieldKeyUp(index)"
                             @click="trackSelection(index)"
@@ -120,10 +139,15 @@
                                     :href="value.value ?? undefined"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    :title="$t('report_item.tooltip.open_link')"
+                                    :aria-label="$t('report_item.tooltip.open_link')"
                                     @mousedown.stop
                                     @click.stop
                                 >
+                                    <v-tooltip
+                                        activator="parent"
+                                        :text="$t('report_item.tooltip.open_link')"
+                                        :disabled="!$t('report_item.tooltip.open_link')"
+                                    />
                                     <v-icon>{{ ICONS.OPEN }}</v-icon>
                                 </v-btn>
                                 <AttributeFieldDeleteButton
@@ -135,6 +159,7 @@
                         <ReferencePreview
                             v-if="references.enabled"
                             :text="value.value"
+                            :active-key="activeCitation(index)"
                             :resolve="references.resolve"
                         />
                     </template>
@@ -210,7 +235,7 @@
         moveUp,
         moveDown
     } = useAttributes(props)
-    const { references, setField, trackSelection, cite } = useCitingField(() => props.values, onEdit)
+    const { references, setField, trackSelection, activeCitation, cite } = useCitingField(() => props.values, onEdit)
 
     // The caret is remembered on the way, so a citation can be inserted where it was.
     const onFieldBlur = (index: number) => {

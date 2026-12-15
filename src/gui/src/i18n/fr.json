@@ -1149,6 +1149,7 @@
         "decimal_error": "La valeur doit être un nombre décimal valide !",
         "integer_range_error": "La valeur doit être un entier compris entre {min} et {max} !",
         "length_range_error": "La valeur doit comporter entre {min} et {max} caractères !",
+        "reset_to_default": "Rétablir la valeur par défaut",
         "default_value_with_value": "Valeur par défaut : {value}",
         "input_too_long": "La valeur comporte {count} caractères ; le maximum est de {max}.",
         "language_name_with_code": "{name} ({code})",
@@ -1334,7 +1335,7 @@
         "processing_items": "Traitement de {count} élément… | Traitement de {count} éléments…",
         "deleting_items": "Suppression de {count} élément… | Suppression de {count} éléments…",
         "messagebox": {
-            "delete": "Voulez-vous vraiment supprimer l’élément suivant ?",
+            "delete": "Supprimer l’élément ?",
             "delete_confirm": "Voulez-vous vraiment supprimer « {name} » ?",
             "delete_confirm_item": "Voulez-vous vraiment supprimer cet élément ?",
             "remove": "Voulez-vous vraiment retirer l’élément suivant ?"
@@ -1363,6 +1364,7 @@
         "groups": {
             "tab_description": "Vous pouvez gérer ici les groupes de sources OSINT.",
             "add_new": "Ajouter un groupe de sources OSINT",
+            "add_group": "Ajouter un groupe de sources",
             "edit": "Modifier le groupe de sources OSINT",
             "error": "Impossible d’enregistrer ce groupe de sources OSINT",
             "name": "Nom",
@@ -1381,6 +1383,7 @@
         "sources": {
             "tab_description": "Vous pouvez gérer ici les sources OSINT.",
             "add_new": "Ajouter une source OSINT",
+            "add_source": "Ajouter une source",
             "edit": "Modifier la source OSINT",
             "node": "Nœud Collector",
             "collector": "Collector",
@@ -1443,6 +1446,7 @@
         "nodes": {
             "tab_description": "Vous pouvez gérer ici les nœuds Collector.",
             "add_new": "Ajouter un nœud Collector",
+            "add_collector": "Ajouter un Collector",
             "edit": "Modifier le nœud Collector",
             "error": "Impossible de se connecter au nœud Collector",
             "name": "Nom",

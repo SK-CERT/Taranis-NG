@@ -146,7 +146,7 @@ const ConfirmationDialogStub = {
     name: 'ConfirmationDialog',
     props: { modelValue: Boolean, titleKey: { type: String, default: '' } },
     emits: ['confirm', 'update:modelValue'],
-    template: '<div v-if="modelValue" :data-test="`dialog-${titleKey}`"><slot /></div>'
+    template: '<div v-if="modelValue" :data-test="`dialog-${titleKey}`"><slot /><slot name="details" /></div>'
 }
 
 // The product preset's one format, with the language of the templates it renders in.

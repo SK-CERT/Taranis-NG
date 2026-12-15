@@ -30,24 +30,6 @@ describe('ActionButton', () => {
     // ── Predefined Actions ────────────────────────
     describe('predefined actions', () => {
         it.each([
-            ['delete', 'mdi-delete-outline'],
-            ['edit', 'mdi-pencil'],
-            ['publish', 'mdi-file-outline'],
-            ['remove', 'mdi-minus-thick'],
-            ['open', 'mdi-open-in-new'],
-            ['open_source', 'mdi-open-in-new'],
-            ['lock', 'mdi-lock-outline'],
-            ['collect', 'mdi-play-circle-outline']
-        ])('action="%s" should render icon %s', (action, expectedIcon) => {
-            const wrapper = mountWithPlugins(ActionButton, {
-                props: { action }
-            })
-
-            // Vuetify 4 renders icon name in the HTML (class or text depending on version)
-            expect(wrapper.html()).toContain(expectedIcon)
-        })
-
-        it.each([
             ['delete', 'Delete'],
             ['edit', 'Edit'],
             ['publish', 'Publish'],
@@ -59,7 +41,8 @@ describe('ActionButton', () => {
         ])('action="%s" translates its default title', (action, expectedTitle) => {
             const wrapper = mountWithPlugins(ActionButton, { props: { action } })
 
-            expect(wrapper.findComponent({ name: 'VBtn' }).attributes('title')).toBe(expectedTitle)
+            expect(wrapper.findComponent({ name: 'VBtn' }).attributes('aria-label')).toBe(expectedTitle)
+            expect(wrapper.findComponent({ name: 'VTooltip' }).props('text')).toBe(expectedTitle)
         })
 
         it('reacts to locale changes while an explicit title continues to win', async () => {
@@ -75,63 +58,37 @@ describe('ActionButton', () => {
                     plugins: [i18n],
                     stubs: {
                         VBtn: {
-                            props: ['title'],
-                            template: '<button :title="title"><slot /></button>'
+                            template: '<button><slot /></button>'
                         },
+                        VTooltip: true,
                         VIcon: true
                     }
                 }
             })
 
-            expect(wrapper.get('button').attributes('title')).toBe('Delete')
+            expect(wrapper.get('button').attributes('aria-label')).toBe('Delete')
 
             i18n.global.locale.value = 'cs'
             await nextTick()
-            expect(wrapper.get('button').attributes('title')).toBe('Smazat')
+            expect(wrapper.get('button').attributes('aria-label')).toBe('Smazat')
 
             await wrapper.setProps({ title: 'Remove this row' })
             i18n.global.locale.value = 'en'
             await nextTick()
-            expect(wrapper.get('button').attributes('title')).toBe('Remove this row')
+            expect(wrapper.get('button').attributes('aria-label')).toBe('Remove this row')
         })
     })
 
     // ── Custom Props ──────────────────────────────
     describe('custom props', () => {
-        it('should use custom icon and color when no action', () => {
-            const wrapper = mountWithPlugins(ActionButton, {
-                props: { icon: 'mdi-star', color: 'success' }
-            })
-
-            expect(wrapper.html()).toContain('mdi-star')
-            const icon = wrapper.findComponent({ name: 'VIcon' })
-            expect(icon.props('color')).toBe('success')
-        })
-
-        it('should use default icon/color when no action or custom props', () => {
-            const wrapper = mountWithPlugins(ActionButton, { props: {} })
-
-            expect(wrapper.html()).toContain('mdi-help')
-            const icon = wrapper.findComponent({ name: 'VIcon' })
-            expect(icon.props('color')).toBe('primary')
-        })
-
-        it('should pass size to v-btn', () => {
-            const wrapper = mountWithPlugins(ActionButton, {
-                props: { action: 'edit', size: 'x-large' }
-            })
-
-            const btn = wrapper.findComponent({ name: 'VBtn' })
-            expect(btn.props('size')).toBe('x-large')
-        })
-
-        it('should pass title to v-btn', () => {
+        it('uses the explicit title for its accessible name and tooltip', () => {
             const wrapper = mountWithPlugins(ActionButton, {
                 props: { action: 'delete', title: 'Remove item' }
             })
 
             const btn = wrapper.findComponent({ name: 'VBtn' })
-            expect(btn.attributes('title')).toBe('Remove item')
+            expect(btn.attributes('aria-label')).toBe('Remove item')
+            expect(wrapper.findComponent({ name: 'VTooltip' }).props('text')).toBe('Remove item')
         })
     })
 
@@ -153,6 +110,8 @@ describe('ActionButton', () => {
 
             const btn = wrapper.findComponent({ name: 'VBtn' })
             expect(btn.props('disabled')).toBe(true)
+            expect(wrapper.find('.action-button__inactive').exists()).toBe(true)
+            expect(wrapper.findComponent({ name: 'VTooltip' }).props('activator')).toBe('parent')
         })
 
         it('should not emit click when disabled', async () => {

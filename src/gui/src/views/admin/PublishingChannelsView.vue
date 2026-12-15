@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
@@ -19,13 +19,13 @@
 
         <!-- Content -->
         <ContentData
-            :items="configStore.publishingChannels.items"
-            card-item="CardCompact"
+            :items="configStore.publishingChannels.items as PublishingChannelItem[]"
+            update-permission="CONFIG_PUBLISHING_CHANNEL_UPDATE"
+            :extra-columns="[{ key: 'item_name', label: 'publishers.channels.publisher' }]"
             delete-permission="CONFIG_PUBLISHING_CHANNEL_DELETE"
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
-            @refresh="loadData"
         />
     </v-container>
 </template>

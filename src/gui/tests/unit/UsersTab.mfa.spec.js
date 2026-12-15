@@ -102,7 +102,12 @@ describe('UsersTab - second factors', () => {
         const wrapper = await mountTab()
         const totp = rowOf(wrapper, 'both').get('[data-test="user-mfa-totp"]')
 
-        expect(totp.attributes('title')).toBe('Authenticator app (TOTP)')
+        expect(
+            rowOf(wrapper, 'both')
+                .findAllComponents({ name: 'VTooltip' })
+                .find((tooltip) => tooltip.find('[data-test="user-mfa-totp"]').exists())
+                .props('text')
+        ).toBe('Authenticator app (TOTP)')
         expect(totp.attributes('aria-label')).toBe('Authenticator app (TOTP)')
     })
 
@@ -112,11 +117,11 @@ describe('UsersTab - second factors', () => {
 
         expect(passkeyIcons(rowOf(wrapper, 'both'))).toHaveLength(3)
         expect(yubikey.get('img').attributes('src')).toBe(ICON)
-        expect(yubikey.attributes('title')).toBe('YubiKey 5 Series')
+        expect(yubikey.findComponent({ name: 'VTooltip' }).props('text')).toBe('YubiKey 5 Series')
         expect(yubikey.attributes('aria-label')).toBe('YubiKey 5 Series')
         expect(unlisted.find('img').exists()).toBe(false)
-        expect(unlisted.attributes('title')).toBe(`AAGUID ${UNLISTED}`)
-        expect(legacy.attributes('title')).toBe('Not recorded')
+        expect(unlisted.findComponent({ name: 'VTooltip' }).props('text')).toBe(`AAGUID ${UNLISTED}`)
+        expect(legacy.findComponent({ name: 'VTooltip' }).props('text')).toBe('Not recorded')
         // Icons only: no names or AAGUIDs written out in the table.
         expect(rowOf(wrapper, 'both').text()).not.toContain('YubiKey 5 Series')
         expect(rowOf(wrapper, 'both').text()).not.toContain(YUBIKEY)

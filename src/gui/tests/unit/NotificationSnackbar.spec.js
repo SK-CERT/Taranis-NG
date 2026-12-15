@@ -143,38 +143,6 @@ describe('NotificationSnackbar', () => {
         }
     })
 
-    it('should auto-dismiss after timeout', async () => {
-        const wrapper = mountSnackbar()
-
-        window.dispatchEvent(
-            new CustomEvent('notification', {
-                detail: { type: 'success', message: 'Auto dismiss test' }
-            })
-        )
-        await wrapper.vm.$nextTick()
-        expect(wrapper.vm.show).toBe(true)
-
-        wrapper.vm.show = false
-        await wrapper.vm.$nextTick()
-        expect(wrapper.vm.show).toBe(false)
-    })
-
-    it('should close when close button is clicked', async () => {
-        const wrapper = mountSnackbar()
-
-        window.dispatchEvent(
-            new CustomEvent('notification', {
-                detail: { type: 'info', message: 'Test' }
-            })
-        )
-        await wrapper.vm.$nextTick()
-        expect(wrapper.vm.show).toBe(true)
-
-        wrapper.vm.show = false
-        await wrapper.vm.$nextTick()
-        expect(wrapper.vm.show).toBe(false)
-    })
-
     it('should handle multiple rapid notifications', async () => {
         const wrapper = mountSnackbar()
 

@@ -4,14 +4,14 @@ import { mountWithPlugins } from '../helpers/mount-helpers'
 import CiteMenu from '@/components/common/links/CiteMenu.vue'
 import type { CitableLink, ExternalLink } from '@/utils/linkReferences'
 
-// The menu renders inline, so its items can be clicked; the activator opens it.
+// The menu renders inline, so its items can be clicked; the activator toggles it.
 const VMenuStub = {
     name: 'VMenu',
     props: ['modelValue', 'disabled'],
     emits: ['update:modelValue'],
     template:
         '<div class="menu-stub" :data-open="String(!!modelValue)">' +
-        '<slot name="activator" :props="{ onClick: () => $emit(\'update:modelValue\', true) }" /><slot /></div>'
+        '<slot name="activator" :props="{ onClick: () => $emit(\'update:modelValue\', !modelValue) }" /><slot /></div>'
 }
 
 const ownLinks = (count: number): CitableLink[] =>
@@ -98,18 +98,24 @@ describe('CiteMenu', () => {
         expect(wrapper.find('.menu-stub').attributes('data-open')).toBe('false')
     })
 
-    it('cites a clicked link and closes; a new opening starts with an empty search', async () => {
-        const groups = [{ title: 'Report', links: [{ key: 'rep001', url: 'https://report.example/a' }] }]
-        const wrapper = mountMenu(ownLinks(8), groups)
-        await wrapper.find('[data-test="cite-menu"]').trigger('click')
-        await search(wrapper, 'report.example')
+    it('keeps the filtered menu open across link clicks and clears the search on reopening', async () => {
+        const external = { key: 'rep001', url: 'https://report.example/nvd' }
+        const wrapper = mountMenu([...ownLinks(7), NVD], [{ title: 'Report', links: [external] }])
+        const activator = wrapper.find('[data-test="cite-menu"]')
+        await activator.trigger('click')
+        await search(wrapper, 'nvd')
+
+        await wrapper.find('[data-test="cite-link"]').trigger('click')
+        expect(wrapper.emitted('pick')).toEqual([[NVD]])
+        expect(wrapper.find('.menu-stub').attributes('data-open')).toBe('true')
 
         await wrapper.find('[data-test="cite-external-link"]').trigger('click')
+        expect(wrapper.emitted('pick-external')).toEqual([[external]])
+        expect(wrapper.find('.menu-stub').attributes('data-open')).toBe('true')
+        expect(offered(wrapper)).toHaveLength(1)
 
-        expect(wrapper.emitted('pick-external')).toEqual([[groups[0]!.links[0]]])
-        expect(wrapper.find('.menu-stub').attributes('data-open')).toBe('false')
-
-        await wrapper.find('[data-test="cite-menu"]').trigger('click')
+        await activator.trigger('click')
+        await activator.trigger('click')
         expect(offered(wrapper)).toHaveLength(8)
     })
 })

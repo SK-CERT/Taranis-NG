@@ -3,6 +3,20 @@ import { computed, ref } from 'vue'
 import type { UserClaims } from '@/types/auth'
 import type { PermissionKey } from '@/types/permissions'
 
+const REPORT_PANE_SPLIT_KEY = 'taranis-report-pane-split'
+export const REPORT_PANE_SPLIT_MIN = 20
+export const REPORT_PANE_SPLIT_MAX = 80
+
+function readReportPaneSplit(): number {
+    try {
+        const stored = Number(localStorage.getItem(REPORT_PANE_SPLIT_KEY))
+        if (stored >= REPORT_PANE_SPLIT_MIN && stored <= REPORT_PANE_SPLIT_MAX) return stored
+    } catch {
+        // The browser may block access to local storage.
+    }
+    return 50
+}
+
 type UserState = {
     id: string | number
     name: string
@@ -23,6 +37,7 @@ export const useUserStore = defineStore('user', () => {
 
     // Keep the existing key spelling for backward compatibility.
     const verticalView = ref(localStorage.getItem('TNGVericalView') === 'true' || false)
+    const reportPaneSplit = ref(readReportPaneSplit())
 
     // Getters
     const userId = computed(() => user.value.id)
@@ -51,10 +66,20 @@ export const useUserStore = defineStore('user', () => {
         localStorage.setItem('TNGVericalView', String(value))
     }
 
+    function setReportPaneSplit(value: number): void {
+        reportPaneSplit.value = value
+        try {
+            localStorage.setItem(REPORT_PANE_SPLIT_KEY, String(value))
+        } catch {
+            // The new split remains usable for the current page.
+        }
+    }
+
     return {
         // State
         user,
         verticalView,
+        reportPaneSplit,
 
         // Getters
         userId,
@@ -65,6 +90,7 @@ export const useUserStore = defineStore('user', () => {
         // Actions
         setUser,
         clearUser,
-        setVerticalView
+        setVerticalView,
+        setReportPaneSplit
     }
 })

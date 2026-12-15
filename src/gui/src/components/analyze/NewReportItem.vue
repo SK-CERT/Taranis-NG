@@ -140,6 +140,7 @@
                 <v-toolbar
                     color="primary"
                     dark
+                    class="report-toolbar"
                     data-dialog="report-item"
                 >
                     <v-btn
@@ -156,61 +157,68 @@
                         <span v-else>{{ t('report_item.edit') }}</span>
                     </v-toolbar-title>
 
-                    <v-spacer />
+                    <div class="report-toolbar__controls">
+                        <v-btn
+                            icon
+                            variant="text"
+                            :aria-label="t('report_item.side_by_side')"
+                            :aria-pressed="verticalView"
+                            @click="verticalView = !verticalView"
+                        >
+                            <v-icon
+                                icon="mdi-view-split-vertical"
+                                :class="{ 'opacity-60': !verticalView }"
+                            />
+                            <v-tooltip
+                                activator="parent"
+                                :text="t('report_item.side_by_side')"
+                                location="bottom"
+                            />
+                        </v-btn>
 
-                    <v-switch
-                        v-model="verticalView"
-                        hide-details
-                        density="compact"
-                        :label="t('report_item.side_by_side')"
-                        class="mt-5"
-                    />
+                        <ContentLanguageSelect
+                            :model-value="report_language"
+                            :label="t('report_item.translation.source_language')"
+                            :disabled="!canModify || readOnly || isCvd"
+                            class="report-toolbar__language"
+                            data-test="report-source-language"
+                            @update:model-value="changeSourceLanguage"
+                        />
 
-                    <v-spacer />
+                        <StateSelector
+                            v-if="available_states.length > 0"
+                            v-model="report_item.state_id"
+                            :available-states="available_states"
+                            :label="t('report_item.state')"
+                            :disabled="!canModify"
+                            class="report-toolbar__state"
+                            @update:model-value="saveReportItem('state_id')"
+                        />
 
-                    <ContentLanguageSelect
-                        :model-value="report_language"
-                        :label="t('report_item.translation.source_language')"
-                        :disabled="!canModify || readOnly || isCvd"
-                        class="me-4"
-                        data-test="report-source-language"
-                        @update:model-value="changeSourceLanguage"
-                    />
-
-                    <StateSelector
-                        v-if="available_states.length > 0"
-                        v-model="report_item.state_id"
-                        :available-states="available_states"
-                        :label="t('report_item.state')"
-                        :disabled="!canModify"
-                        class="me-4"
-                        @update:model-value="saveReportItem('state_id')"
-                    />
-
-                    <v-btn
-                        v-if="!edit"
-                        variant="text"
-                        @click="addReportItem"
-                    >
-                        <v-icon start> mdi-content-save </v-icon>
-                        <span>{{ t('common.save') }}</span>
-                    </v-btn>
+                        <v-btn
+                            v-if="!edit"
+                            variant="text"
+                            @click="addReportItem"
+                        >
+                            <v-icon start> mdi-content-save </v-icon>
+                            <span>{{ t('common.save') }}</span>
+                        </v-btn>
+                    </div>
                 </v-toolbar>
 
-                <!-- Row fills the space left below the toolbar; columns scroll internally so the
-                     toolbar stays fixed and there is no overflow when the form is empty. -->
-                <v-row
-                    class="flex-grow-1"
-                    style="min-height: 0"
+                <div
+                    ref="reportPanes"
+                    class="report-panes"
                 >
-                    <v-col
-                        :cols="verticalView ? 6 : 12"
-                        style="height: 100%; overflow-y: auto"
+                    <div
+                        :id="reportPaneId"
+                        class="report-panes__form"
                     >
                         <!-- Languages: the report's own (chosen in the toolbar), and its report type's variants -->
                         <div
                             v-if="edit && variantLanguages.length > 0"
                             class="d-flex align-center flex-wrap ga-2 px-4 pt-2"
+                            :class="{ 'pe-2': verticalView }"
                             data-test="report-languages"
                         >
                             <v-tabs
@@ -250,6 +258,7 @@
                         <div
                             v-if="translation_job.running"
                             class="px-4 pt-2"
+                            :class="{ 'pe-2': verticalView }"
                             data-test="translation-progress"
                         >
                             <v-progress-linear
@@ -266,6 +275,7 @@
                         <ReportItemTranslation
                             v-if="edit && active_language !== 'source' && report_language && report_item.id"
                             :key="active_language"
+                            :class="{ 'pe-2': verticalView }"
                             :report-item-id="report_item.id"
                             :language="active_language"
                             :title="report_item.title"
@@ -287,6 +297,7 @@
                             v-show="active_language === 'source'"
                             ref="formRef"
                             class="pa-4"
+                            :class="{ 'pe-2': verticalView }"
                             @submit.prevent="addReportItem"
                         >
                             <v-row>
@@ -337,10 +348,13 @@
                                         variant="tonal"
                                         prepend-icon="mdi-office-building"
                                         class="mt-1 me-1"
-                                        :title="t('gna.organization.report_organization_hint')"
                                         data-test="report-item-cvd-organization-chip"
                                     >
                                         <bdi dir="auto">{{ cvd_organization.name }}</bdi>
+                                        <v-tooltip
+                                            activator="parent"
+                                            :text="t('gna.organization.report_organization_hint')"
+                                        />
                                     </v-chip>
                                     <!-- A CVD Report's GCVE identifier, given when it was created. -->
                                     <v-chip
@@ -350,11 +364,14 @@
                                         variant="tonal"
                                         prepend-icon="mdi-identifier"
                                         class="mt-1"
-                                        :title="t('gna.copy_gcve_id')"
                                         data-test="report-item-gcve-id"
                                         @click="copyGcveId"
                                     >
                                         {{ gcve_id }}
+                                        <v-tooltip
+                                            activator="parent"
+                                            :text="t('gna.copy_gcve_id')"
+                                        />
                                     </v-chip>
                                     <!-- Its CVE ID, reserved through the CVE Services account, and where its record stands. -->
                                     <div
@@ -368,11 +385,13 @@
                                             :color="cveColor"
                                             variant="tonal"
                                             prepend-icon="mdi-shield-star-outline"
-                                            :title="cve_status.last_error || cve_status.rejected_reason || ''"
                                             data-test="report-item-cve-id"
                                         >
-                                            <bdi dir="ltr">{{ cve_status.cve_id }}</bdi
-                                            >&nbsp;·&nbsp;{{ t('gna.cve.state.' + cveStateKey) }}
+                                            <bdi dir="ltr">{{ cve_status.cve_id }}</bdi>&nbsp;·&nbsp;{{ t('gna.cve.state.' + cveStateKey) }}
+                                            <v-tooltip
+                                                activator="parent"
+                                                :text="cve_status.last_error || cve_status.rejected_reason || ''"
+                                            />
                                         </v-chip>
                                         <v-btn
                                             v-if="canReserveCve"
@@ -574,11 +593,14 @@
                                                                 <template v-if="isRequiredField(attribute_item.attribute_group_item)">
                                                                     <span
                                                                         class="required-mark"
-                                                                        :title="t('error.required')"
                                                                         aria-hidden="true"
                                                                         data-test="report-item-required-mark"
-                                                                        >*</span
-                                                                    >
+                                                                        >*
+                                                                        <v-tooltip
+                                                                            activator="parent"
+                                                                            :text="t('error.required')"
+                                                                        />
+                                                                    </span>
                                                                     <span class="d-sr-only">{{ t('error.required') }}</span>
                                                                 </template>
                                                                 <!-- Only the GCVE record carries it (x_gcve); a CVE record does not. -->
@@ -588,10 +610,13 @@
                                                                     variant="tonal"
                                                                     color="primary"
                                                                     class="ms-2 flex-shrink-0"
-                                                                    :title="t('gna.field_gcve_only')"
                                                                     data-test="report-item-gcve-only"
-                                                                    >{{ GCVE_LABEL }}</v-chip
-                                                                >
+                                                                    >{{ GCVE_LABEL }}
+                                                                    <v-tooltip
+                                                                        activator="parent"
+                                                                        :text="t('gna.field_gcve_only')"
+                                                                    />
+                                                                </v-chip>
                                                                 <v-tooltip
                                                                     v-if="attribute_item.attribute_group_item.description"
                                                                     location="top"
@@ -632,7 +657,7 @@
                                                                         v-if="!!attribute_item.attribute_group_item.ai_provider_id"
                                                                         variant="text"
                                                                         size="small"
-                                                                        :title="t('report_item.tooltip.auto_generate')"
+                                                                        :aria-label="t('report_item.tooltip.auto_generate')"
                                                                         @click="autoGenerate(attribute_item.attribute_group_item.id)"
                                                                     >
                                                                         <v-icon>
@@ -641,6 +666,10 @@
                                                                                 'mdi-creation'
                                                                             }}
                                                                         </v-icon>
+                                                                        <v-tooltip
+                                                                            activator="parent"
+                                                                            :text="t('report_item.tooltip.auto_generate')"
+                                                                        />
                                                                     </v-btn>
                                                                 </v-col>
                                                             </v-row>
@@ -675,13 +704,30 @@
                                 </v-col>
                             </v-row>
                         </v-form>
-                    </v-col>
+                    </div>
 
-                    <v-col
+                    <div
                         v-if="verticalView"
-                        :cols="6"
-                        style="height: 100%"
-                        class="pa-5 taranis-ng-vertical-view"
+                        ref="paneDivider"
+                        class="report-panes__divider"
+                        role="separator"
+                        tabindex="0"
+                        aria-orientation="vertical"
+                        :aria-controls="reportPaneId"
+                        :aria-label="t('report_item.side_by_side')"
+                        :aria-valuemin="REPORT_PANE_SPLIT_MIN"
+                        :aria-valuemax="REPORT_PANE_SPLIT_MAX"
+                        @pointerdown="startPaneResize"
+                        @pointermove="movePaneResize"
+                        @pointerup="finishPaneResize"
+                        @pointercancel="cancelPaneResize"
+                        @lostpointercapture="cancelPaneResize"
+                        @keydown="resizePanesWithKeyboard"
+                    />
+
+                    <div
+                        v-if="verticalView"
+                        class="taranis-ng-vertical-view"
                     >
                         <NewsItemSelector
                             ref="newsItemSelectorRef"
@@ -693,8 +739,8 @@
                             :vertical-view="true"
                             @items-changed="updateNewsItemAggregates"
                         />
-                    </v-col>
-                </v-row>
+                    </div>
+                </div>
             </v-card>
         </v-dialog>
 
@@ -790,14 +836,15 @@
 
 <script setup lang="ts">
     import type { AxiosError } from 'axios'
-    import { ref, computed, watch, watchEffect, onMounted, onUnmounted, reactive, toRaw } from 'vue'
+    import { ref, computed, watch, watchEffect, onMounted, onUnmounted, reactive, toRaw, useId } from 'vue'
     import { useI18n } from 'vue-i18n'
     import { useRoute, useRouter } from 'vue-router'
+    import { useLocale } from 'vuetify'
     import { useAuth } from '@/composables/useAuth'
     import { ICONS } from '@/config/ui-constants'
     import { useAnalyzeStore } from '@/stores/analyze'
     import { useSettingsStore } from '@/stores/settings'
-    import { useUserStore } from '@/stores/user'
+    import { REPORT_PANE_SPLIT_MAX, REPORT_PANE_SPLIT_MIN, useUserStore } from '@/stores/user'
     import { Settings } from '@/types/settings'
 
     import {
@@ -1173,6 +1220,86 @@
         get: () => userStore.verticalView,
         set: (value) => userStore.setVerticalView(value)
     })
+
+    const reportPaneId = useId()
+    const reportPanes = ref<HTMLElement | null>(null)
+    const paneDivider = ref<HTMLElement | null>(null)
+    const { isRtl } = useLocale()
+    const splitDrag = ref<{ pointerId: number; startX: number; startSplit: number; width: number; split: number } | null>(null)
+    const paneSplit = computed(() => splitDrag.value?.split ?? userStore.reportPaneSplit)
+    const clampPaneSplit = (value: number) => Math.min(REPORT_PANE_SPLIT_MAX, Math.max(REPORT_PANE_SPLIT_MIN, Math.round(value * 10) / 10))
+
+    // Keep drag updates out of the card's render effect, which also renders the whole report form.
+    watchEffect(() => {
+        const panes = reportPanes.value
+        if (!panes) return
+        const divider = paneDivider.value
+        if (!divider) {
+            panes.style.gridTemplateColumns = ''
+            return
+        }
+        const split = paneSplit.value
+        panes.style.gridTemplateColumns = `minmax(0, ${split}fr) 8px minmax(0, ${100 - split}fr)`
+        divider.setAttribute('aria-valuenow', String(split))
+    })
+
+    watch([verticalView, visible], ([splitEnabled, open]) => {
+        if (!splitEnabled || !open) splitDrag.value = null
+    })
+
+    function startPaneResize(event: PointerEvent): void {
+        if (event.button !== 0 || splitDrag.value) return
+
+        const divider = event.currentTarget as HTMLElement
+        const width = (divider.parentElement?.clientWidth ?? 0) - divider.offsetWidth
+        if (width <= 0) return
+
+        divider.setPointerCapture(event.pointerId)
+        splitDrag.value = { pointerId: event.pointerId, startX: event.clientX, startSplit: paneSplit.value, width, split: paneSplit.value }
+    }
+
+    function movePaneResize(event: PointerEvent): void {
+        const drag = splitDrag.value
+        if (drag?.pointerId !== event.pointerId) return
+
+        const delta = event.clientX - drag.startX
+        const change = (delta / drag.width) * 100
+        drag.split = clampPaneSplit(drag.startSplit + (isRtl.value ? -change : change))
+    }
+
+    function finishPaneResize(event: PointerEvent): void {
+        if (splitDrag.value?.pointerId !== event.pointerId) return
+
+        userStore.setReportPaneSplit(splitDrag.value.split)
+        splitDrag.value = null
+    }
+
+    function cancelPaneResize(event: PointerEvent): void {
+        if (splitDrag.value?.pointerId === event.pointerId) splitDrag.value = null
+    }
+
+    function resizePanesWithKeyboard(event: KeyboardEvent): void {
+        if (splitDrag.value) return
+
+        const step = isRtl.value ? -5 : 5
+        switch (event.key) {
+            case 'ArrowLeft':
+                userStore.setReportPaneSplit(clampPaneSplit(paneSplit.value - step))
+                break
+            case 'ArrowRight':
+                userStore.setReportPaneSplit(clampPaneSplit(paneSplit.value + step))
+                break
+            case 'Home':
+                userStore.setReportPaneSplit(REPORT_PANE_SPLIT_MIN)
+                break
+            case 'End':
+                userStore.setReportPaneSplit(REPORT_PANE_SPLIT_MAX)
+                break
+            default:
+                return
+        }
+        event.preventDefault()
+    }
 
     // Methods
     const initializeNewReportItem = (newsItemAggregates = []) => {
@@ -2422,6 +2549,86 @@
 </script>
 
 <style scoped>
+    .report-toolbar__controls {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-inline-end: 16px;
+    }
+
+    .report-toolbar__language {
+        width: clamp(120px, 18vw, 220px);
+    }
+
+    .report-toolbar__state {
+        width: clamp(224px, 20vw, 260px);
+    }
+
+    @media (max-width: 680px) {
+        .report-toolbar :deep(.v-toolbar__content) {
+            height: auto !important;
+            flex-wrap: wrap;
+            row-gap: 4px;
+            padding-block: 4px 8px;
+        }
+
+        .report-toolbar__controls {
+            flex: 1 1 100%;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-inline: 8px;
+        }
+    }
+
+    .report-panes {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    .report-panes__form {
+        overflow: auto;
+    }
+
+    .report-panes__divider {
+        --divider-inset: 16px;
+        --divider-grip-height: 32px;
+        --divider-line: linear-gradient(rgba(var(--v-theme-on-surface), 0.22) 0 0);
+        display: grid;
+        place-items: center;
+        cursor: ew-resize;
+        touch-action: none;
+        user-select: none;
+        background-image: var(--divider-line), var(--divider-line);
+        background-position:
+            center top var(--divider-inset),
+            center bottom var(--divider-inset);
+        background-size: 1px max(0px, calc(50% - var(--divider-grip-height) / 2 - 2 * var(--divider-inset)));
+        background-repeat: no-repeat;
+    }
+
+    .report-panes__divider::before {
+        width: 4px;
+        height: var(--divider-grip-height);
+        border-radius: 2px;
+        background-color: rgba(var(--v-theme-on-surface), 0.45);
+        content: '';
+    }
+
+    .report-panes__divider:hover::before,
+    .report-panes__divider:focus-visible::before,
+    .report-panes__divider:active::before {
+        background-color: rgb(var(--v-theme-primary));
+    }
+
+    .report-panes__divider:focus-visible {
+        outline: 2px solid rgb(var(--v-theme-primary));
+        outline-offset: -2px;
+    }
+
     .taranis-ng-vertical-view {
         position: relative;
     }

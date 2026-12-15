@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <!-- Toolbar -->
         <ToolbarFilter
@@ -21,12 +21,15 @@
         <!-- Content -->
         <ContentData
             :items="list.items"
-            card-item="CardCompact"
+            :extra-columns="[
+                { key: 'api_url', label: 'card_item.url', dir: 'ltr' },
+                { key: 'last_seen', label: 'card_item.last_seen', dir: 'ltr' }
+            ]"
+            :update-permission="`${config.permissionPrefix}_UPDATE`"
             :delete-permission="`${config.permissionPrefix}_DELETE`"
             :loading="loading"
             @delete="handleDelete"
             @edit="handleEdit"
-            @refresh="loadData"
         />
     </v-container>
 </template>
@@ -100,7 +103,7 @@
     }
 
     const handleEdit = async (item: NodeItem): Promise<void> => {
-        // Reset first so re-selecting the same card is still a change the dialog reacts to.
+        // Reset first so re-selecting the same row is still a change the dialog reacts to.
         editItem.value = null
         await nextTick()
         editItem.value = item

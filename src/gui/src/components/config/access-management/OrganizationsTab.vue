@@ -1,29 +1,23 @@
 <template>
-    <v-container fluid>
-        <v-card>
-            <!-- Toolbar -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <SearchField
-                            v-model="search"
-                            :width="350"
-                        />
-                    </v-col>
-                    <v-col
-                        cols="4"
-                        class="text-end"
-                    >
-                        <NewOrganization
-                            :edit-item="editItem"
-                            @saved="handleSaved"
-                            @update:model-value="onDialogChange"
-                        />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+    <v-container
+        fluid
+        class="py-2 px-0"
+    >
+        <ToolbarFilter
+            v-model:search="search"
+            :total-count="configStore.organizations.total_count"
+            total-count-title="access_management.organizations.total_count"
+        >
+            <template #addbutton>
+                <NewOrganization
+                    :edit-item="editItem"
+                    @saved="handleSaved"
+                    @update:model-value="onDialogChange"
+                />
+            </template>
+        </ToolbarFilter>
 
-            <!-- Data Table -->
+        <v-card class="config-table-card">
             <v-data-table
                 :headers="headers"
                 :aria-busy="loading"
@@ -31,7 +25,9 @@
                 :items-per-page="-1"
                 :search="search"
                 item-key="id"
-                class="elevation-1"
+                density="compact"
+                class="config-table"
+                v-on="canUpdate ? { 'click:row': handleRowEdit } : {}"
             >
                 <template
                     v-if="loading"
@@ -54,21 +50,18 @@
                 </template>
 
                 <template #item.actions="{ item }">
-                    <!-- One row: the description column leaves the actions too little width to keep them side by side. -->
-                    <div class="d-flex justify-end flex-nowrap">
-                        <ActionButton
-                            action="edit"
-                            :title="t('common.edit')"
-                            class="me-1"
-                            @click="handleEdit(asOrganizationItem(item))"
-                        />
-                        <ActionButton
-                            v-if="canDelete"
-                            action="delete"
-                            :title="t('common.delete')"
-                            @click="handleDelete(asOrganizationItem(item))"
-                        />
-                    </div>
+                    <ActionButton
+                        action="edit"
+                        :title="t('common.edit')"
+                        class="me-1"
+                        @click="handleEdit(asOrganizationItem(item))"
+                    />
+                    <ActionButton
+                        v-if="canDelete"
+                        action="delete"
+                        :title="t('common.delete')"
+                        @click="handleDelete(asOrganizationItem(item))"
+                    />
                 </template>
             </v-data-table>
         </v-card>
@@ -76,7 +69,6 @@
         <ConfirmationDialog
             v-model="deleteDialog"
             :message="isolateAuto(itemToDelete?.name)"
-            max-width="600px"
             @confirm="confirmDelete"
         />
     </v-container>
@@ -91,15 +83,17 @@
     import NewOrganization from '@/components/config/access-management/NewOrganization.vue'
     import ActionButton from '@/components/common/buttons/ActionButton.vue'
     import ConfirmationDialog from '@/components/common/dialogs/ConfirmationDialog.vue'
-    import SearchField from '@/components/common/SearchField.vue'
+    import ToolbarFilter from '@/components/common/ToolbarFilter.vue'
     import { useAuth } from '@/composables/useAuth'
     import { notifyDeleteError } from '@/utils/deleteError'
+    import { shouldOpenOnRowClick } from '@/utils/tableRowClick'
 
     type HeaderEntry = {
         title: string
         key: string
         sortable?: boolean
         align?: 'start' | 'end' | 'center'
+        cellProps?: { class: string }
     }
 
     type OrganizationItem = {
@@ -112,6 +106,7 @@
     const { t } = useI18n()
     const configStore = useConfigStore()
     const { checkPermission } = useAuth()
+    const canUpdate = computed(() => checkPermission('CONFIG_ORGANIZATION_UPDATE'))
     const canDelete = computed(() => checkPermission('CONFIG_ORGANIZATION_DELETE'))
 
     const search = ref('')
@@ -124,7 +119,7 @@
         { title: t('access_management.organizations.description'), key: 'description' },
         // Its GCVE GNA number, when it is a GNA (set in its GCVE & CVE tab).
         { title: t('gna.organization.gna_column'), key: 'gna_id' },
-        { title: t('settings.actions'), key: 'actions', sortable: false, align: 'end' }
+        { title: t('settings.actions'), key: 'actions', sortable: false, align: 'end', cellProps: { class: 'config-table__actions' } }
     ]
 
     const asOrganizationItem = (item: unknown): OrganizationItem => item as OrganizationItem
@@ -147,6 +142,10 @@
             pendingLoads--
             loading.value = pendingLoads > 0
         }
+    }
+
+    const handleRowEdit = (event: MouseEvent, { item }: { item: OrganizationItem }): void => {
+        if (shouldOpenOnRowClick(event)) handleEdit(item)
     }
 
     const handleEdit = (item: OrganizationItem): void => {

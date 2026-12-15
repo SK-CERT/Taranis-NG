@@ -8,7 +8,7 @@
                 color="primary"
                 variant="tonal"
                 prepend-icon="mdi-upload"
-                class="me-2"
+                class="cpe-editor-action me-2"
                 @click="openImportDialog"
             >
                 {{ t('asset.import_csv') }}
@@ -17,6 +17,7 @@
                 v-if="!disabled"
                 color="primary"
                 prepend-icon="mdi-plus"
+                class="cpe-editor-action"
                 @click="openEditDialog()"
             >
                 {{ t('asset.new_cpe') }}
@@ -37,23 +38,31 @@
                 <bdi dir="auto">{{ value }}</bdi>
             </template>
             <template #item.actions="{ item, index }">
-                <v-btn
-                    :title="t('common.edit')"
-                    :aria-label="t('common.edit')"
-                    icon="mdi-pencil"
-                    variant="text"
-                    size="small"
-                    @click="openEditDialog(item, index)"
-                />
-                <v-btn
-                    :title="t('common.delete')"
-                    :aria-label="t('common.delete')"
-                    icon="mdi-delete"
-                    variant="text"
-                    size="small"
-                    color="error"
-                    @click="remove(index)"
-                />
+                <v-tooltip :text="t('common.edit')">
+                    <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                            v-bind="tooltipProps"
+                            :aria-label="t('common.edit')"
+                            icon="mdi-pencil"
+                            variant="text"
+                            size="small"
+                            @click="openEditDialog(item, index)"
+                        />
+                    </template>
+                </v-tooltip>
+                <v-tooltip :text="t('common.delete')">
+                    <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                            v-bind="tooltipProps"
+                            :aria-label="t('common.delete')"
+                            icon="mdi-delete"
+                            variant="text"
+                            size="small"
+                            color="error"
+                            @click="remove(index)"
+                        />
+                    </template>
+                </v-tooltip>
             </template>
 
             <template #no-data>
@@ -399,3 +408,9 @@
         return records
     }
 </script>
+
+<style scoped>
+    .cpe-editor-action {
+        font-size: var(--v-btn-size);
+    }
+</style>

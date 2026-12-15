@@ -15,11 +15,15 @@
                 :size="size"
                 tabindex="-1"
                 :disabled="disabled"
-                :title="t('links.cite')"
                 :aria-label="t('links.cite')"
                 data-test="cite-menu"
                 @mousedown.stop.prevent
             >
+                <v-tooltip
+                    activator="parent"
+                    :text="t('links.cite')"
+                    :disabled="!t('links.cite')"
+                />
                 <v-icon>{{ ICONS.CITE }}</v-icon>
             </v-btn>
         </template>
@@ -60,7 +64,7 @@
                     v-for="link in shownLinks"
                     :key="link.key"
                     data-test="cite-link"
-                    @click="pick(link)"
+                    @click="emit('pick', link)"
                 >
                     <template #prepend>
                         <v-icon
@@ -70,10 +74,12 @@
                         />
                     </template>
                     <v-list-item-title>
-                        <bdi
-                            dir="ltr"
-                            :title="link.url"
-                            >{{ shortUrl(link.url) }}</bdi
+                        <bdi dir="ltr">
+                            <v-tooltip
+                                activator="parent"
+                                :text="link.url"
+                                :disabled="!link.url"
+                            />{{ shortUrl(link.url) }}</bdi
                         >
                     </v-list-item-title>
                 </v-list-item>
@@ -89,7 +95,7 @@
                         v-for="link in group.links"
                         :key="`${group.title}:${link.key}`"
                         data-test="cite-external-link"
-                        @click="pickExternal(link)"
+                        @click="emit('pick-external', link)"
                     >
                         <template #prepend>
                             <v-icon
@@ -99,10 +105,12 @@
                             />
                         </template>
                         <v-list-item-title>
-                            <bdi
-                                dir="ltr"
-                                :title="link.url"
-                                >{{ shortUrl(link.url) }}</bdi
+                            <bdi dir="ltr">
+                                <v-tooltip
+                                    activator="parent"
+                                    :text="link.url"
+                                    :disabled="!link.url"
+                                />{{ shortUrl(link.url) }}</bdi
                             >
                         </v-list-item-title>
                     </v-list-item>
@@ -171,27 +179,18 @@
         }
     })
 
-    const pick = (link: CitableLink): void => {
-        emit('pick', link)
-        open.value = false
-    }
-
-    const pickExternal = (link: ExternalLink): void => {
-        emit('pick-external', link)
-        open.value = false
-    }
-
-    /** Enter in the search cites the first link found. */
+    /** Enter submits the first match and closes the menu. Clicks allow repeated picks. */
     const pickFirst = (): void => {
         const [link] = shownLinks.value
+        const external = shownGroups.value[0]?.links[0]
         if (link) {
-            pick(link)
+            emit('pick', link)
+        } else if (external) {
+            emit('pick-external', external)
+        } else {
             return
         }
-        const external = shownGroups.value[0]?.links[0]
-        if (external) {
-            pickExternal(external)
-        }
+        open.value = false
     }
 </script>
 

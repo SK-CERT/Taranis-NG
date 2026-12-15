@@ -2,6 +2,7 @@
     <v-dialog
         v-model="dialog"
         max-width="1000"
+        transition="dialog-transition"
         persistent
         scrollable
         @keydown.esc.stop="requestClose"
@@ -119,12 +120,19 @@
                                         :removing="isRemoved(param.key)"
                                         @toggle="toggleStoredSecret(param.key, index)"
                                     />
-                                    <v-icon
+                                    <v-tooltip
                                         v-if="param.description"
-                                        color="primary"
-                                        :title="String(param.description)"
-                                        >mdi-help-circle</v-icon
+                                        :text="String(param.description)"
                                     >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <v-icon
+                                                v-bind="tooltipProps"
+                                                :aria-label="String(param.description)"
+                                                color="primary"
+                                                >mdi-help-circle</v-icon
+                                            >
+                                        </template>
+                                    </v-tooltip>
                                 </template>
                             </v-text-field>
                         </div>
@@ -283,7 +291,7 @@
     const props = withDefaults(
         defineProps<{
             editItem?: Partial<OSINTSourceItem> | null
-            /** Node to preselect when creating, so a per-node Add new lands on the right one. */
+            /** Collector node to preselect when adding a source from its card. */
             preselectNodeId?: string | number | null
             /**
              * Render no Add button. The dialog then opens only when `editItem` is set, which is

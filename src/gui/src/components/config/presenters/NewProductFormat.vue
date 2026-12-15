@@ -219,12 +219,19 @@
                                         :removing="isRemoved(param.key)"
                                         @toggle="toggleStoredSecret(param.key, index)"
                                     />
-                                    <v-icon
+                                    <v-tooltip
                                         v-if="param.description"
-                                        color="primary"
-                                        :title="String(param.description)"
-                                        >mdi-help-circle</v-icon
+                                        :text="String(param.description)"
                                     >
+                                        <template #activator="{ props: tooltipProps }">
+                                            <v-icon
+                                                v-bind="tooltipProps"
+                                                :aria-label="String(param.description)"
+                                                color="primary"
+                                                >mdi-help-circle</v-icon
+                                            >
+                                        </template>
+                                    </v-tooltip>
                                 </template>
                             </v-text-field>
                         </div>
@@ -291,8 +298,7 @@
                                             :key="key"
                                             class="tpl-row ml-4"
                                         >
-                                            <strong>{{ t('presenters.formats.report_items_object.' + key) }}</strong
-                                            >:
+                                            <strong>{{ t('presenters.formats.report_items_object.' + key) }}</strong>:
                                             <code class="tpl-var">{{ variableUsage(key) }}</code>
                                         </div>
                                         <div class="tpl-line">{% endfor %}</div>
@@ -313,8 +319,7 @@
                                             :key="key"
                                             class="tpl-row ml-8"
                                         >
-                                            <strong>{{ t('presenters.formats.news_items_object.' + key) }}</strong
-                                            >:
+                                            <strong>{{ t('presenters.formats.news_items_object.' + key) }}</strong>:
                                             <code class="tpl-var">{{ variableUsageNewsItems(key) }}</code>
                                         </div>
                                         <div class="tpl-line ml-4">{% endfor %}</div>
@@ -337,8 +342,7 @@
                                             :key="item.id ?? itemIndex"
                                             class="tpl-row ml-4"
                                         >
-                                            <strong>{{ item.title }}</strong
-                                            >:
+                                            <strong>{{ item.title }}</strong>:
                                             <code class="tpl-var">{{ attributeUsage(item) }}</code>
                                         </div>
                                         <div class="tpl-line">{% endfor %}</div>

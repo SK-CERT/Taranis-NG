@@ -23,9 +23,15 @@
                 icon="mdi-download"
                 variant="text"
                 color="primary"
-                :title="t('common.download')"
+                :aria-label="t('common.download')"
                 @click="download(value)"
-            />
+            >
+                <v-tooltip
+                    activator="parent"
+                    :text="t('common.download')"
+                    :disabled="!t('common.download')"
+                />
+            </v-btn>
         </div>
     </div>
 </template>

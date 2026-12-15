@@ -1,7 +1,7 @@
 <template>
     <v-container
         fluid
-        class="pa-0"
+        class="py-2 px-0"
     >
         <ToolbarFilter
             :total-count="store.assetGroups.total_count"
@@ -12,12 +12,11 @@
         </ToolbarFilter>
         <ContentData
             :items="store.assetGroups.items"
-            card-item="CardCompact"
+            update-permission="MY_ASSETS_CONFIG"
             delete-permission="MY_ASSETS_CONFIG"
             :loading="loading"
             @edit="openEdit"
             @delete="remove"
-            @refresh="load"
         />
         <AssetGroupDialog
             v-model="dialog"

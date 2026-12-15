@@ -27,6 +27,8 @@ const groups = [
 ]
 
 const countFor = (wrapper, groupId) => wrapper.find(`[data-group-id="${groupId}"] [data-test="group-unread-count"]`)
+const tooltipFor = (wrapper, groupId) =>
+    wrapper.findAllComponents({ name: 'VTooltip' }).find((tooltip) => tooltip.find(`[data-group-id="${groupId}"]`).exists())
 
 let wrapper
 
@@ -41,7 +43,11 @@ describe('GroupNavList unread counts', () => {
 
         expect(countFor(wrapper, 'all').text()).toBe('12')
         expect(countFor(wrapper, 'g1').text()).toBe('12')
-        expect(countFor(wrapper, 'g1').attributes('title')).toBe('Unread: 12')
+        expect(tooltipFor(wrapper, 'g1').props('text')).toBe('Vulnerabilities. Unread: 12')
+        expect(wrapper.find('[data-group-id="g1"]').attributes('aria-describedby')).toBeTruthy()
+        expect(wrapper.find('[data-group-id="g1"] .group-navigation__label').attributes('title')).toBeUndefined()
+        expect(countFor(wrapper, 'g1').attributes('title')).toBeUndefined()
+        expect(wrapper.find('[data-group-id="g1"]').attributes('aria-label')).toBe('Vulnerabilities. Unread: 12')
         expect(countFor(wrapper, 'g2').exists()).toBe(false)
     })
 
@@ -49,7 +55,7 @@ describe('GroupNavList unread counts', () => {
         wrapper = mountWithPlugins(GroupNavList, { props: { groups, unreadCounts: { all: 12345, g1: 7645, g2: 999 } } })
 
         expect(countFor(wrapper, 'all').text()).toBe('12k')
-        expect(countFor(wrapper, 'all').attributes('title')).toBe('Unread: 12,345')
+        expect(tooltipFor(wrapper, 'all').props('text')).toBe('All Sources. Unread: 12,345')
         expect(countFor(wrapper, 'g1').text()).toBe('7.6k')
         expect(countFor(wrapper, 'g2').text()).toBe('999')
     })
