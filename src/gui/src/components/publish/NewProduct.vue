@@ -464,13 +464,11 @@
                                     v-model="tickedDeliveryIds"
                                     :value="delivery.id"
                                     :disabled="!canPublish"
+                                    :label="deliveryLabel(delivery)"
+                                    dir="auto"
                                     hide-details
                                     density="compact"
-                                >
-                                    <template #label>
-                                        <bdi dir="auto">{{ deliveryLabel(delivery) }}</bdi>
-                                    </template>
-                                </v-checkbox>
+                                />
                             </div>
                             <div
                                 v-else
@@ -1303,13 +1301,18 @@
     // The language a delivery renders the product in: its own, else the product's.
     const deliveryLanguage = (delivery: Delivery): string | null => delivery.language ?? product.value.language
 
+    const showDeliveryLanguages = computed(() => new Set([product.value.language, ...channelDeliveries.value.map(deliveryLanguage)]).size > 1)
+
     const deliveryLabel = (delivery: Delivery): string => {
         const label = t('product.delivery', {
             format: isolateAuto(delivery.product_format_title),
             channel: isolateAuto(String(delivery.publishing_channel_name ?? ''))
         })
         const language = deliveryLanguage(delivery)
-        return language ? t('product.delivery_in_language', { language: isolateAuto(languageName(language)), delivery: label }) : label
+        console.log(language, delivery.language, product.value.language, channelDeliveries.value, showDeliveryLanguages.value, label)
+        return showDeliveryLanguages.value && language
+            ? t('product.delivery_in_language', { language: isolateAuto(languageName(language)), delivery: label })
+            : label
     }
 
     // The deliveries Publish will send to; the confirmation dialog lists one per line.
