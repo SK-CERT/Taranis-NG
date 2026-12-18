@@ -191,7 +191,7 @@
                             class="mb-4"
                         >
                             <v-toolbar
-                                color="grey-lighten-3"
+                                class="title_color"
                                 density="compact"
                             >
                                 <v-spacer />
@@ -659,5 +659,9 @@
 <style scoped>
     .name-icon {
         flex: 0 0 96px;
+    }
+
+    .title_color {
+        background-color: var(--filter-controls-bg);
     }
 </style>

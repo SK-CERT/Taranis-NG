@@ -1,9 +1,9 @@
 <template>
     <v-card
         variant="outlined"
-        class="mt-2 mb-4"
+        class="mt-2 mb-4 table_color"
     >
-        <v-card-title class="text-subtitle-1 bg-grey-lighten-4 d-flex align-center">
+        <v-card-title class="text-subtitle-1 title_color d-flex align-center">
             <span>{{ title }}</span>
             <v-spacer />
             <SearchField
@@ -11,6 +11,7 @@
                 :width="350"
                 :disabled="disabled"
                 class="flex-grow-0"
+                bg-color="surface"
             />
             <!-- Let callers add an action (e.g. "add new") at the top-right of the table header. -->
             <div
@@ -88,3 +89,17 @@
         set: (value) => emit('update:modelValue', value)
     })
 </script>
+
+<style scoped>
+    .table_color {
+        border: 1px solid rgb(var(--v-theme-outline));
+        border-radius: 4px;
+        background: var(--filter-controls-bg);
+    }
+
+    .title_color {
+        border-bottom: 1px solid rgb(var(--v-theme-outline));
+        color: rgb(var(--v-theme-primary));
+        background: var(--filter-controls-bg);
+    }
+</style>

@@ -39,10 +39,10 @@
                         item-value="id"
                         show-select
                         :items-per-page="5"
-                        class="mb-4"
+                        class="mb-4 table_color"
                     >
                         <template #top
-                            ><v-toolbar-title class="pa-3">{{ t('asset_group.allowed_users') }}</v-toolbar-title></template
+                            ><v-toolbar-title class="pa-3 title_color">{{ t('asset_group.allowed_users') }}</v-toolbar-title></template
                         >
                     </v-data-table>
                     <v-data-table
@@ -52,9 +52,12 @@
                         item-value="id"
                         show-select
                         :items-per-page="5"
+                        class="table_color"
                     >
                         <template #top
-                            ><v-toolbar-title class="pa-3">{{ t('asset_group.notification_templates') }}</v-toolbar-title></template
+                            ><v-toolbar-title class="pa-3 title_color">{{
+                                t('asset_group.notification_templates')
+                            }}</v-toolbar-title></template
                         >
                     </v-data-table>
                 </v-form>
@@ -158,3 +161,16 @@
         open.value = false
     }
 </script>
+
+<style scoped>
+    .table_color {
+        border: 1px solid rgb(var(--v-theme-outline));
+        border-radius: 4px;
+    }
+
+    .title_color {
+        border-bottom: 1px solid rgb(var(--v-theme-outline));
+        color: rgb(var(--v-theme-primary));
+        background: var(--filter-controls-bg);
+    }
+</style>
