@@ -1,6 +1,9 @@
 <template>
-    <v-card variant="outlined">
-        <v-card-title class="d-flex align-center text-subtitle-1 bg-grey-lighten-4">
+    <v-card
+        variant="outlined"
+        class="table_color"
+    >
+        <v-card-title class="d-flex align-center text-subtitle-1 title_color">
             <span>{{ t('asset.cpes') }}</span>
             <v-spacer />
             <v-btn
@@ -412,5 +415,17 @@
 <style scoped>
     .cpe-editor-action {
         font-size: var(--v-btn-size);
+    }
+
+    .table_color {
+        border: 1px solid rgb(var(--v-theme-outline));
+        border-radius: 4px;
+        background: var(--filter-controls-bg);
+    }
+
+    .title_color {
+        border-bottom: 1px solid rgb(var(--v-theme-outline));
+        color: rgb(var(--v-theme-primary));
+        background: var(--filter-controls-bg);
     }
 </style>

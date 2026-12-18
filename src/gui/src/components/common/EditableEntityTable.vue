@@ -29,6 +29,7 @@
                 :width="350"
                 :disabled="disabled"
                 class="flex-grow-0"
+                bg-color="surface"
             />
             <div
                 v-if="canAdd"
@@ -378,7 +379,7 @@
 <style scoped>
     .editable-entity-table {
         overflow: hidden;
-        border: 2px solid var(--review-panel-border);
+        border: 1px solid rgb(var(--v-theme-outline));
         border-radius: 4px;
         box-shadow: none;
     }
@@ -386,7 +387,8 @@
     .editable-entity-table__title {
         min-height: 48px;
         padding: 0.4rem 0.65rem;
-        border-bottom: 1px solid var(--review-list-border);
+        border-bottom: 1px solid rgb(var(--v-theme-outline));
+        color: rgb(var(--v-theme-primary));
         background: var(--filter-controls-bg);
     }
 
