@@ -40,6 +40,8 @@ PREVIEW_TICKET_TTL_SECONDS = 600
 # opened preview. Still capped, so a URL that leaks (proxy logs, browser history, a shared link)
 # can serve the report at most a couple more times, and only until the ticket expires.
 PREVIEW_TICKET_MAX_REDEMPTIONS = 3
+# What the text of a failed render starts with (see the presenters; render_failure reads it).
+TEMPLATING_ERROR = "TEMPLATING ERROR"
 
 
 def _product_preset_refused(product_data: dict | None, user: User, current_preset_id: int | None = None) -> tuple[dict, HTTPStatus] | None:
@@ -412,6 +414,35 @@ def render_product(
     return {}, HTTPStatus.OK, generated_data
 
 
+def render_failure(generated_data: dict | None) -> str | None:
+    """Why what a presenter generated is not the product but the report of a failed render.
+
+    A presenter answers a failed render with the error as readable text, which a preview shows to
+    the template's author, and names the error in ``error``. A presenters node that does not send
+    ``error`` yet is known by that text: plain text starting with :data:`TEMPLATING_ERROR`.
+
+    Args:
+        generated_data (dict | None): What the presenter generated.
+
+    Returns:
+        str | None: The error; None when the render worked.
+    """
+    if not isinstance(generated_data, dict):
+        return None
+    error = generated_data.get("error")
+    if error is not None:
+        return str(error) or "the presenter gave no reason"
+    if generated_data.get("mime_type") != "text/plain" or not isinstance(generated_data.get("data"), str):
+        return None
+    try:
+        text = base64.b64decode(generated_data["data"]).decode("UTF-8", errors="replace")
+    except ValueError:
+        return None
+    if not text.startswith(TEMPLATING_ERROR):
+        return None
+    return text[len(TEMPLATING_ERROR) :].strip() or "the presenter gave no reason"
+
+
 def preview_format(product: Product, product_format_id: int | str | None) -> ProductFormat | None:
     """The format to preview: the one asked for, which must be the product preset's, else its first."""
     formats = product.product_preset.formats if product.product_preset else []
@@ -642,6 +673,15 @@ class PublishProduct(Resource):
                 if render_status != HTTPStatus.OK:
                     all_success = False
                     results.append({**entry, "success": False, "status_code": render_status, "result": render_error})
+                    continue
+                failure = render_failure(generated_data)
+                if failure is not None:
+                    # The presenter answered with the report of a failed render, which a preview
+                    # shows: it is not the product, and goes to no channel.
+                    all_success = False
+                    logger.error(f"Publish {what} failed: the render failed: {failure}")
+                    result = {"error": f"Failed to render '{delivery.product_format_title}': {failure}"}
+                    results.append({**entry, "success": False, "status_code": HTTPStatus.INTERNAL_SERVER_ERROR, "result": result})
                     continue
                 try:
                     result, publish_status = publishers_manager.publish(channel, generated_data, None, None, None)

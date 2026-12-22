@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
 
 import mimetypes
+import time
 from base64 import b64decode
 from datetime import datetime
 from http import HTTPStatus
@@ -23,6 +24,9 @@ from shared.config_publisher import ConfigPublisher
 from shared.log_manager import logger
 
 from .base_publisher import BasePublisher
+
+# Seconds the command run after an upload may take. Core waits 60 for the whole publication.
+COMMAND_TIMEOUT = 30
 
 
 class SFTPPublisher(BasePublisher):
@@ -138,11 +142,30 @@ class SFTPPublisher(BasePublisher):
                 msg = f"Failed to save data to {full_path} on remote machine"
                 self.logger.exception(f"{msg}: {error}")
                 status = HTTPStatus.INTERNAL_SERVER_ERROR
-            if command:
+            # Only after an upload that worked: the command is there for the file just saved, and
+            # its message would replace the reason the upload failed.
+            if command and status == HTTPStatus.OK:
                 try:
-                    ssh.exec_command(command)
-                    msg = f"Command {command} executed on remote machine"
-                    self.logger.info(msg)
+                    # exec_command() only starts the command. Not waited for, a command that
+                    # failed, or was cut off when this connection closed, counted as executed.
+                    _stdin, stdout, _stderr = ssh.exec_command(command, timeout=COMMAND_TIMEOUT)
+                    channel = stdout.channel
+                    deadline = time.monotonic() + COMMAND_TIMEOUT
+                    while not channel.exit_status_ready() and time.monotonic() < deadline:
+                        time.sleep(0.1)
+                    if not channel.exit_status_ready():
+                        msg = f"Command {command} did not finish within {COMMAND_TIMEOUT} seconds on remote machine"
+                        self.logger.error(msg)
+                        status = HTTPStatus.INTERNAL_SERVER_ERROR
+                    elif exit_status := channel.recv_exit_status():
+                        details = channel.recv_stderr(1000).decode(errors="replace").strip() if channel.recv_stderr_ready() else ""
+                        msg = f"Command {command} failed on remote machine with exit status {exit_status}"
+                        msg += f": {details}" if details else ""
+                        self.logger.error(msg)
+                        status = HTTPStatus.INTERNAL_SERVER_ERROR
+                    else:
+                        msg = f"Command {command} executed on remote machine"
+                        self.logger.info(msg)
                 except Exception as error:
                     msg = f"Failed to execute command {command} on remote machine"
                     self.logger.exception(f"{msg}:: {error}")

@@ -61,7 +61,22 @@ class WORDPRESSPublisher(BasePublisher):
 
             post = {"title": title, "status": "publish", "content": bytes_data}
 
-            requests.post(main_wp_url + "/index.php/wp-json/wp/v2/posts", headers=headers, json=post, timeout=30)
+            response = requests.post(main_wp_url + "/index.php/wp-json/wp/v2/posts", headers=headers, json=post, timeout=30)
+            # The answer was not looked at: a wrong password (401), a user who may not post (403)
+            # or a site without the REST API (404) all counted as published.
+            problem = None
+            if not response.ok:
+                problem = f"WordPress answered {response.status_code} {response.reason}"
+            elif response.request.method != "POST":
+                # A redirect (http to https, or to another host name) is followed with a GET,
+                # which lists posts and answers 200 without creating one.
+                problem = (
+                    f"WordPress redirected the request to {response.url} and no post was created; "
+                    "set WP_URL to the address the site answers at"
+                )
+            if problem:
+                self.logger.error(problem)
+                return {"error": problem}, HTTPStatus.INTERNAL_SERVER_ERROR
             return {}, HTTPStatus.OK
 
         except Exception as error:

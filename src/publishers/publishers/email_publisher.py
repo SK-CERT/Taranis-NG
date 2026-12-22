@@ -2,6 +2,7 @@
 
 import binascii
 import mimetypes
+import re
 from base64 import b64decode
 from datetime import datetime
 from http import HTTPStatus
@@ -16,6 +17,30 @@ from shared.log_manager import logger
 from shared import mail_headers
 
 from .base_publisher import BasePublisher
+
+# One address as a notification names it: no blanks, no control characters, nothing that would
+# make it two addresses or a header of its own.
+_RECIPIENT = re.compile(r"[^\s\x00-\x1f\x7f@<>,;:\"\\]+@[^\s\x00-\x1f\x7f@<>,;:\"\\]+")
+
+
+def notification_recipients(recipients: object) -> list[str] | None:
+    """The addresses a message is sent to instead of the channel's own recipient.
+
+    A product goes to the recipient its channel is configured with, and core names none. A
+    notification is for the recipients of a notification template (the people of an asset
+    group), which core sends along: they were never read, so every notification went to the
+    channel's recipient.
+
+    Args:
+        recipients (object): ``PublisherInput.recipients``.
+
+    Returns:
+        list[str] | None: The usable addresses, each once; None when none were named.
+    """
+    if not isinstance(recipients, list) or not recipients:
+        return None
+    named = [recipient.strip() for recipient in recipients if isinstance(recipient, str)]
+    return list(dict.fromkeys(recipient for recipient in named if _RECIPIENT.fullmatch(recipient)))
 
 
 def decode_message_text(value: str) -> str:
@@ -106,6 +131,18 @@ class EMAILPublisher(BasePublisher):
     description = config.description
     parameters = config.parameters
 
+    def _refused(self, reason: str) -> tuple[dict, HTTPStatus]:
+        """Log why a message is not sent and answer with it.
+
+        Args:
+            reason (str): What is wrong with the request.
+
+        Returns:
+            tuple[dict, HTTPStatus]: The error and 400.
+        """
+        self.logger.error(reason)
+        return {"error": reason}, HTTPStatus.BAD_REQUEST
+
     def publish(self, publisher_input: dict) -> tuple[dict, HTTPStatus]:
         """Publish an email using the provided publisher input.
 
@@ -122,7 +159,11 @@ class EMAILPublisher(BasePublisher):
         user = publisher_input.param_key_values["EMAIL_USERNAME"]
         password = publisher_input.param_key_values["EMAIL_PASSWORD"]
         sender = publisher_input.param_key_values["EMAIL_SENDER"]
-        recipients = publisher_input.param_key_values["EMAIL_RECIPIENT"]
+        named_recipients = notification_recipients(publisher_input.recipients)
+        if named_recipients is not None and not named_recipients:
+            # Never the channel's recipient instead: the message is not meant for them.
+            return self._refused("None of the recipients named for this message is a usable e-mail address")
+        recipients = named_recipients or publisher_input.param_key_values["EMAIL_RECIPIENT"]
         subject = publisher_input.param_key_values["EMAIL_SUBJECT"]
         message = publisher_input.param_key_values["EMAIL_MESSAGE"]
         sign = publisher_input.param_key_values["EMAIL_SIGN"]

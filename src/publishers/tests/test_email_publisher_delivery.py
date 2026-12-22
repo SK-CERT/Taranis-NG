@@ -392,6 +392,63 @@ def test_a_refused_recipient_is_still_reported_as_sent(
     assert publication.status == HTTPStatus.OK
 
 
+def test_a_notification_goes_to_the_recipients_it_names_not_to_the_channel(publish: Callable[..., Publication]) -> None:
+    """Core names the recipients of a notification template; they were never read.
+
+    Every asset notification went to the recipient the channel is configured with, which is who
+    its products go to.
+    """
+    publication = publish(
+        EMAIL_RECIPIENT="constituency@example.org",
+        data=None,
+        mime_type=None,
+        message_title="An asset is affected",
+        message_body="Look at My Assets.",
+        recipients=["ops@example.org", " admin@example.org ", "ops@example.org"],
+    )
+
+    assert publication.status == HTTPStatus.OK
+    assert sorted(publication.to_addrs) == ["admin@example.org", "ops@example.org"]
+    assert "constituency@example.org" not in publication.message["To"]
+
+
+def test_a_product_still_goes_to_the_recipient_of_its_channel(publish: Callable[..., Publication]) -> None:
+    """Core names no recipients for a product (none, or an empty list)."""
+    for recipients in (None, []):
+        publication = publish(EMAIL_RECIPIENT="constituency@example.org", recipients=recipients)
+
+        assert publication.to_addrs == ["constituency@example.org"]
+
+
+@pytest.mark.parametrize(
+    "recipients",
+    [
+        ["ops@example.org\nBcc: other@example.org"],
+        ["ops@example.org, other@example.org"],
+        ["Ops <ops@example.org>"],
+        ["not an address"],
+        [None, 7],
+    ],
+)
+def test_a_notification_without_a_usable_recipient_is_not_sent_to_the_channel_instead(
+    publish: Callable[..., Publication],
+    smtp_server: type[RecordingSMTP],
+    recipients: list,
+) -> None:
+    """An address is one address: nothing that adds a recipient or a header, and no fallback."""
+    publication = publish(recipients=recipients, message_title="An asset is affected", message_body="Look at My Assets.")
+
+    assert publication.status == HTTPStatus.BAD_REQUEST
+    assert smtp_server.sent == []
+
+
+def test_an_unusable_recipient_is_left_out_and_the_others_get_the_notification(publish: Callable[..., Publication]) -> None:
+    publication = publish(recipients=["ops@example.org", "broken\r\nBcc: other@example.org"], message_title="An asset is affected")
+
+    assert publication.status == HTTPStatus.OK
+    assert publication.to_addrs == ["ops@example.org"]
+
+
 def test_every_channel_recipient_is_on_the_envelope(publish: Callable[..., Publication]) -> None:
     """A comma-separated channel field is several recipients, not one malformed address."""
     publication = publish(EMAIL_RECIPIENT="one@example.org, two@example.org")

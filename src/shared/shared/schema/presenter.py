@@ -245,6 +245,7 @@ class PresenterOutput:
         att_file_name: str,
         message_body_mime_type: str = "text/plain",
         message_headers: list | None = None,
+        error: str | None = None,
     ) -> None:
         """Initialize the "presenter output".
 
@@ -257,6 +258,8 @@ class PresenterOutput:
             message_body_mime_type (str): MIME type of the message body itself. Defaults to "text/plain".
             message_headers (list | None): Custom mail headers as {name, value} pairs, already
                 sanitized by the presenter. Empty when no headers template is configured.
+            error (str | None): Why the render failed; None when it did not. The output of a failed
+                render carries the error as readable text (for a preview), and must not be published.
         """
         self.mime_type = mime_type
         self.data = data
@@ -265,10 +268,14 @@ class PresenterOutput:
         self.att_file_name = att_file_name
         self.message_body_mime_type = message_body_mime_type
         self.message_headers = message_headers or []
+        self.error = error
 
 
 class PresenterOutputSchema(Schema):
     """Schema for "presenter output".
+
+    The presenters node only dumps with it, and core reads the answer as plain JSON, so a field
+    added here reaches a core that does not know it yet without breaking it.
 
     Args:
         Schema (Any): Base schema class.
@@ -281,6 +288,8 @@ class PresenterOutputSchema(Schema):
     att_file_name = fields.Str()
     message_body_mime_type = fields.Str(allow_none=True)
     message_headers = fields.List(fields.Nested(MessageHeaderSchema), allow_none=True)
+    # Set when the render failed (absent or null otherwise): the output is then the error's text, not the product.
+    error = fields.Str(allow_none=True)
 
     @post_load
     def make(self, data: dict, **kwargs) -> PresenterOutput:  # noqa: ANN003, ARG002

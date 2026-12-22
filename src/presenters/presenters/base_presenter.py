@@ -394,6 +394,22 @@ class BasePresenter:
         logger.exception(f"[{self.name}] {error}")
 
     @staticmethod
+    def error_message(error: Exception) -> str:
+        """What a failed render puts into the ``error`` field of its output.
+
+        The output of a failed render still carries the error as readable text, so that a preview
+        shows the template's author what went wrong. ``error`` tells core that this text is not the
+        product: it is previewed, but never handed to a publisher.
+
+        Args:
+            error: The exception that ended the render.
+
+        Returns:
+            Its message; the name of its class when it has none, so that the field is never empty.
+        """
+        return str(error) or type(error).__name__
+
+    @staticmethod
     def generate_input_data(presenter_input: dict) -> dict:
         """Generate input data for the presenter.
 
