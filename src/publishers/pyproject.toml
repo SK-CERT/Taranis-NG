@@ -17,7 +17,7 @@ dependencies = [
     "paramiko==5.1.0",
     "python-dotenv==1.2.4",
     "requests==2.34.2",
-    "urllib3==2.8.0",
+    "urllib3==2.8.1",
     "pymisp==3.0.0",
     "taranis-ng-shared==26.10.1",
 ]
