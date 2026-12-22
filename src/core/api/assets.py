@@ -258,13 +258,15 @@ class GetAttributeCPE(Resource):
     """Resource for retrieving the CPE attribute."""
 
     @auth_required("MY_ASSETS_CREATE")
-    def get(self) -> int:
+    def get(self) -> int | tuple[dict, HTTPStatus]:
         """Retrieve the CPE attribute.
 
         Returns:
-            int: ID of the CPE attribute.
+            int: ID of the CPE attribute; an error and 404 when there is none (it can be deleted).
         """
         cpe = attribute.Attribute.find_by_type(AttributeType.CPE)
+        if cpe is None:
+            return {"error": "There is no CPE attribute"}, HTTPStatus.NOT_FOUND
         return cpe.id
 
 
@@ -272,18 +274,20 @@ class AttributeCPEEnums(Resource):
     """Resource for managing CPE attribute enums."""
 
     @auth_required("MY_ASSETS_CREATE")
-    def get(self) -> dict:
+    def get(self) -> dict | tuple[dict, HTTPStatus]:
         """Retrieve enums for the CPE attribute.
 
         Query Parameters:
             search (str): Optional search term to filter enums.
             offset (int): Offset for pagination (default: 0).
-            limit (int): Limit for pagination (default: 10).
+            limit (int): Limit for pagination (default: 10; the model caps it).
 
         Returns:
-            list: JSON representation of CPE attribute enums.
+            list: JSON representation of CPE attribute enums; an error and 404 when there is no CPE attribute.
         """
         cpe = attribute.Attribute.find_by_type(AttributeType.CPE)
+        if cpe is None:
+            return {"error": "There is no CPE attribute"}, HTTPStatus.NOT_FOUND
         search = None
         offset = 0
         limit = 10

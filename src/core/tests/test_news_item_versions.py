@@ -188,7 +188,7 @@ def ingest(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
         return state.by_key.get(key)
 
     monkeypatch.setattr(NewsItemData, "find_by_version_key", classmethod(find_by_version_key))
-    monkeypatch.setattr(NewsItemAggregate, "create_new_for_all_groups", classmethod(lambda _cls, data: state.created.append(data)))
+    monkeypatch.setattr(NewsItemAggregate, "create_new_for_all_groups", classmethod(lambda _cls, data: state.created.append(data) or True))
     monkeypatch.setattr(
         NewsItemAggregate,
         "_resurface",
@@ -364,7 +364,7 @@ def aggregates(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
         state.index_commits.append(commit)
 
     monkeypatch.setattr(NewsItemAggregateSearchIndex, "prepare", classmethod(prepare))
-    monkeypatch.setattr(NewsItemAggregate, "create_new_for_all_groups", classmethod(lambda _cls, data: state.created.append(data)))
+    monkeypatch.setattr(NewsItemAggregate, "create_new_for_all_groups", classmethod(lambda _cls, data: state.created.append(data) or True))
 
     def show(aggregate_id: int, *, title: str, description: str, members: int = 1) -> types.SimpleNamespace:
         news_item = types.SimpleNamespace(read=True, news_item_aggregate_id=aggregate_id)
@@ -559,7 +559,7 @@ def nodes(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
         return rows[0] if rows else None
 
     monkeypatch.setattr(NewsItemData, "find_by_version_key", classmethod(find_by_version_key))
-    monkeypatch.setattr(NewsItemAggregate, "create_new_for_all_groups", classmethod(lambda _cls, data: state.store.append(data)))
+    monkeypatch.setattr(NewsItemAggregate, "create_new_for_all_groups", classmethod(lambda _cls, data: state.store.append(data) or True))
     monkeypatch.setattr(NewsItemAggregate, "_resurface", classmethod(lambda _cls, data, _title, _review: state.resurfaced.append(data)))
     monkeypatch.setattr(NewsItemAggregate, "_refresh", classmethod(lambda _cls, data, _title, _review: state.refreshed.append(data)))
     monkeypatch.setattr(TagCloud, "add_words", classmethod(lambda _cls, _counts: None))

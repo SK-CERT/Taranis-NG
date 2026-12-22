@@ -515,6 +515,12 @@ class ReportItemAddAttachment(Resource):
             attribute_group_item_id = request.form["attribute_group_item_id"]
             description = request.form["description"]
             data = ReportItem.add_attachment(report_item_id, attribute_group_item_id, user, file, description)
+            if data.get("error") is not None:
+                # Not an attachment field of the report's type, or refused for a published record; nothing was stored.
+                return data, HTTPStatus.BAD_REQUEST
+            if data.pop("gcve_record_updated", False):
+                # A published GCVE record changed: the public webs serving it drop their copy.
+                _notify_public_web_nodes()
             updated_report_item = ReportItem.find(report_item_id)
             asset_manager.report_item_changed(updated_report_item)
             public_web_manager.report_item_changed(report_item_id)
@@ -529,7 +535,7 @@ class ReportItemRemoveAttachment(Resource):
     """Remove a report item attachment."""
 
     @auth_required("ANALYZE_UPDATE", ACLCheck.REPORT_ITEM_MODIFY)
-    def delete(self, report_item_id: int, attribute_id: int) -> None:
+    def delete(self, report_item_id: int, attribute_id: int) -> tuple[dict, HTTPStatus] | None:
         """Remove a report item attachment.
 
         Args:
@@ -540,11 +546,18 @@ class ReportItemRemoveAttachment(Resource):
         """
         user = auth_manager.get_user_from_jwt()
         data = ReportItem.remove_attachment(report_item_id, attribute_id, user)
+        if data.get("error") is not None:
+            # Not an attachment, the reserved CVE ID, or refused for a published record; nothing was removed.
+            return data, HTTPStatus.BAD_REQUEST
+        if data.pop("gcve_record_updated", False):
+            # A published GCVE record changed: the public webs serving it drop their copy.
+            _notify_public_web_nodes()
         updated_report_item = ReportItem.find(report_item_id)
         asset_manager.report_item_changed(updated_report_item)
         public_web_manager.report_item_changed(report_item_id)
         sse_manager.report_item_updated(data)
         sse_manager.remote_access_report_items_updated(updated_report_item.report_item_type_id)
+        return None
 
     @auth_required("ANALYZE_UPDATE", ACLCheck.REPORT_ITEM_MODIFY)
     def put(self, report_item_id: int, attribute_id: int) -> tuple[dict, int] | dict:

@@ -134,7 +134,7 @@ class DictionariesReloadResource(Resource):
     """Dictionaries reload API endpoint."""
 
     @auth_required("CONFIG_ATTRIBUTE_UPDATE")
-    def get(self, dictionary_type: str) -> tuple[str, HTTPStatus]:
+    def get(self, dictionary_type: str) -> tuple[str | dict, HTTPStatus]:
         """Reload dictionaries.
 
         Args:
@@ -142,7 +142,10 @@ class DictionariesReloadResource(Resource):
         Returns:
             (dict, HTTPStatus): The result of the reload
         """
-        attribute.Attribute.load_dictionaries(dictionary_type)
+        try:
+            attribute.Attribute.load_dictionaries(dictionary_type)
+        except attribute.AttributeNotFoundError as ex:
+            return {"error": str(ex)}, HTTPStatus.NOT_FOUND
         return "success", HTTPStatus.OK
 
 
@@ -199,6 +202,8 @@ class AttributeResource(Resource):
             return locked
         try:
             attribute.Attribute.update(attribute_id, request.json)
+        except attribute.AttributeNotFoundError as ex:
+            return {"error": str(ex)}, HTTPStatus.NOT_FOUND
         except Exception as ex:
             msg = "Could not update attribute"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -224,6 +229,8 @@ class AttributeResource(Resource):
             msg = f"Attribute is used by report types: {', '.join(ex.report_types)}"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg)
             return {"error": msg, "report_types": ex.report_types}, HTTPStatus.CONFLICT
+        except attribute.AttributeNotFoundError as ex:
+            return {"error": str(ex)}, HTTPStatus.NOT_FOUND
         except Exception as ex:
             return _delete_failed("Could not delete attribute", ex)
 
@@ -282,7 +289,10 @@ class AttributeEnumResource(Resource):
         if locked:
             return locked
         try:
-            attribute.AttributeEnum.update(enum_id, request.json)
+            # With the attribute: the lock above was judged on it, so the constant has to be its own.
+            attribute.AttributeEnum.update(attribute_id, enum_id, request.json)
+        except attribute.AttributeNotFoundError as ex:
+            return {"error": str(ex)}, HTTPStatus.NOT_FOUND
         except Exception as ex:
             msg = "Could not update attribute enum"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
@@ -302,7 +312,10 @@ class AttributeEnumResource(Resource):
         if locked:
             return locked
         try:
-            return attribute.AttributeEnum.delete(enum_id)
+            # With the attribute: the lock above was judged on it, so the constant has to be its own.
+            return attribute.AttributeEnum.delete(attribute_id, enum_id)
+        except attribute.AttributeNotFoundError as ex:
+            return {"error": str(ex)}, HTTPStatus.NOT_FOUND
         except Exception as ex:
             return _delete_failed("Could not delete attribute enum", ex)
 
@@ -2021,7 +2034,8 @@ class SettingResource(Resource):
         """
         try:
             user = auth_manager.get_user_from_jwt()
-            setting.Setting.update_value(setting_id, user.name, request.json)
+            if not setting.Setting.update_value(setting_id, user.name, request.json):
+                return {"error": "Setting not found"}, HTTPStatus.NOT_FOUND
             json = setting.Setting.get_all_json(user, "")
             return json, HTTPStatus.OK
         except Exception as ex:

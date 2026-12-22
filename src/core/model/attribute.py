@@ -25,6 +25,37 @@ from tqdm import tqdm
 # batches rather than in one transaction.
 IMPORT_COMMIT_BATCH = 1000
 
+# The most constants one request is given. The GUI asks for 100 at most; without a cap a single
+# request could ask for the whole CPE or CVE dictionary, over a million rows between them.
+MAX_ENUM_PAGE = 500
+DEFAULT_ENUM_PAGE = 10
+# Beyond any table: a larger number only fails in the database.
+MAX_ENUM_OFFSET = 2**31 - 1
+
+
+def _paging_number(value: object, default: int) -> int:
+    """A paging argument as a whole number that is not negative, else the default.
+
+    The arguments arrive as the text of a query string. Passed on as they were, "abc" or "²"
+    failed when the query was built and "-1" in the database: the request answered 500.
+
+    Args:
+        value (object): The argument as the request gave it.
+        default (int): What counts for an argument that is not such a number.
+
+    Returns:
+        int: The number.
+    """
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    return number if number >= 0 else default
+
+
+class AttributeNotFoundError(LookupError):
+    """Raised when a request names an attribute, or a constant of an attribute, that does not exist."""
+
 
 class AttributeInUseError(Exception):
     """Raised when an attribute cannot be deleted because report types still use it."""
@@ -127,7 +158,13 @@ class AttributeEnum(db.Model):
         return cls.query.filter_by(attribute_id=attribute_id).count()
 
     @classmethod
-    def get_for_attribute(cls, attribute_id: int, search: str | None, offset: int, limit: int) -> tuple[list["AttributeEnum"], int]:
+    def get_for_attribute(
+        cls,
+        attribute_id: int,
+        search: str | None,
+        offset: int | str,
+        limit: int | str,
+    ) -> tuple[list["AttributeEnum"], int]:
         """Get attribute enums for an attribute.
 
         This method retrieves attribute enums for a given attribute ID, with optional search, offset, and limit parameters.
@@ -135,14 +172,19 @@ class AttributeEnum(db.Model):
         Args:
             attribute_id (int): ID of the attribute.
             search (str): Search string.
-            offset (int): Offset for pagination.
-            limit (int): Limit for pagination.
+            offset (int | str): Offset for pagination, as the request gave it.
+            limit (int | str): Limit for pagination, as the request gave it; at most MAX_ENUM_PAGE counts.
 
         Returns:
             tuple: A tuple containing two elements:
                 - A list of attribute enums matching the criteria.
                 - The total count of attribute enums matching the criteria.
         """
+        # Here, not in the endpoints: three of them page through constants (configuration,
+        # Analyze and My Assets), and each handed the query string's text on unchecked.
+        offset = min(_paging_number(offset, 0), MAX_ENUM_OFFSET)
+        limit = min(_paging_number(limit, DEFAULT_ENUM_PAGE), MAX_ENUM_PAGE)
+
         query = cls.query.filter_by(attribute_id=attribute_id)
         if search:
             search_string = f"%{search}%"
@@ -178,14 +220,14 @@ class AttributeEnum(db.Model):
         return cls.query.filter_by(attribute_id=attribute_id).filter(func.lower(AttributeEnum.value) == value.lower()).first()
 
     @classmethod
-    def get_for_attribute_json(cls, attribute_id: int, search: str | None, offset: int, limit: int) -> dict:
+    def get_for_attribute_json(cls, attribute_id: int, search: str | None, offset: int | str, limit: int | str) -> dict:
         """Retrieve attribute enums in JSON format for a given attribute ID.
 
         Args:
             attribute_id (int): The ID of the attribute.
             search (str): The search query.
-            offset (int): The offset for pagination.
-            limit (int): The limit for pagination.
+            offset (int | str): The offset for pagination.
+            limit (int | str): The limit for pagination (see get_for_attribute for its cap).
 
         Returns:
             dict: A dictionary containing the total count and a list of attribute enums in JSON format.
@@ -231,14 +273,18 @@ class AttributeEnum(db.Model):
         Returns:
             None
         """
-        count = 0
-        if data["delete_existing"] is True:
-            cls.delete_for_attribute(attribute_id)
-        else:
-            count = cls.count_for_attribute(attribute_id)
-
+        # Loaded before anything is deleted: items that do not validate must leave the
+        # attribute's constants as they are.
         attribute_enums_schema = NewAttributeEnumSchema(many=True)
         attribute_enums = attribute_enums_schema.load(data["items"])
+
+        count = 0
+        if data["delete_existing"] is True:
+            # Not delete_for_attribute, which commits: the old constants go in the transaction
+            # that stores the new ones, so a failure further down brings them back.
+            cls.query.filter_by(attribute_id=attribute_id).delete()
+        else:
+            count = cls.count_for_attribute(attribute_id)
 
         for attribute_enum in attribute_enums:
             original_attribute_enum = cls.find_by_value(attribute_id, attribute_enum.value)
@@ -256,20 +302,49 @@ class AttributeEnum(db.Model):
         db.session.commit()
 
     @classmethod
-    def update(cls, enum_id: int, data: list) -> None:
+    def of_attribute(cls, attribute_id: int, enum_id: int) -> "AttributeEnum":
+        """The constant ``enum_id``, when it is one of the attribute's own.
+
+        A constant is changed and deleted through the URL of its attribute, and what is checked
+        on that attribute (the lock on the attributes of shipped report types) holds only when
+        the constant really belongs to it. Found by its id alone, a constant of a locked
+        attribute could be changed through the URL of any other attribute.
+
+        Args:
+            attribute_id (int): The ID of the attribute the request names.
+            enum_id (int): The ID of the constant.
+
+        Returns:
+            AttributeEnum: The constant.
+
+        Raises:
+            AttributeNotFoundError: There is no such constant, or it belongs to another attribute.
+        """
+        attribute_enum = db.session.get(cls, enum_id)
+        if attribute_enum is None or attribute_enum.attribute_id != attribute_id:
+            msg = "Attribute constant not found"
+            raise AttributeNotFoundError(msg)
+        return attribute_enum
+
+    @classmethod
+    def update(cls, attribute_id: int, enum_id: int, data: list) -> None:
         """Update the attribute enum with the given enum_id using the provided data.
 
         Args:
+            attribute_id (int): The ID of the attribute the enum belongs to.
             enum_id (int): The ID of the attribute enum to update.
             data (dict): The data containing the updated attribute enum values.
 
         Returns:
             None
+
+        Raises:
+            AttributeNotFoundError: The attribute has no such enum.
         """
         attribute_enums_schema = NewAttributeEnumSchema(many=True)
         attribute_enums = attribute_enums_schema.load(data)
         for attribute_enum in attribute_enums:
-            original_attribute_enum = db.session.get(cls, enum_id)
+            original_attribute_enum = cls.of_attribute(attribute_id, enum_id)
             original_attribute_enum.value = attribute_enum.value
             original_attribute_enum.description = attribute_enum.description
             original_attribute_enum.imported = False
@@ -279,13 +354,17 @@ class AttributeEnum(db.Model):
         db.session.commit()
 
     @classmethod
-    def delete(cls, attribute_enum_id: int) -> None:
+    def delete(cls, attribute_id: int, attribute_enum_id: int) -> None:
         """Delete an attribute by its enum ID.
 
         Args:
+            attribute_id (int): The ID of the attribute the enum belongs to.
             attribute_enum_id (int): The enum ID of the attribute to be deleted.
+
+        Raises:
+            AttributeNotFoundError: The attribute has no such enum.
         """
-        db.session.delete(db.session.get(cls, attribute_enum_id))
+        db.session.delete(cls.of_attribute(attribute_id, attribute_enum_id))
         db.session.commit()
 
 
@@ -531,10 +610,16 @@ class Attribute(db.Model):
 
         Returns:
             None
+
+        Raises:
+            AttributeNotFoundError: There is no such attribute.
         """
         schema = NewAttributeSchema()
         updated_attribute = schema.load(data)
         attribute = db.session.get(cls, attribute_id)
+        if attribute is None:
+            msg = "Attribute not found"
+            raise AttributeNotFoundError(msg)
         attribute.name = updated_attribute.name
         attribute.description = updated_attribute.description
         attribute.type = updated_attribute.type
@@ -642,6 +727,7 @@ class Attribute(db.Model):
 
         Raises:
             AttributeInUseError: If a report type still builds a field on this attribute.
+            AttributeNotFoundError: There is no such attribute.
         """
         # attribute_group_item.attribute_id cascades on delete, so removing an attribute that
         # a report type uses would strip those fields from the report type - and fail outright
@@ -652,9 +738,31 @@ class Attribute(db.Model):
             raise AttributeInUseError(report_types)
 
         attribute = db.session.get(cls, id)
+        if attribute is None:
+            msg = "Attribute not found"
+            raise AttributeNotFoundError(msg)
         AttributeEnum.delete_for_attribute(id)
         db.session.delete(attribute)
         db.session.commit()
+
+    @classmethod
+    def _dictionary_attribute(cls, attribute_type: AttributeType) -> "Attribute":
+        """The attribute a dictionary of this type is loaded into.
+
+        Args:
+            attribute_type (AttributeType): CVE, CPE or CWE.
+
+        Returns:
+            Attribute: The attribute.
+
+        Raises:
+            AttributeNotFoundError: There is no attribute of the type (it can be deleted).
+        """
+        attribute = cls.find_by_type(attribute_type)
+        if attribute is None:
+            msg = f"There is no {attribute_type.name} attribute to load the dictionary into"
+            raise AttributeNotFoundError(msg)
+        return attribute
 
     @staticmethod
     def count_elements(file_path: str, tag: str) -> int:
@@ -676,7 +784,7 @@ class Attribute(db.Model):
         Args:
             file_path (str): The path to the file.
         """
-        attribute = cls.query.filter_by(type=AttributeType.CVE).first()
+        attribute = cls._dictionary_attribute(AttributeType.CVE)
         AttributeEnum.delete_imported_for_attribute(attribute.id)
         tag_desc = "{http://cve.mitre.org/cve/downloads/1.0}desc"
         tag_item = "{http://cve.mitre.org/cve/downloads/1.0}item"
@@ -716,7 +824,7 @@ class Attribute(db.Model):
         Args:
             file_path (str): The path to the file.
         """
-        attribute = cls.query.filter_by(type=AttributeType.CPE).first()
+        attribute = cls._dictionary_attribute(AttributeType.CPE)
         AttributeEnum.delete_imported_for_attribute(attribute.id)
         tag_item = "{http://cpe.mitre.org/dictionary/2.0}cpe-item"
         tag_title = "{http://cpe.mitre.org/dictionary/2.0}title"
@@ -755,7 +863,7 @@ class Attribute(db.Model):
         Args:
             file_path (str): The path to the file.
         """
-        attribute = cls.query.filter_by(type=AttributeType.CWE).first()
+        attribute = cls._dictionary_attribute(AttributeType.CWE)
         AttributeEnum.delete_imported_for_attribute(attribute.id)
         tag = "{http://cwe.mitre.org/cwe-7}Weakness"
 

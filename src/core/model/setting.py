@@ -69,19 +69,28 @@ class SettingUser(db.Model):
             setting_id (int): ID of the setting to update.
             user_id (int): ID of the user who owns the setting.
             data (dict): Data to update the user setting with.
+
+        Returns:
+            bool: False when the setting does not exist or is a global one, which has no personal values.
         """
         schema = SettingValueSchema()
         updated_record = schema.load(data)
-        if updated_record.is_global:
+        # Judged on the stored setting. The request's own "is_global" says what its sender likes:
+        # with false, any user gave themselves a personal value of a global setting.
+        if not Setting.is_personal(setting_id):
             return False
 
-        record = db.session.get(cls, updated_record.user_setting_id)
-        if record:
-            record.value = updated_record.value
-            record.updated_at = datetime.now(TZ)
+        # The user's own value of this setting, not the row the request names by its
+        # "user_setting_id": that could be the row of another user, or of another setting.
+        # All of them: a request without that id used to add a second row.
+        records = cls.query.filter_by(settings_id=setting_id, user_id=user_id).all()
+        if records:
+            for record in records:
+                record.value = updated_record.value
+                record.updated_at = datetime.now(TZ)
             db.session.commit()
             return True
-        # If the setting is global or record does not exist, add a new user setting
+        # The user has no value of their own yet: add one
         cls.add_new(setting_id, user_id, updated_record.value)
         return True
 
@@ -174,21 +183,39 @@ class Setting(db.Model):
         db.session.commit()
 
     @classmethod
-    def update_value(cls, setting_id: int, user_name: str, data: dict) -> None:
+    def is_personal(cls, setting_id: int) -> bool:
+        """Whether users hold their own value of the setting: it exists and is not a global one.
+
+        Args:
+            setting_id (int): ID of the setting.
+
+        Returns:
+            bool: True for a per-user setting; False for a global or an unknown one.
+        """
+        return db.session.query(cls.is_global).filter(cls.id == setting_id).scalar() is False
+
+    @classmethod
+    def update_value(cls, setting_id: int, user_name: str, data: dict) -> bool:
         """Update the value of an existing setting.
 
         Args:
             setting_id (int): ID of the setting to update.
             data (dict): Data to update the setting with.
             user_name (str): User who is updating the setting.
+
+        Returns:
+            bool: False when there is no such setting.
         """
         schema = SettingValueSchema()
         updated_record = schema.load(data)
         record = db.session.get(cls, setting_id)
+        if record is None:
+            return False
         record.value = updated_record.value
         record.updated_by = user_name
         record.updated_at = datetime.now(TZ)
         db.session.commit()
+        return True
 
     @classmethod
     def _get_main_query(
@@ -232,7 +259,12 @@ class Setting(db.Model):
             func.coalesce(SettingUser.updated_at, Setting.updated_at).label("updated_at"),
             case((SettingUser.id == None, Setting.updated_by), else_=user_name).label("updated_by"),  # noqa: E711
         )
-        query = query.outerjoin(SettingUser, (SettingUser.settings_id == Setting.id) & (SettingUser.user_id == user_id))
+        # A personal value counts for per-user settings only. Any user could store one for a global
+        # setting; such a row must not decide what that user's global setting is.
+        query = query.outerjoin(
+            SettingUser,
+            (SettingUser.settings_id == Setting.id) & (SettingUser.user_id == user_id) & Setting.is_global.is_(False),
+        )
 
         if search_str:
             search_string = f"%{search_str}%"

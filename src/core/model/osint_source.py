@@ -600,6 +600,30 @@ class OSINTSourceGroup(db.Model):
         return cls.query.filter(OSINTSourceGroup.default.is_(True)).first()
 
     @classmethod
+    def adopt_orphan(cls, osint_source_id: str, leaving_group_id: str | None = None) -> OSINTSourceGroup | None:
+        """Put a source that is in no group into the default group. The caller commits.
+
+        A source in no group is still collected, but its items have no group to be shown in.
+
+        Args:
+            osint_source_id (str): Source GUID.
+            leaving_group_id (str | None): A group the source is being taken out of, or that is
+                being deleted: it does not count as one of its groups.
+
+        Returns:
+            OSINTSourceGroup | None: The default group when the source was put into it; None when
+                the source is in another group, or there is no such source or no default group.
+        """
+        if any(group.id != leaving_group_id for group in cls.get_for_osint_source(osint_source_id)):
+            return None
+        source = OSINTSource.find(osint_source_id)
+        default_group = cls.get_default()
+        if source is None or default_group is None:
+            return None
+        default_group.osint_sources.append(source)
+        return default_group
+
+    @classmethod
     def allowed_with_acl(cls, group_id: str, user: User, see: bool, access: bool, modify: bool) -> bool:
         """Check if the user is allowed to access the group.
 
@@ -719,6 +743,10 @@ class OSINTSourceGroup(db.Model):
         osint_source_group = db.session.get(cls, osint_source_group_id)
         if osint_source_group.default is False:
             AttributeExtractionRule.disable_rules_scoped_only_to(osint_source_group_id)
+            # Its sources that are in no other group go to the default one: left in none, they
+            # would be collected into nowhere.
+            for source in list(osint_source_group.osint_sources):
+                cls.adopt_orphan(source.id, osint_source_group_id)
             db.session.delete(osint_source_group)
             db.session.commit()
             # Checking multiple source group assignments is problematic due to the existence of more NewsItemsAggregate records
@@ -746,6 +774,7 @@ class OSINTSourceGroup(db.Model):
         updated_osint_source_group = new_osint_source_group_schema.load(data)
         osint_source_group = db.session.get(cls, osint_source_group_id)
         if osint_source_group.default is False:
+            previous_sources = list(osint_source_group.osint_sources)
             osint_source_group.name = updated_osint_source_group.name
             osint_source_group.description = updated_osint_source_group.description
             osint_source_group.osint_sources = updated_osint_source_group.osint_sources
@@ -758,6 +787,13 @@ class OSINTSourceGroup(db.Model):
                         current_group.osint_sources.remove(source)
                         sources_in_default_group.add(source)
                         break
+
+            # A source taken out of the group that is in no other one goes to the default group:
+            # left in none, it would be collected into nowhere.
+            kept_ids = {source.id for source in osint_source_group.osint_sources}
+            for source in previous_sources:
+                if source.id not in kept_ids:
+                    cls.adopt_orphan(source.id, osint_source_group_id)
 
             db.session.commit()
 

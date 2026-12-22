@@ -251,12 +251,13 @@ def test_only_choice_constants_are_translated(monkeypatch: pytest.MonkeyPatch) -
 
 def test_a_constant_update_without_translations_keeps_them(monkeypatch: pytest.MonkeyPatch) -> None:
     stored = AttributeEnum(10, 0, "High", "", {"sk": {"value": "Vysoká"}})
+    stored.attribute_id = 5
     monkeypatch.setattr(db.session, "get", lambda _model, _id: stored)
 
-    AttributeEnum.update(10, [{"id": 10, "index": 0, "value": "High!", "description": ""}])
+    AttributeEnum.update(5, 10, [{"id": 10, "index": 0, "value": "High!", "description": ""}])
     assert stored.translations == {"sk": {"value": "Vysoká"}}
 
-    AttributeEnum.update(10, [{"id": 10, "index": 0, "value": "High!", "description": "", "translations": {"sk": {"value": "Vysoká!"}}}])
+    AttributeEnum.update(5, 10, [{"id": 10, "index": 0, "value": "High!", "description": "", "translations": {"sk": {"value": "Vysoká!"}}}])
     assert stored.translations == {"sk": {"value": "Vysoká!"}}
 
 
