@@ -56,7 +56,7 @@ def test_a_new_product_with_an_unreadable_report_is_not_stored(monkeypatch: pyte
 
 
 def test_an_unsaved_product_does_not_render_an_unreadable_report(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(publish.ProductPreset, "find", classmethod(lambda _cls, _id: types.SimpleNamespace(id=9)))
+    monkeypatch.setattr(publish.ProductPreset, "find", classmethod(lambda _cls, _id: types.SimpleNamespace(id=9, enabled=True)))
     monkeypatch.setattr(publish.ReportItem, "find", classmethod(lambda _cls, report_item_id: types.SimpleNamespace(id=report_item_id)))
     monkeypatch.setattr(publish.log_manager, "store_user_auth_error_activity", lambda *_args: None)
 
@@ -79,7 +79,7 @@ def saved_product(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
     def find_preset(_cls: type, preset_id: object) -> types.SimpleNamespace | None:
         # Like the database, which casts the id it is given: " 9" finds preset 9 too.
         try:
-            return types.SimpleNamespace(id=int(str(preset_id).strip()))
+            return types.SimpleNamespace(id=int(str(preset_id).strip()), enabled=True)
         except ValueError:
             return None
 

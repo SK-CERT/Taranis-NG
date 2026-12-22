@@ -9,6 +9,8 @@ from managers.auth_manager import auth_required
 from model.tag import ENTITY_TYPES, Tag
 
 TRANSLATION_FILTERS = ("needs", "unreviewed", "not_set")
+# The digits of the longest id read from a request (what a 64-bit integer holds).
+MAX_ID_DIGITS = 18
 
 
 def list_filter(args: Mapping[str, str]) -> dict:
@@ -23,7 +25,10 @@ def list_filter(args: Mapping[str, str]) -> dict:
             language is left out.
     """
     result: dict = {}
-    tag_ids = [int(part) for part in (args.get("tags") or "").split(",") if part.strip().isdigit()]
+    # ASCII digits, and no more than an id has: isdigit() alone is also true for characters such as
+    # "²", and int() refuses those as it refuses thousands of digits.
+    parts = [part.strip() for part in (args.get("tags") or "").split(",")]
+    tag_ids = [int(part) for part in parts if part.isascii() and part.isdigit() and len(part) <= MAX_ID_DIGITS]
     if tag_ids:
         result["tags"] = tag_ids
     kind = args.get("translation")

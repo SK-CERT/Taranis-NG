@@ -1203,7 +1203,10 @@ class ReportItem(db.Model):
         Raises:
             ValueError: If one is not an admin tag offered for reports.
         """
-        wanted = Tag.assignable(StateEntityTypeEnum.REPORT_ITEM.value, tag_ids)
+        report_item = cls.find(report_item_id)
+        # Those the report carries are kept without being asked about, though one may have been switched off since.
+        kept = report_item.tag_ids if report_item is not None else ()
+        wanted = Tag.assignable(StateEntityTypeEnum.REPORT_ITEM.value, tag_ids, kept=kept)
         set_item_tags(StateEntityTypeEnum.REPORT_ITEM.value, report_item_id, wanted, user.id)
         db.session.commit()
         return wanted

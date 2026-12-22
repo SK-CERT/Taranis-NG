@@ -13,13 +13,16 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from flask import Flask
 from managers.db_manager import db
+from sqlalchemy.dialects import postgresql
 
 for _module in sorted((Path(__file__).parents[1] / "model").glob("*.py")):
     if _module.stem != "__init__":
         importlib.import_module(f"model.{_module.stem}")
 
 from model import organization_gna  # noqa: E402 - after every mapper is registered
+from model import product as product_module  # noqa: E402
 from model.gcve_assignment import PUBLISHED, REJECTED, RESERVED, GcveAssignment  # noqa: E402
 from model.organization_gna import CvdNotConfiguredError, GnaSettingsError, OrganizationGna  # noqa: E402
 from model.product import CvdProductError, GcvePublicationError, GcveRecordsHeldError, Product  # noqa: E402
@@ -394,10 +397,22 @@ def test_a_report_written_without_the_gna_number_gets_its_gcve_identifier_when_p
     assert allocated == [4242]
 
 
+def _webs(monkeypatch: pytest.MonkeyPatch, *webs: SimpleNamespace) -> None:
+    """The public webs there are (``_web``)."""
+    monkeypatch.setattr(product_module, "PublicWeb", SimpleNamespace(query=SimpleNamespace(all=lambda: list(webs))))
+
+
+def _web(web_id: int, organization_id: int | None = 1) -> SimpleNamespace:
+    """A public web publishing the GCVE records of an organization; of none (``None``): one that publishes no records."""
+    return SimpleNamespace(id=web_id, gcve_enabled=organization_id is not None, gcve_organization_id=organization_id)
+
+
 def test_a_published_record_stays_in_the_feed(monkeypatch: pytest.MonkeyPatch, gcve_preset: ProductPreset) -> None:
     held = SimpleNamespace(id=11, gcve_id="GCVE-65535-2026-0001", gcve_assignment=SimpleNamespace(published=True))
-    product = SimpleNamespace(id=21, state_id=5, product_preset=gcve_preset, report_items=[held])
+    product = SimpleNamespace(id=21, state_id=5, product_preset=gcve_preset, report_items=[held], public_web_enabled=True, public_web_ids=[])
     monkeypatch.setattr(Product, "_held_elsewhere", classmethod(lambda _cls, _product_id: set()))
+    # No web publishes GCVE records (yet): the rule holds all the same.
+    _webs(monkeypatch)
 
     with pytest.raises(GcveRecordsHeldError, match="GCVE-65535-2026-0001 is published"):
         Product.check_gcve_records_kept(product, 4, 3, [held])  # unpublished
@@ -409,6 +424,141 @@ def test_a_published_record_stays_in_the_feed(monkeypatch: pytest.MonkeyPatch, g
 
     monkeypatch.setattr(Product, "_held_elsewhere", classmethod(lambda _cls, _product_id: {11}))
     Product.check_gcve_records_kept(product, None, None, [])  # another advisory keeps it
+
+
+@pytest.fixture
+def advisory(monkeypatch: pytest.MonkeyPatch, gcve_preset: ProductPreset) -> SimpleNamespace:
+    """A published GCVE Advisory holding one published record of organization 1.
+
+    Webs 1 and 2 publish that organization's GCVE records, web 3 another organization's, web 4
+    none. ``advisory.elsewhere``: per report, the webs other published GCVE Advisories have its
+    record on.
+    """
+    held = SimpleNamespace(id=11, gcve_id="GCVE-65535-2026-0001", organization_id=1, gcve_assignment=SimpleNamespace(published=True))
+    product = SimpleNamespace(id=21, state_id=5, product_preset=gcve_preset, report_items=[held], public_web_enabled=True, public_web_ids=[])
+    product.held = held
+    product.elsewhere = {}
+    _webs(monkeypatch, _web(1), _web(2), _web(3, organization_id=2), _web(4, organization_id=None))
+    monkeypatch.setattr(Product, "_held_elsewhere", classmethod(lambda _cls, _product_id: set(product.elsewhere)))
+    monkeypatch.setattr(Product, "_served_elsewhere", classmethod(lambda _cls, _product_id, _ids: product.elsewhere))
+    return product
+
+
+def _saved_with(advisory: SimpleNamespace, public_web_enabled: bool | None = None, public_web_ids: list[int] | None = None) -> None:
+    """Save the advisory, still published and holding its report, with these public web settings (None: left out)."""
+    Product.check_gcve_records_kept(advisory, 5, 3, [advisory.held], public_web_enabled, public_web_ids)
+
+
+def test_a_published_record_does_not_leave_the_feed_through_the_public_web_switch(advisory: SimpleNamespace) -> None:
+    """The check ran before the switch was applied, and never looked at it."""
+    with pytest.raises(GcveRecordsHeldError, match="GCVE-65535-2026-0001 is published"):
+        _saved_with(advisory, public_web_enabled=False)
+
+    # Saved as it is, with the switch on, or with the switch left out of the edit.
+    _saved_with(advisory)
+    _saved_with(advisory, public_web_enabled=True)
+    _saved_with(advisory, public_web_enabled=True, public_web_ids=[])
+
+
+def test_a_published_record_does_not_leave_a_web_it_is_published_on(advisory: SimpleNamespace) -> None:
+    # Shown on every web so far: limited to web 1, its record would leave the feed of web 2.
+    with pytest.raises(GcveRecordsHeldError):
+        _saved_with(advisory, public_web_ids=[1])
+    _saved_with(advisory, public_web_ids=[1, 2])
+    # Webs that never had the record (another organization's, or none's) can be left out or named.
+    _saved_with(advisory, public_web_ids=[1, 2, 4])
+    _saved_with(advisory, public_web_ids=[2, 1, 3])
+
+    advisory.public_web_ids = [1]
+    _saved_with(advisory, public_web_ids=[1])
+    _saved_with(advisory, public_web_ids=[])  # every web again
+    _saved_with(advisory, public_web_ids=[1, 2])
+    with pytest.raises(GcveRecordsHeldError):
+        _saved_with(advisory, public_web_ids=[2])  # moved from web 1 to web 2
+    with pytest.raises(GcveRecordsHeldError):
+        _saved_with(advisory, public_web_ids=[3])
+
+
+def test_nothing_leaves_a_feed_while_gcve_advisories_are_kept_off_the_public_web(
+    advisory: SimpleNamespace,
+    gcve_preset: ProductPreset,
+) -> None:
+    """The GCVE Advisory preset's own switch: no web has a record then, so the advisory's switch takes none away."""
+    gcve_preset.public_web_enabled = False
+
+    _saved_with(advisory, public_web_enabled=False)
+    _saved_with(advisory, public_web_ids=[1])
+    # The record is still held by a published GCVE Advisory, as before.
+    with pytest.raises(GcveRecordsHeldError):
+        Product.check_gcve_records_kept(advisory, 4, 3, [advisory.held])
+
+
+def test_an_advisory_already_off_the_public_web_is_still_saved(advisory: SimpleNamespace) -> None:
+    """One switched off before the rule: its record is in no feed, so no save takes it out of one."""
+    advisory.public_web_enabled = False
+
+    _saved_with(advisory)
+    _saved_with(advisory, public_web_enabled=False)
+    _saved_with(advisory, public_web_enabled=True, public_web_ids=[2])
+
+
+def test_another_advisory_keeps_a_record_only_on_the_webs_it_is_shown_on(advisory: SimpleNamespace) -> None:
+    # Another published GCVE Advisory has the record on web 2 only.
+    advisory.elsewhere = {11: {2}}
+
+    _saved_with(advisory, public_web_ids=[1])  # web 2 keeps it through the other
+    with pytest.raises(GcveRecordsHeldError):
+        _saved_with(advisory, public_web_enabled=False)  # web 1 would lose it
+    # Unpublished or deleted, the other advisory holds the record, but not in the feed of web 1.
+    with pytest.raises(GcveRecordsHeldError):
+        Product.check_gcve_records_kept(advisory, 4, 3, [advisory.held])
+    with pytest.raises(GcveRecordsHeldError):
+        Product.check_gcve_records_kept(advisory, None, None, [])
+
+    advisory.elsewhere = {11: {1, 2}}
+    _saved_with(advisory, public_web_enabled=False)
+    Product.check_gcve_records_kept(advisory, None, None, [])
+
+
+def test_the_webs_of_a_published_advisory_are_those_publishing_its_organizations_records(monkeypatch: pytest.MonkeyPatch) -> None:
+    _webs(monkeypatch, _web(1), _web(2), _web(3, organization_id=2), _web(4, organization_id=None))
+
+    def shown(organization_id: int | None, *, enabled: bool = True, limited_to: tuple[int, ...] = ()) -> set[int]:
+        return Product._gcve_web_ids(enabled, limited_to, {organization_id})
+
+    assert shown(1) == {1, 2}
+    assert shown(1, limited_to=(2, 3, 4)) == {2}
+    assert shown(2) == {3}
+    assert shown(None) == set()
+    assert shown(1, enabled=False) == set()
+
+
+def test_the_other_advisories_are_asked_for_the_webs_they_are_shown_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The real lookup, built in an application context: its query is looked at, and answered by two stand-ins."""
+    _webs(monkeypatch, _web(1), _web(2))
+    monkeypatch.setattr(Product, "_published_state_id", staticmethod(lambda: 5))
+    report, other_report = SimpleNamespace(id=11, organization_id=1), SimpleNamespace(id=12, organization_id=1)
+    others = [
+        SimpleNamespace(public_web_enabled=True, public_web_ids=[2], report_items=[report, other_report]),
+        SimpleNamespace(public_web_enabled=False, public_web_ids=[], report_items=[report]),
+    ]
+    queries: list = []
+    app = Flask(__name__)
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite://"
+    db.init_app(app)
+    with app.app_context():
+        monkeypatch.setattr(type(Product.query), "all", lambda query: queries.append(query) or others)
+
+        assert Product._served_elsewhere(21, {11}) == {11: {2}}
+        assert Product._served_elsewhere(21, set()) == {}
+
+        (query,) = queries
+        sql = str(query.statement.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
+    where = sql.split("WHERE", 1)[1]
+    assert "product.state_id = 5" in where
+    assert f"product_preset.system_key = '{gcve.GCVE_PRESET_KEY}'" in where
+    assert "product_report_item.report_item_id IN (11)" in where
+    assert "product.id != 21" in where
 
 
 # -- an organization's GNA -------------------------------------------------------------------

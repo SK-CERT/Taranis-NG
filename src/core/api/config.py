@@ -108,6 +108,27 @@ def _not_a_switch() -> tuple[dict, HTTPStatus]:
     return {"error": 'Send {"enabled": true} or {"enabled": false}'}, HTTPStatus.BAD_REQUEST
 
 
+def _whole_number(value: object) -> int | None:
+    """The whole number a request names in digits, None for anything else.
+
+    ``str.isdigit`` alone does not make ``int`` safe: it is also true for characters such as
+    "²", which ``int`` refuses, and the request then answered 500.
+
+    Args:
+        value (object): A query argument or a JSON value.
+
+    Returns:
+        int | None: The number, or None.
+    """
+    text = str(value or "")
+    if not text.isdigit():
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        return None
+
+
 def _delete_failed(msg: str, ex: Exception) -> tuple[dict, HTTPStatus]:
     """Log a failed delete and answer with a status the GUI can tell apart.
 
@@ -2859,10 +2880,10 @@ class PublicWebTemplatePreviewResource(Resource):
         """
 
         def number(name: str) -> int | None:
-            value = request.args.get(name, "")
-            return int(value) if value.isdigit() else None
+            return _whole_number(request.args.get(name, ""))
 
-        preferred = [int(part) for part in (request.args.get("public_web_ids") or "").split(",") if part.strip().isdigit()]
+        parts = [_whole_number(part.strip()) for part in (request.args.get("public_web_ids") or "").split(",")]
+        preferred = [part for part in parts if part is not None]
         return template_preview.options(
             number("product_preset_id"),
             number("report_item_type_id"),

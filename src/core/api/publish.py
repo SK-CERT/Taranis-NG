@@ -87,7 +87,10 @@ class ProductsResource(Resource):
                 filters["sort"] = request.args["sort"]
             if request.args.get("published"):
                 filters["published"] = request.args["published"]
-            if (request.args.get("product_preset_id") or "").isdigit():
+            # ASCII digits, and no more than an id has: isdigit() alone is also true for characters
+            # such as "²", and int() refuses those as it refuses thousands of digits.
+            preset_id = request.args.get("product_preset_id") or ""
+            if preset_id.isascii() and preset_id.isdigit() and len(preset_id) <= tag.MAX_ID_DIGITS:
                 filters["product_preset_id"] = request.args["product_preset_id"]
             if request.args.get("date_from"):
                 filters["date_from"] = request.args["date_from"]
@@ -305,6 +308,22 @@ def _kept_report_items(stored_id: object, product_preset_id: object, user: User)
     return {report_item.id for report_item in stored.report_items}
 
 
+def _made_with_preset(stored_id: object, product_preset_id: int) -> bool:
+    """Whether the saved product a form edits (its ``stored_id``) was made with the product preset.
+
+    Args:
+        stored_id (object): The id of the saved product, as the form sends it.
+        product_preset_id (int): The product preset's id.
+
+    Returns:
+        bool: False also when the form names no saved product.
+    """
+    if not isinstance(stored_id, int) or isinstance(stored_id, bool):
+        return False
+    stored = Product.find(stored_id)
+    return stored is not None and stored.product_preset_id == product_preset_id
+
+
 def load_product(product_data: dict, user: User, token: str) -> tuple[dict, HTTPStatus, Product | None, dict | None]:
     """The product to render: the stored one, or a temporary object for one not saved yet.
 
@@ -325,6 +344,10 @@ def load_product(product_data: dict, user: User, token: str) -> tuple[dict, HTTP
         product_preset = ProductPreset.find(product_data.get("product_preset_id"))
         if not product_preset:
             return {"error": "Product preset not found"}, HTTPStatus.NOT_FOUND, None, None
+        # Switched off, a product preset makes no new product (see _product_preset_refused), so it
+        # renders and sends none either; the form of a saved product made with it keeps it.
+        if not product_preset.enabled and not _made_with_preset(product_data.get("stored_id"), product_preset.id):
+            return {"error": f"The product preset '{product_preset.name}' is switched off"}, HTTPStatus.BAD_REQUEST, None, None
 
         report_items_list = []
         for item in product_data.get("report_items", []):

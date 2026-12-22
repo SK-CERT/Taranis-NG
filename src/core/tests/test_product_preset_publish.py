@@ -301,6 +301,57 @@ def test_an_unsaved_product_needs_an_existing_product_preset(monkeypatch: pytest
     assert "Product preset" in body["error"]
 
 
+@pytest.fixture
+def switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Product preset 9 is switched off; saved product 7 was made with it, saved product 8 with preset 10."""
+    presets = {9: types.SimpleNamespace(id=9, name="Weekly", enabled=False), 10: types.SimpleNamespace(id=10, name="Daily", enabled=True)}
+    saved = {
+        7: types.SimpleNamespace(id=7, product_preset_id=9, report_items=[]),
+        8: types.SimpleNamespace(id=8, product_preset_id=10, report_items=[]),
+    }
+    monkeypatch.setattr(publish.ProductPreset, "find", classmethod(lambda _cls, preset_id: presets.get(preset_id)))
+    monkeypatch.setattr(publish.ProductPreset, "allowed_with_acl", classmethod(lambda _cls, *_args, **_kwargs: True))
+    monkeypatch.setattr(publish.Product, "find", classmethod(lambda _cls, product_id: saved.get(product_id)))
+
+
+def _load_unsaved(product_preset_id: int, stored_id: object = None) -> tuple[dict, HTTPStatus]:
+    payload = {"id": -1, "title": "Advisory", "product_preset_id": product_preset_id, "report_items": []}
+    if stored_id is not None:
+        payload["stored_id"] = stored_id
+    body, status, _product, _translations = publish.load_product(payload, None, "token")
+    return body, status
+
+
+@pytest.mark.usefixtures("switched_off")
+@pytest.mark.parametrize("stored_id", [None, 8, 99, "7", True])
+def test_a_switched_off_product_preset_renders_no_new_product(stored_id: object) -> None:
+    """A preview, a publication and the language check all load the product this way.
+
+    Naming a saved product of another preset (8), none (99), or one that is not an id exempts nothing.
+    """
+    assert _load_unsaved(9, stored_id) == ({"error": "The product preset 'Weekly' is switched off"}, HTTPStatus.BAD_REQUEST)
+
+
+@pytest.mark.usefixtures("switched_off")
+def test_the_form_of_a_product_made_with_a_switched_off_product_preset_keeps_it() -> None:
+    """As a save does: a product already made with the preset stays editable, so its form is still checked."""
+    assert _load_unsaved(9, 7) == ({}, HTTPStatus.OK)
+    # A preset that is on needs no saved product.
+    assert _load_unsaved(10) == ({}, HTTPStatus.OK)
+
+
+@pytest.mark.usefixtures("switched_off")
+def test_a_product_moved_to_a_switched_off_product_preset_is_not_rendered(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        publish.ProductPreset,
+        "find",
+        classmethod(lambda _cls, _id: types.SimpleNamespace(id=10, name="Daily", enabled=False)),
+    )
+
+    # Saved product 7 was made with preset 9; its form now names the switched-off preset 10.
+    assert _load_unsaved(10, 7)[1] == HTTPStatus.BAD_REQUEST
+
+
 def test_a_refused_product_preset_answers_with_every_value(monkeypatch: pytest.MonkeyPatch) -> None:
     """The ACL refusal used to return two values, which every caller failed to unpack."""
     stored = types.SimpleNamespace(product_preset_id=9)

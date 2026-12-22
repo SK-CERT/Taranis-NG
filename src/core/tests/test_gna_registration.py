@@ -144,6 +144,8 @@ def test_the_gna_form_takes_a_number_and_a_conformance_object() -> None:
 
     assert organization_gcve._gna_form({"gna_id": ""})[0]["gna_id"] is None
     assert organization_gcve._gna_form({"gna_id": "x"})[1] == "The GNA number is a whole number"
+    # str.isdigit() is true for it and int() refuses it: it answered 500.
+    assert organization_gcve._gna_form({"gna_id": "²"})[1] == "The GNA number is a whole number"
     assert organization_gcve._gna_form({"gna_id": 1, "conformance": "[1]"})[1] == "The conformance details are a JSON object"
     assert organization_gcve._gna_form({"gna_id": 1, "conformance": "{"})[1] == "The conformance details are a JSON object"
 
@@ -153,3 +155,7 @@ def test_the_cve_services_form_is_checked() -> None:
     assert problem is None
     assert form == {"environment": "production", "short_name": "example", "username": "ann", "api_key": None}
     assert "environment is one of" in organization_gcve._cve_form({"environment": "staging"})[1]
+    # The short name's column holds 64 characters, the user's 255: a longer value failed in the database.
+    assert organization_gcve._cve_form({"short_name": "s" * 64, "username": "u" * 255})[1] is None
+    assert organization_gcve._cve_form({"short_name": "s" * 65})[1] == "The CNA short name is at most 64 characters"
+    assert organization_gcve._cve_form({"username": "u" * 256})[1] == "The user is at most 255 characters"
