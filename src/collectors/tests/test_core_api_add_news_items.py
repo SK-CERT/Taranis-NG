@@ -23,7 +23,7 @@ def _failing_post(error: Exception) -> object:
 
 @pytest.fixture
 def configured_collector(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(core_api, "read_collector_config_id", lambda: ("test-collector-id", None))
+    monkeypatch.setattr(core_api, "read_collector_config_id", lambda: "test-collector-id")
 
 
 def test_a_timeout_is_reported_as_one(monkeypatch: pytest.MonkeyPatch, configured_collector: None) -> None:  # noqa: ARG001

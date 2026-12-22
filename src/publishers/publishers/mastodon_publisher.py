@@ -69,9 +69,9 @@ class MASTODONPublisher(BasePublisher):
 
             mastodon = Mastodon(access_token=access_token, api_base_url=api_base_url)
             mastodon.status_post(status=status, sensitive=sensitive, visibility=visibility, spoiler_text=spoiler_text)
-            # some status return?
-            return {}, HTTPStatus.OK
 
         except Exception as error:
             self.logger.exception(f"Error: {error}")
             return {"error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR
+        # some status return?
+        return {}, HTTPStatus.OK

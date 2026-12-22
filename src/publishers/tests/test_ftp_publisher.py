@@ -60,10 +60,17 @@ def unwritable_cwd(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     monkeypatch.chdir(tmp_path)
     real_open = Path.open
 
-    def guarded(self: Path, mode: str = "r", *args: object, **kwargs: object) -> object:
+    def guarded(
+        self: Path,
+        mode: str = "r",
+        buffering: int = -1,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> object:
         if any(flag in mode for flag in "wax"):
             raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(self))
-        return real_open(self, mode, *args, **kwargs)
+        return real_open(self, mode, buffering, encoding, errors, newline)
 
     monkeypatch.setattr(Path, "open", guarded)
     return tmp_path

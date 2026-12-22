@@ -53,8 +53,6 @@ class GroupingBot(BaseBot):
 
             data = json.loads(data)
             if data:
-                data_findings = []  # noqa: F841
-
                 for aggregate in data:
                     findings = []
 
@@ -74,9 +72,7 @@ class GroupingBot(BaseBot):
                                 finding = [news_item["id"], finding.group(1)]
                                 findings.append(finding)
 
-                    # NEXT PART OF CODE IS FOR FINDINGS IN ONE AGGREGATE
-                    # IT WILL GROUP NEWS_ITEMS TOGETHER FROM ONE AGGREGATE
-
+                    # Group the news items of this aggregate that share a finding.
                     if findings:
                         grouped_ids = []
                         values = {}
@@ -119,65 +115,6 @@ class GroupingBot(BaseBot):
 
                             data = {"action": "GROUP", "items": items}
                             CoreApi.news_items_grouping(data)
-
-                # NEXT PART OF CODE IS FOR FINDINGS IN ALL AGGREGATES
-                # IT WILL GROUP NEWS_ITEMS TOGETHER FROM VARIOUS AGGREGATES
-
-                #     data_findings.append(findings)
-                #
-                # data_findings = [item for sublist in data_findings for item in sublist]
-                #
-                # if data_findings:
-                #
-                #     grouped_ids = []
-                #     values = {}
-                #
-                #     for k, val in data_findings:
-                #
-                #         if val in values:
-                #
-                #             grouped = [x for x in grouped_ids if len(x) != 1]
-                #             x_flat = [k for sublist in grouped for k in sublist]
-                #
-                #             if str(k) not in x_flat:
-                #
-                #                 grouped_ids[values[val]].extend(str(k))
-                #
-                #         else:
-                #             grouped_ids.append([str(k)])
-                #             values[val] = len(values)
-                #
-                #     grouped_ids = [x for x in grouped_ids if len(x) != 1]
-                #
-                #     marker_set = set()
-                #     corrected_grouped_ids = []
-                #
-                #     for sublist in grouped_ids:
-                #         for element in sublist:
-                #             if element not in marker_set:
-                #                 marker_set.add(element)
-                #             else:
-                #                 break
-                #         else:
-                #             corrected_grouped_ids.append(sublist)
-                #
-                #     for sublist in corrected_grouped_ids:
-                #
-                #         items = []
-                #
-                #         for element in sublist:
-                #
-                #             item = {
-                #                 'type': 'ITEM',
-                #                 'id': int(element)
-                #             }
-                #             items.append(item)
-                #
-                #         data = {
-                #             'action': 'GROUP',
-                #             'items': items
-                #         }
-                #         CoreApi.news_items_grouping(data)
 
         except Exception as error:
             self.preset.logger.exception(f"Grouping failed: {error}")

@@ -1,7 +1,7 @@
 """This module provides a class to interact with the Taranis-NG Core API."""
 
 import os
-import urllib
+import urllib.parse
 from http import HTTPStatus
 
 import requests
@@ -37,20 +37,21 @@ class CoreApi:
                 headers=cls.headers,
                 timeout=30,
             )
-            return response.json(), response.status_code
+            body = response.json()
         except Exception as ex:
             msg = "Get bots presets failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return body, response.status_code
 
     @classmethod
-    def get_news_items_data(cls, limit: int) -> tuple[dict, HTTPStatus]:
+    def get_news_items_data(cls, limit: str) -> tuple[dict, HTTPStatus]:
         """Get news items data.
 
         This method retrieves news items data from the API.
 
         Arguments:
-            limit (int): The maximum number of news items to retrieve.
+            limit (str): The timestamp (as made by `BaseBot.history`) of the oldest news item to retrieve.
 
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
@@ -58,18 +59,19 @@ class CoreApi:
         """
         try:
             response = requests.get(cls.api_url + "/api/v1/bots/news-item-data?limit=" + limit, headers=cls.headers, timeout=30)
-            return response.json(), response.status_code
+            body = response.json()
         except Exception as ex:
             msg = "Get news items data failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return body, response.status_code
 
     @classmethod
-    def update_news_item_attributes(cls, news_item_data_id: int, attributes: dict) -> tuple[dict, HTTPStatus]:
+    def update_news_item_attributes(cls, news_item_data_id: str, attributes: dict) -> tuple[dict, HTTPStatus]:
         """Update the attributes of a news item.
 
         Arguments:
-            news_item_data_id (int): The ID of the news item.
+            news_item_data_id (str): The ID of the news item data.
             attributes (dict): The attributes to update.
 
         Returns:
@@ -82,20 +84,20 @@ class CoreApi:
                 headers=cls.headers,
                 timeout=30,
             )
-            return {}, response.status_code
         except Exception as ex:
             msg = "Update the attributes of a news item failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return {}, response.status_code
 
     @classmethod
-    def delete_word_list_category_entries(cls, category_id: int, name: str) -> tuple[dict, HTTPStatus]:
+    def delete_word_list_category_entries(cls, category_id: str, name: str) -> tuple[dict, HTTPStatus]:
         """Delete entries from a word list category.
 
         This method sends a DELETE request to the API to delete entries from a word list category.
 
         Arguments:
-            category_id (int): The ID of the word list category.
+            category_id (str): The ID of the word list category.
             name (str): The name of the entry to be deleted.
 
         Returns:
@@ -107,14 +109,14 @@ class CoreApi:
                 headers=cls.headers,
                 timeout=30,
             )
-            return {}, response.status_code
         except Exception as ex:
             msg = "Delete entries from a word list category failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return {}, response.status_code
 
     @classmethod
-    def update_word_list_category_entries(cls, category_id: int, name: str, entries: dict) -> tuple[dict, HTTPStatus]:
+    def update_word_list_category_entries(cls, category_id: str, name: str, entries: dict) -> tuple[dict, HTTPStatus]:
         """Update the entries of a word list category.
 
         Arguments:
@@ -132,18 +134,18 @@ class CoreApi:
                 headers=cls.headers,
                 timeout=30,
             )
-            return {}, response.status_code
         except Exception as ex:
             msg = "Update the entries of a word list category failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return {}, response.status_code
 
     @classmethod
-    def get_categories(cls, category_id: int) -> tuple[dict, HTTPStatus]:
+    def get_categories(cls, category_id: str) -> tuple[dict, HTTPStatus]:
         """Get the categories for a specific bot.
 
         Arguments:
-            category_id (int): The ID of the bot.
+            category_id (str): The ID of the word list.
 
         Returns:
             dict: The categories for the bot.
@@ -154,20 +156,21 @@ class CoreApi:
         """
         try:
             response = requests.get(cls.api_url + "/api/v1/bots/word-list-categories/" + category_id, headers=cls.headers, timeout=30)
-            return response.json(), response.status_code
+            body = response.json()
         except Exception as ex:
             msg = "Get the categories for a bot failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return body, response.status_code
 
     @classmethod
-    def add_word_list_category(cls, category_id: int, category: dict) -> tuple[dict, HTTPStatus]:
+    def add_word_list_category(cls, category_id: str, category: dict) -> tuple[dict, HTTPStatus]:
         """Add a word list category.
 
         This method sends a PUT request to the API endpoint to add a word list category.
 
         Arguments:
-            category_id (int): The ID of the category.
+            category_id (str): The ID of the word list.
             category (dict): The category data to be added.
 
         Returns:
@@ -184,11 +187,11 @@ class CoreApi:
                 headers=cls.headers,
                 timeout=30,
             )
-            return {}, response.status_code
         except Exception as ex:
             msg = "Add a word list category failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return {}, response.status_code
 
     @classmethod
     def get_news_items_aggregate(cls, source_group: str, limit: int) -> tuple[dict, HTTPStatus]:
@@ -214,11 +217,12 @@ class CoreApi:
                 headers=cls.headers,
                 timeout=30,
             )
-            return response.json(), response.status_code
+            body = response.json()
         except Exception as ex:
             msg = "Get news items aggregate by source group failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return body, response.status_code
 
     @classmethod
     def news_items_grouping(cls, data: dict) -> tuple[dict, HTTPStatus]:
@@ -242,8 +246,8 @@ class CoreApi:
                 headers=cls.headers,
                 timeout=30,
             )
-            return {}, response.status_code
         except Exception as ex:
             msg = "Group news items failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        return {}, response.status_code

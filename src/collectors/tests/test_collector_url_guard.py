@@ -21,6 +21,8 @@ from urllib.parse import quote, unquote, urlsplit
 
 import pytest
 import requests
+import requests.adapters
+import requests.structures
 from collectors.base_collector import allowed_targets, load_sources
 from collectors.csaf_sources import BlockedRedirectError, FeedListing, Fetcher, Response
 from collectors.rss_collector import RSSCollector

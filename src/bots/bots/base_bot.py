@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from shared.schema.bot_preset import BotPreset
 
-import datetime
+import datetime as dt
 import time
 from http import HTTPStatus
 
@@ -68,18 +68,18 @@ class BaseBot:
         one_minute = 60
 
         if interval[0].isdigit() and ":" in interval:
-            limit = datetime.datetime.now(TZ) - datetime.timedelta(days=1)
+            limit = dt.datetime.now(TZ) - dt.timedelta(days=1)
             limit = limit.strftime("%d.%m.%Y - %H:%M")
         elif interval[0].isalpha():
-            limit = datetime.datetime.now(TZ) - datetime.timedelta(weeks=1)
+            limit = dt.datetime.now(TZ) - dt.timedelta(weeks=1)
             limit = limit.strftime("%d.%m.%Y - %H:%M")
         elif int(interval) > one_minute:
             hours = int(interval) // one_minute
             minutes = int(interval) - hours * one_minute
-            limit = datetime.datetime.now(TZ) - datetime.timedelta(days=0, hours=hours, minutes=minutes)
+            limit = dt.datetime.now(TZ) - dt.timedelta(days=0, hours=hours, minutes=minutes)
             limit = limit.strftime("%d.%m.%Y - %H:%M")
         else:
-            limit = datetime.datetime.now(TZ) - datetime.timedelta(days=0, hours=0, minutes=int(interval))
+            limit = dt.datetime.now(TZ) - dt.timedelta(days=0, hours=0, minutes=int(interval))
             limit = limit.strftime("%d.%m.%Y - %H:%M")
 
         return limit
@@ -144,7 +144,5 @@ class BaseBot:
         runner = self.__class__()  # get right type of bot
         runner.preset = preset
         preset.logger.info("Start")
-        # self.update_last_attempt(preset)
         runner.execute()
         preset.logger.info("End")
-        # self.update_last_error_message(preset)

@@ -56,8 +56,8 @@ class MISPPublisher(BasePublisher):
             event = MISPEvent()
             event.load(event_json)
             misp.add_event(event)
-            return {}, HTTPStatus.OK
 
         except Exception as error:
             self.logger.exception(f"Error: {error}")
             return {"error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR
+        return {}, HTTPStatus.OK

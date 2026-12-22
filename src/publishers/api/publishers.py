@@ -42,7 +42,7 @@ class Publishers(Resource):
         Returns:
             tuple[dict, HTTPStatus]: Response payload and HTTP status.
         """
-        return publishers_manager.publish(request.json)
+        return publishers_manager.publish(request.json)  # ty: ignore[missing-argument]  # ty resolves `managers` to src/core/managers, first on its search path
 
 
 def initialize(api: Api) -> None:

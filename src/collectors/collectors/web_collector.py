@@ -9,7 +9,7 @@ import re
 import subprocess
 import time
 import uuid
-from typing import ClassVar
+from typing import ClassVar, overload
 from urllib.parse import quote, unquote, urlparse, urlsplit, urlunsplit
 
 import selenium
@@ -43,6 +43,10 @@ _URL_USERINFO = re.compile(r"(?:(?<=://)|(?<=:\\/\\/))[^/?#@\s\"'<>\\]*@")
 _MIN_REDACTED_EVERYWHERE = 4
 
 
+@overload
+def without_credentials(url: str) -> str: ...
+@overload
+def without_credentials(url: None) -> None: ...
 def without_credentials(url: str | None) -> str | None:
     """The URL without the ``user:password@`` part of its host.
 
@@ -238,9 +242,9 @@ class WebCollector(BaseCollector):
                         self.source.logger.warning(f"Element found, but text content is empty: {element_selector}")
                     return text
                 self.source.logger.warning(f"Element not found: {element_selector}")
-            return ""
         except NoSuchElementException:
             return ""
+        return ""
 
     def __find_element_html_by(self, driver: WebDriver, element_selector: str) -> str:
         """Find the html source of an element identified by the given selector using the provided driver.
@@ -263,13 +267,13 @@ class WebCollector(BaseCollector):
                     # one wrapper, which is what selectors like "h2 + p" or "section > *" express.
                     # Taking only the first silently dropped the rest of the article.
                     html = "".join(element.get_attribute("outerHTML") or "" for element in found)
-                    if all(not (element.get_attribute("innerHTML") or "") for element in found):
+                    if all(not element.get_attribute("innerHTML") for element in found):
                         self.source.logger.warning(f"Element found, but html content is empty: {element_selector}")
                     return html
                 self.source.logger.warning(f"Element not found: {element_selector}")
-            return ""
         except NoSuchElementException:
             return ""
+        return ""
 
     def __find_elements_by(self, driver: WebDriver, element_selector: str) -> list[WebElement]:
         """Extract list of elements from the headless browser by selector.
@@ -303,9 +307,9 @@ class WebCollector(BaseCollector):
         """
         try:
             elements = self.__find_elements_by(driver, element_selector)
-            return elements or None
         except NoSuchElementException:
             return None
+        return elements or None
 
     def __wait_for_article_items(self, browser: WebDriver) -> None:
         """Give a JavaScript-rendered index page time to draw its article links.
@@ -352,7 +356,6 @@ class WebCollector(BaseCollector):
         Raises:
             TimeoutException: If a new tab does not open within the specified timeout.
         """
-        yield
         WebDriverWait(browser, timeout).until(lambda browser: len(browser.window_handles) != 1)
         for tab in browser.window_handles:
             if tab != current_tab:
@@ -376,7 +379,6 @@ class WebCollector(BaseCollector):
                 if handle_to_close != handle_to_keep:
                     browser.switch_to.window(handle_to_close)
                     browser.close()
-                    # time.sleep(1)
                 if len(browser.window_handles) == 1:
                     break
             browser.switch_to.window(handle_to_keep)
@@ -385,10 +387,10 @@ class WebCollector(BaseCollector):
             try:
                 # last resort - at least try to reopen the original page
                 browser.get(fallback_url)
-                return True
             except Exception as error:
                 self.source.logger.error(f"Fallback to the original page failed: {self.__redacted(error)}")  # noqa: TRY400 - a traceback would quote the URL unredacted
                 return False
+            return True
         return browser.current_window_handle == handle_to_keep
 
     def __parse_settings(self) -> bool:
@@ -654,10 +656,10 @@ class WebCollector(BaseCollector):
             else:
                 browser = self.__get_headless_driver_chrome()
             browser.implicitly_wait(self.IMPLICIT_WAIT_SECONDS)  # how long to wait for elements when selector doesn't match
-            return browser
         except Exception as error:
             self.source.logger.exception(f"Get headless driver failed: {error}")
             return None
+        return browser
 
     def __dispose_of_headless_driver(self, driver: WebDriver) -> None:
         """Destroy the headless browser driver, and its browser.
@@ -686,7 +688,7 @@ class WebCollector(BaseCollector):
         if self.tor_service:
             self.__run_tor()
 
-        proxy_handler = self.get_proxy_handler() if self.source.parsed_proxy else None
+        proxy_handler = self.get_proxy_handler(self.source.parsed_proxy) if self.source.parsed_proxy else None
         allowed = allowed_targets(self.source)
         self.source.opener = (
             build_guarded_opener(proxy_handler, via_proxy=True, allowed=allowed) if proxy_handler else build_guarded_opener(allowed=allowed)
@@ -833,12 +835,7 @@ class WebCollector(BaseCollector):
 
         index_url_just_before_click = browser.current_url
 
-        # print(browser.page_source, flush=True)
         for count, item in enumerate(article_items, 1):
-            # try:
-            #     print("H: {0} {1:.200}".format(count, item.get_attribute('outerHTML')), flush=True)
-            # except Exception as ex:
-            #     pass
             # if first item works but next items have problems - it's because this:
             # https://www.selenium.dev/documentation/webdriver/troubleshooting/errors/#stale-element-reference-exception
             # The browser opens the link as it is: resolved against the title page, it may carry the
@@ -937,8 +934,6 @@ class WebCollector(BaseCollector):
         """
         # stored as the news item's link, which every analyst reads
         current_url = without_credentials(browser.current_url)
-
-        # print(browser.page_source, flush=True)
 
         title = self.__find_element_text_by(scope, self.selectors["title"])
 

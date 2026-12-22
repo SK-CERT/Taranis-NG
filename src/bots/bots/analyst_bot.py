@@ -76,10 +76,8 @@ class AnalystBot(BaseBot):
                     attributes = []
                     for key, value in bots_params.items():
                         uniq_list = []
-                        # print('Key:', key, 'Regex:', value, flush=True)
                         for finding in re.finditer(value, analyzed_text):
                             found_value = finding.group(1) if len(finding.groups()) > 0 else finding.group(0)
-                            # print('Found:', found_value, flush=True)
                             if found_value not in uniq_list:
                                 uniq_list.append(found_value)
 

@@ -8,12 +8,14 @@ import hashlib
 import http.client
 import io
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 from typing import TYPE_CHECKING, ClassVar
 
 import feedparser
+import feedparser.http
 from bs4 import BeautifulSoup
 from shared.common import TZ, ignore_exceptions, read_bool_parameter, read_int_parameter, text_to_simple_html
 from shared.config_collector import ConfigCollector
@@ -25,6 +27,8 @@ from .base_collector import BaseCollector, allowed_targets, not_modified
 if TYPE_CHECKING:
     from collections.abc import Callable
     from http.client import HTTPResponse
+
+    from .base_collector import CollectedSource
 
 # Seconds to wait for a feed; the request used to have no limit at all.
 FEED_TIMEOUT = 60
@@ -117,14 +121,14 @@ class RSSCollector(BaseCollector):
 
     news_items: ClassVar[list[NewsItemData]] = []
 
-    def _scrape_content(self, url: str, title: str, count: int, feed: dict | None) -> str:
+    def _scrape_content(self, url: str, title: str, count: int, feed: dict) -> str:
         """Scrape content from the given URL.
 
         Arguments:
             url (str): The URL to scrape content from.
             title (str): The title of the feed entry (for logging purposes).
             count (int): The current count of the feed entry (for logging purposes).
-            feed (dict | None): The feed dictionary (for logging purposes).
+            feed (dict): The feed dictionary (for logging purposes).
 
         Returns:
             str: The scraped content as a string.
@@ -257,7 +261,7 @@ class RSSCollector(BaseCollector):
         except Exception:
             self.source.logger.exception("Collection failed")
 
-    def _initialize_source(self, source: object) -> None:
+    def _initialize_source(self, source: CollectedSource) -> None:
         self.source = source
         super()._initialize_source(source)
         # Without the blanks a pasted URL may come with: the URL check refuses white space.
@@ -268,7 +272,7 @@ class RSSCollector(BaseCollector):
         source.user_agent = source.param_key_values["USER_AGENT"]
         source.proxy = source.param_key_values["PROXY_SERVER"]
         source.parsed_proxy = self.get_parsed_proxy()
-        source.proxy_handler = self.get_proxy_handler() if source.parsed_proxy else None
+        source.proxy_handler = self.get_proxy_handler(source.parsed_proxy) if source.parsed_proxy else None
         source.opener = self.__get_opener()
         if source.user_agent:
             source.logger.info(f"Requesting feed URL: {source.url} (User-Agent: {source.user_agent})")
@@ -292,8 +296,10 @@ class RSSCollector(BaseCollector):
         title = feed_entry.get("title", "")
         published = feed_entry.get("published", "")
         published_parsed = feed_entry.get("published_parsed", "")
-        updated = feed_entry.get("updated", "")
-        updated_parsed = feed_entry.get("updated_parsed", "")
+        # Read without feedparser's deprecated updated->published fallback: an entry without these
+        # dates would get its `published` ones, which _resolve_date tries first anyway.
+        updated = dict.get(feed_entry, "updated", "")
+        updated_parsed = dict.get(feed_entry, "updated_parsed", "")
         summary = feed_entry.get("summary", "")
         content_rss = feed_entry.get("content", "")
         link_for_article = feed_entry.get("link", "")

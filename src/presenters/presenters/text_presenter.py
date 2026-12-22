@@ -42,8 +42,6 @@ class TEXTPresenter(BasePresenter):
             template_path = presenter_input.param_key_values["TEXT_TEMPLATE_PATH"]
             input_data = BasePresenter.generate_input_data(presenter_input)
             data = BasePresenter.render_jinja(input_data, template_path)
-            return {"mime_type": "text/plain", "data": data}
-
         except Exception as error:
             BasePresenter.print_exception(self, error)
             return {
@@ -51,3 +49,4 @@ class TEXTPresenter(BasePresenter):
                 "data": b64encode((f"TEMPLATING ERROR\n{error}").encode()).decode("UTF-8"),
                 "error": BasePresenter.error_message(error),
             }
+        return {"mime_type": "text/plain", "data": data}

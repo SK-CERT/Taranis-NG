@@ -176,7 +176,9 @@ def test_reports_are_loaded_once_and_then_read_from_the_cache() -> None:
 
     assert _ids(cache.get_all_reports(1, "en")) == [3, 2, 1]
     assert _ids(cache.get_all_reports(1, "en")) == [3, 2, 1]
-    assert cache.get_report("2", 1, "en")["title"] == "Bulletin 2"
+    report = cache.get_report("2", 1, "en")
+    assert report is not None
+    assert report["title"] == "Bulletin 2"
     assert len(core.pages) == 1
 
 

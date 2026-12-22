@@ -99,7 +99,7 @@ logger_class = CustomGunicornLogger
 def pre_request(worker: Worker, req: Request) -> None:
     """Log formatted request details just before a worker processes the request."""
     censored = {"jwt=", "api_key="}
-    query = req.query
+    query = req.query or ""  # a str once the request line is parsed; None only before
     for cen in censored:
         search = cen + r"(.*?)(?=&|$)"
         found = re.search(search, query)

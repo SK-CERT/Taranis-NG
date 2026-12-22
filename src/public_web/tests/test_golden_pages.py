@@ -24,8 +24,12 @@ import re
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 GOLDEN = Path(__file__).parent / "golden"
 UPDATE = os.environ.get("UPDATE_GOLDEN") == "1"
@@ -127,7 +131,7 @@ def canonical_atom(xml: str) -> list[str]:
     return lines
 
 
-def _compare(name: str, actual: str, canonical: callable, suffix: str) -> None:
+def _compare(name: str, actual: str, canonical: Callable[[str], list[str]], suffix: str) -> None:
     golden = GOLDEN / f"{name}.{suffix}"
     if UPDATE:
         GOLDEN.mkdir(exist_ok=True)

@@ -49,8 +49,6 @@ class JSONPresenter(BasePresenter):
             json_object = json.dumps(input_data, sort_keys=True, indent=indent)
             base64_bytes = b64encode(json_object.encode())
             data = base64_bytes.decode("UTF-8")
-            return {"mime_type": "application/json", "data": data}
-
         except Exception as error:
             BasePresenter.print_exception(self, error)
             return {
@@ -58,3 +56,4 @@ class JSONPresenter(BasePresenter):
                 "data": b64encode(("ERROR\n" + str(error)).encode()).decode("UTF-8"),
                 "error": BasePresenter.error_message(error),
             }
+        return {"mime_type": "application/json", "data": data}

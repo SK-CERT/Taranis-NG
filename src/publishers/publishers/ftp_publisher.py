@@ -62,20 +62,20 @@ class FTPPublisher(BasePublisher):
 
             remote_path = ftp_data.path + filename
 
-            if ftp_data.scheme == "ftp":
-                ftp_port = ftp_data.port or 21
-                ftp = ftplib.FTP()  # noqa: S321  # FTP is considered insecure
-                self.logger.debug(f"Connecting FTP: {ftp_hostname}, port {ftp_port}")
-                ftp.connect(host=ftp_hostname, port=ftp_port)
-                ftp.login(ftp_username, ftp_password)
-                ftp.storbinary("STOR " + remote_path, file_object)
-                ftp.quit()
-                return {}, HTTPStatus.OK
+            if ftp_data.scheme != "ftp":
+                msg = f"Scheme '{ftp_data.scheme}' not supported by the FTP publisher; use 'ftp' (for sftp, use the SFTP publisher)"
+                self.logger.error(msg)
+                return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
 
-            msg = f"Scheme '{ftp_data.scheme}' not supported by the FTP publisher; use 'ftp' (for sftp, use the SFTP publisher)"
-            self.logger.error(msg)
-            return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
+            ftp_port = ftp_data.port or 21
+            ftp = ftplib.FTP()  # noqa: S321  # FTP is considered insecure
+            self.logger.debug(f"Connecting FTP: {ftp_hostname}, port {ftp_port}")
+            ftp.connect(host=ftp_hostname, port=ftp_port)
+            ftp.login(ftp_username, ftp_password)
+            ftp.storbinary("STOR " + remote_path, file_object)
+            ftp.quit()
 
         except Exception as error:
             self.logger.exception(f"Error: {error}")
             return {"error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR
+        return {}, HTTPStatus.OK

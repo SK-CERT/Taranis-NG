@@ -147,7 +147,9 @@ def test_reports_are_cached_per_language(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert cache.get_all_reports(3, "sk")[0]["title"] == "Bulletin (sk)"
     assert cache.get_all_reports(3, "en")[0]["title"] == "Bulletin (en)"
-    assert cache.get_report("7", 3, "sk")["title"] == "Bulletin (sk)"
+    report = cache.get_report("7", 3, "sk")
+    assert report is not None
+    assert report["title"] == "Bulletin (sk)"
     assert client.languages == ["sk", "en"]
 
 

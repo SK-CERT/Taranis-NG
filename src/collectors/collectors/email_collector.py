@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from email.message import EmailMessage
+    from urllib.parse import ParseResult
 
 import datetime as dt
 import email.header
@@ -56,12 +57,12 @@ class EmailCollector(BaseCollector):
     description = config.description
     parameters = config.parameters
 
-    def __proxy_tunnel(self, email_server_hostname: str, email_server_port: str) -> None:
+    def __proxy_tunnel(self, parsed_proxy: ParseResult, email_server_hostname: str, email_server_port: str) -> None:
         self.source.logger.debug("Establishing proxy tunnel")
         server = f"{email_server_hostname.lower()}"
         port = email_server_port
 
-        proxy = (f"{self.source.parsed_proxy.scheme}://{self.source.parsed_proxy.hostname}", self.source.parsed_proxy.port)
+        proxy = (f"{parsed_proxy.scheme}://{parsed_proxy.hostname}", parsed_proxy.port)
         con = f"CONNECT {server}:{port} HTTP/1.0\r\nConnection: close\r\n\r\n"
 
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -99,11 +100,24 @@ class EmailCollector(BaseCollector):
             "Turn on 'Ignore TLS certificate errors' for this source only if that is expected",
         )
 
+    @staticmethod
+    def __fetched_email(answer: list[bytes | tuple[bytes, bytes] | None]) -> bytes | None:
+        """Take the email out of the answer to an IMAP ``FETCH (RFC822)``.
+
+        Args:
+            answer: The items of the answer. The message is a (header, email) pair; plain bytes are
+                other lines the server sent, such as a change of flags, and may come before it.
+
+        Returns:
+            (bytes | None): The email, None when the server sent none ([None] for one that is gone).
+        """
+        return next((item[1] for item in answer if isinstance(item, tuple)), None)
+
     def __fetch_emails_imap(self) -> None:
         self.source.logger.debug("Fetching emails using IMAP")
         try:
             if self.source.parsed_proxy:
-                self.__proxy_tunnel(self.email_server_hostname, self.email_server_port)
+                self.__proxy_tunnel(self.source.parsed_proxy, self.email_server_hostname, self.email_server_port)
 
             connection = imaplib.IMAP4_SSL(
                 self.email_server_hostname.lower(),
@@ -131,7 +145,10 @@ class EmailCollector(BaseCollector):
             email_uids_to_process = email_uids[start_index:total_emails]
             for uid in email_uids_to_process:
                 typ, email_data = connection.fetch(uid, "(RFC822)")
-                raw_email = email_data[0][1]
+                raw_email = self.__fetched_email(email_data)
+                if raw_email is None:
+                    self.source.logger.error(f"Fetching email {uid.decode()} returned no message ({typ}), skipping it")
+                    continue
                 self.__process_raw_email_safely(raw_email)
 
             connection.close()
@@ -145,7 +162,7 @@ class EmailCollector(BaseCollector):
         self.source.logger.debug("Fetching emails using POP3")
         try:
             if self.source.parsed_proxy:
-                self.__proxy_tunnel(self.email_server_hostname, self.email_server_port)
+                self.__proxy_tunnel(self.source.parsed_proxy, self.email_server_hostname, self.email_server_port)
 
             connection = poplib.POP3_SSL(
                 self.email_server_hostname.lower(),
@@ -374,7 +391,7 @@ class EmailCollector(BaseCollector):
             yield part, inside_attached_email
             if part.is_multipart():
                 inside = inside_attached_email or part.get_content_type() == "message/rfc822"
-                stack.extend((subpart, inside) for subpart in reversed(part.get_payload()))
+                stack.extend((subpart, inside) for subpart in reversed(cast("list[EmailMessage]", part.get_payload())))
 
     def __report_limit_once(self, limit: str, message: str) -> None:
         """Log that the email from the mailbox ran into a limit, once for each limit.
@@ -440,13 +457,11 @@ class EmailCollector(BaseCollector):
 
                 case "application/pkcs7-signature" | "application/x-pkcs7-signature":
                     self.source.logger.debug("Found a X.509 signature attachment")
-                    # binary_value = part.get_payload()
                     # Skip signature attachments for now
                     continue
 
                 case "application/pgp-signature":
                     self.source.logger.debug("Found a PGP signature attachment")
-                    # binary_value = part.get_payload()
                     # Skip signature attachments for now
                     continue
 

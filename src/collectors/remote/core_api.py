@@ -1,7 +1,7 @@
 """This module provides methods for interacting with the Taranis-NG API."""
 
 import os
-import urllib
+import urllib.parse
 from http import HTTPStatus
 from pathlib import Path
 
@@ -10,33 +10,32 @@ from config import Config
 from shared.log_manager import logger
 
 
-def read_collector_config_id() -> tuple[str | None, tuple[dict, HTTPStatus] | None]:
+def read_collector_config_id() -> str | tuple[dict, HTTPStatus]:
     """Read the collector configuration ID.
 
     Returns:
-        (collector_id, None) on success.
-        (None, error_response) on failure.
+        str | tuple[dict, HTTPStatus]: The ID, or the error answer when it cannot be read.
     """
     config_file = os.getenv("COLLECTOR_CONFIG_FILE")
 
     if not config_file:
         msg = "COLLECTOR_CONFIG_FILE is not configured"
         logger.error(msg)
-        return None, ({"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
 
     try:
         collector_id = Path(config_file).read_text(encoding="utf-8").strip()
     except OSError as ex:
         msg = "Cannot read collector config file. Try re-saving the Collector in the application"
         logger.exception(f"{msg}: {ex}")
-        return None, ({"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
 
     if not collector_id:
         msg = "Collector configuration ID is empty"
         logger.error(msg)
-        return None, ({"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
 
-    return collector_id, None
+    return collector_id
 
 
 # What core answers a path or a method it has no route for.
@@ -91,9 +90,9 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
-        collector_id, error = read_collector_config_id()
-        if error:
-            return error
+        collector_id = read_collector_config_id()
+        if isinstance(collector_id, tuple):
+            return collector_id
 
         try:
             response = requests.get(
@@ -117,9 +116,9 @@ class CoreApi:
         Returns:
             tuple: The JSON response and the HTTP status code.
         """
-        collector_id, error = read_collector_config_id()
-        if error:
-            return error
+        collector_id = read_collector_config_id()
+        if isinstance(collector_id, tuple):
+            return collector_id
 
         try:
             response = requests.get(
@@ -144,9 +143,9 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
-        collector_id, error = read_collector_config_id()
-        if error:
-            return error
+        collector_id = read_collector_config_id()
+        if isinstance(collector_id, tuple):
+            return collector_id
 
         try:
             response = requests.get(f"{cls.api_url}/api/v1/collectors/{urllib.parse.quote(collector_id)}", headers=cls.headers, timeout=30)
@@ -195,9 +194,9 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
-        collector_id, error = read_collector_config_id()
-        if error:
-            return error
+        collector_id = read_collector_config_id()
+        if isinstance(collector_id, tuple):
+            return collector_id
 
         try:
             response = requests.post(
@@ -222,9 +221,9 @@ class CoreApi:
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
-        collector_id, error = read_collector_config_id()
-        if error:
-            return error
+        collector_id = read_collector_config_id()
+        if isinstance(collector_id, tuple):
+            return collector_id
 
         try:
             response = requests.get(
@@ -239,19 +238,19 @@ class CoreApi:
             return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
 
     @classmethod
-    def update_source_last_error_message(cls, source_id: str, error_message: str) -> tuple[dict, HTTPStatus]:
+    def update_source_last_error_message(cls, source_id: str, error_message: str | None) -> tuple[dict, HTTPStatus]:
         """Update OSINT source's "last error message" record with current one.
 
         Args:
             source_id (str): The ID of the source.
-            error_message (str): The error message to update.
+            error_message (str | None): The error message to update, if any.
 
         Returns:
             tuple: A tuple containing the JSON response and the HTTP status code.
         """
-        collector_id, error = read_collector_config_id()
-        if error:
-            return error
+        collector_id = read_collector_config_id()
+        if isinstance(collector_id, tuple):
+            return collector_id
 
         try:
             encoded_message = f"?message={urllib.parse.quote(error_message)}" if error_message else ""
@@ -281,9 +280,9 @@ class CoreApi:
             int: The HTTP status code of the response, or an error tuple when the request
                 failed - with HTTPStatus.GATEWAY_TIMEOUT when core did not answer in time.
         """
-        collector_id, error = read_collector_config_id()
-        if error:
-            return error
+        collector_id = read_collector_config_id()
+        if isinstance(collector_id, tuple):
+            return collector_id
 
         try:
             response = requests.post(
@@ -296,7 +295,6 @@ class CoreApi:
                 # Core stored none of them, and most collectors do not look at this answer: it
                 # is said here, or nothing on the node would show that the items were lost.
                 logger.error(f"Core did not take {len(news_items)} news item(s): {_refusal(response)}")
-            return response.status_code
         except requests.exceptions.Timeout:
             # Core carries on after the client gives up, and usually stores the items anyway:
             # this is not a rejection, and a traceback would only point away from core.
@@ -307,3 +305,4 @@ class CoreApi:
             msg = "Add news items failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
+        return response.status_code

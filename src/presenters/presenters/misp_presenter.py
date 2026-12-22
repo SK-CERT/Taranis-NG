@@ -67,8 +67,6 @@ class MISPPresenter(BasePresenter):
             template_path = presenter_input.param_key_values["MISP_TEMPLATE_PATH"]
             input_data = BasePresenter.generate_input_data(presenter_input)
             data = BasePresenter.render_jinja(input_data, template_path, finalize=json_string_content)
-            return {"mime_type": "application/json", "data": data}
-
         except Exception as error:
             BasePresenter.print_exception(self, error)
             return {
@@ -76,3 +74,4 @@ class MISPPresenter(BasePresenter):
                 "data": b64encode((f"TEMPLATING ERROR\n{error}").encode()).decode("UTF-8"),
                 "error": BasePresenter.error_message(error),
             }
+        return {"mime_type": "application/json", "data": data}

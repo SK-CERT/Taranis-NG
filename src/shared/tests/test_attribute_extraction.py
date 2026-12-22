@@ -247,7 +247,9 @@ def test_pattern_error_accepts_python_only_syntax(pattern: str) -> None:
 
 def test_pattern_error_reports_a_capture_group_the_pattern_does_not_have() -> None:
     assert pattern_error(r"INC-(\d+)", 1) is None
-    assert "capture group 2" in pattern_error(r"INC-(\d+)", 2)
+    error = pattern_error(r"INC-(\d+)", 2)
+    assert error is not None
+    assert "capture group 2" in error
 
 
 def test_text_is_truncated_before_matching() -> None:

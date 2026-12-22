@@ -122,7 +122,7 @@ def test_the_call_returns_while_the_run_is_still_going() -> None:
     assert BaseCollector.is_running("s1") is False
 
 
-def test_the_claim_is_released_when_an_on_demand_run_fails() -> None:
+def test_the_claim_is_released_when_an_on_demand_run_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     class ExplodingCollector(FakeCollector):
         """Fails the way a collector does when its run blows up."""
 
@@ -130,16 +130,26 @@ def test_the_claim_is_released_when_an_on_demand_run_fails() -> None:
             msg = f"collection of {source.id} blew up"
             raise RuntimeError(msg)
 
+    # The failure leaves the run's thread for threading.excepthook, as it does in the service.
+    # Caught here, and waited for: left to pytest, it was reported as a warning of whichever
+    # test happened to be running when the thread ended.
+    failures: list[BaseException | None] = []
+    reported = threading.Event()
+
+    def excepthook(args: threading.ExceptHookArgs) -> None:
+        failures.append(args.exc_value)
+        reported.set()
+
+    monkeypatch.setattr(threading, "excepthook", excepthook)
     collector = ExplodingCollector()
     collector.osint_sources = [make_source("s1")]
 
     collector.collect_source_now("s1")
 
-    for _ in range(50):
-        if not BaseCollector.is_running("s1"):
-            break
-        threading.Event().wait(0.1)
+    # The claim is released before the failure leaves the thread.
+    assert reported.wait(5)
     assert BaseCollector.is_running("s1") is False
+    assert [str(failure) for failure in failures] == ["collection of s1 blew up"]
 
 
 def test_a_switched_off_source_is_not_collected() -> None:
