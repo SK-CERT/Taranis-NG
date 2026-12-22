@@ -6,6 +6,7 @@ import time
 from typing import TYPE_CHECKING
 
 import pyotp
+import pyotp.utils
 from managers import crypto_manager
 from managers.cache_manager import redis_client
 from managers.db_manager import db

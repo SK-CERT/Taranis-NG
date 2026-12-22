@@ -9,7 +9,7 @@ from remote.presenters_api import PresentersApi
 from shared.schema.presenters_node import PresentersNode as PresentersNodeSchema
 
 
-def add_presenters_node(data: dict) -> HTTPStatus:
+def add_presenters_node(data: dict) -> int:
     """Add a new presenters node.
 
     Args:
@@ -27,7 +27,7 @@ def add_presenters_node(data: dict) -> HTTPStatus:
     return status_code
 
 
-def update_presenters_node(node_id: str, data: dict) -> HTTPStatus:
+def update_presenters_node(node_id: str, data: dict) -> int:
     """Update an existing presenters node.
 
     Args:

@@ -132,7 +132,7 @@ class NewsItemsByGroup(Resource):
     """News items by group API endpoint."""
 
     @auth_required("ASSESS_ACCESS")
-    def get(self, group_id: str) -> dict:
+    def get(self, group_id: str) -> dict | tuple[dict, HTTPStatus]:
         """Get news items by group.
 
         Args:
@@ -196,13 +196,13 @@ class NewsItemResource(Resource):
         return NewsItem.get_detail_json(item_id)
 
     @auth_required("ASSESS_UPDATE", ACLCheck.NEWS_ITEM_MODIFY)
-    def put(self, item_id: str) -> tuple[dict, int]:
+    def put(self, item_id: str) -> tuple[str, int]:
         """Update a news item.
 
         Args:
             item_id (str): The news item ID
         Returns:
-            (dict): The response
+            (str): The response
             (int): The response code
         """
         user = auth_manager.get_user_from_jwt()
@@ -213,13 +213,13 @@ class NewsItemResource(Resource):
         return response, code
 
     @auth_required("ASSESS_DELETE", ACLCheck.NEWS_ITEM_MODIFY)
-    def delete(self, item_id: str) -> tuple[dict, int]:
+    def delete(self, item_id: str) -> tuple[str, int]:
         """Delete a news item.
 
         Args:
             item_id (str): The news item ID
         Returns:
-            (dict): The response
+            (str): The response
             (int): The response code
         """
         response, code = NewsItem.delete(item_id)
@@ -246,13 +246,13 @@ class NewsItemAggregateResource(Resource):
     """News item aggregate API endpoint."""
 
     @auth_required("ASSESS_UPDATE")
-    def put(self, aggregate_id: str) -> tuple[dict, int]:
+    def put(self, aggregate_id: str) -> tuple[str, int]:
         """Update a news item aggregate.
 
         Args:
             aggregate_id (str): The aggregate ID
         Returns:
-            (dict): The response
+            (str): The response
             (int): The response code
         """
         user = auth_manager.get_user_from_jwt()
@@ -263,13 +263,13 @@ class NewsItemAggregateResource(Resource):
         return response, code
 
     @auth_required("ASSESS_DELETE")
-    def delete(self, aggregate_id: str) -> tuple[dict, int]:
+    def delete(self, aggregate_id: str) -> tuple[str, int]:
         """Delete a news item aggregate.
 
         Args:
             aggregate_id (str): The aggregate ID
         Returns:
-            (dict): The response
+            (str): The response
             (int): The response code
         """
         user = auth_manager.get_user_from_jwt()
@@ -282,7 +282,7 @@ class GroupAction(Resource):
     """Group action API endpoint."""
 
     @auth_required(["ASSESS_UPDATE", "ASSESS_DELETE"])
-    def put(self) -> tuple[dict, int]:
+    def put(self) -> tuple[str | dict, int]:
         """Group action.
 
         Deleting needs ASSESS_DELETE, as the two delete endpoints do; every other action needs

@@ -273,7 +273,7 @@ class ProductPreset(db.Model):
         return cls.query.filter_by(system_key=system_key).first()
 
     @classmethod
-    def _with_acl(cls, query: sqlalchemy.orm.Query, user: User, see: bool, access: bool, modify: bool) -> sqlalchemy.orm.Query:
+    def _with_acl(cls, query: orm.Query, user: User, see: bool, access: bool, modify: bool) -> orm.Query:
         query = query.outerjoin(
             ACLEntry,
             and_(cast(cls.id, sqlalchemy.String) == ACLEntry.item_id, ACLEntry.item_type == ItemType.PRODUCT_PRESET),

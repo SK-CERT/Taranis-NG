@@ -405,18 +405,18 @@ def _attribute_type(attribute: ReportItemAttribute) -> str | None:
 
 
 def _references(values: dict[str, list[ReportItemAttribute]]) -> tuple[ReferenceIndex, dict, list[dict]]:
-    """The references of a report: the citation index, its local numbers, and the record entries."""
+    """The references of a report: the citation index, its own links (key -> URL), and the record entries."""
     index = ReferenceIndex()
-    local: dict[str, int] = {}
+    local: dict[str, str] = {}
     entries: dict[str, dict] = {}
     for attribute in values.get("references", []):
         data = parse_value(attribute.value) or {}
         url = str(data.get("url") or "").strip()
-        number = index.add(attribute.value_description, url)
-        if number is None:
+        listed_url = index.add(attribute.value_description, url)
+        if listed_url is None:
             continue
         if attribute.value_description:
-            local.setdefault(attribute.value_description, number)
+            local.setdefault(attribute.value_description, listed_url)
         if url not in entries:
             entry: dict[str, Any] = {"url": url}
             if data.get("name"):

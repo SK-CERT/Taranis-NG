@@ -27,13 +27,13 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from defusedxml.lxml import fromstring
-from lxml.etree import QName, tostring
+from lxml.etree import QName, tostring  # ty: ignore[import-not-found]  # lxml.etree is a compiled module and lxml ships no type stubs
 from minisignxml.config import VerifyConfig
 from minisignxml.verify import extract_verified_element_and_certificate
 
 if TYPE_CHECKING:
     from cryptography.x509 import Certificate
-    from lxml.etree import _Element
+    from lxml.etree import _Element  # ty: ignore[import-not-found]  # lxml.etree is a compiled module and lxml ships no type stubs
 
 XENC = "http://www.w3.org/2001/04/xmlenc#"
 XENC11 = "http://www.w3.org/2009/xmlenc11#"

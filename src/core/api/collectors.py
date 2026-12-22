@@ -35,7 +35,7 @@ class AttributeExtractionRulesForCollectors(Resource):
     """Attribute extraction rules for collectors API endpoint."""
 
     @api_key_required("collectors")
-    def get(self, collector_id: str, collectors_node: CollectorsNode = None) -> tuple[dict, HTTPStatus]:
+    def get(self, collector_id: str, collectors_node: CollectorsNode) -> tuple[dict, HTTPStatus]:
         """Get the enabled attribute extraction rules.
 
         Collectors apply these to the text of every item they collect, before publishing it.
@@ -68,7 +68,7 @@ class OSINTSourcesForCollectors(Resource):
     """OSINT sources for collectors API endpoint."""
 
     @api_key_required("collectors")
-    def get(self, collector_id: str, collectors_node: CollectorsNode = None) -> tuple[dict, HTTPStatus]:
+    def get(self, collector_id: str, collectors_node: CollectorsNode) -> dict | tuple[dict, HTTPStatus] | None:
         """Get all OSINT sources for a collector.
 
         Args:
@@ -115,8 +115,8 @@ class OSINTSourceLastAttempt(Resource):
         self,
         collector_id: str,
         osint_source_id: str,
-        collectors_node: CollectorsNode = None,
-    ) -> tuple[dict, HTTPStatus]:
+        collectors_node: CollectorsNode,
+    ) -> tuple[dict, int]:
         """Get the last attempt for an OSINT source.
 
         Args:
@@ -151,7 +151,7 @@ class CollectorSourcesSchedule(Resource):
     def post(
         self,
         collector_id: str,  # noqa: ARG002
-        collectors_node: CollectorsNode = None,
+        collectors_node: CollectorsNode,
     ) -> tuple[dict, HTTPStatus]:
         """Record the next run time of every source the node reports.
 
@@ -180,7 +180,7 @@ class OSINTSourceLastErrorMessage(Resource):
         self,
         collector_id: str,
         osint_source_id: str,
-        collectors_node: CollectorsNode = None,
+        collectors_node: CollectorsNode,
     ) -> tuple[dict, HTTPStatus]:
         """Get the last error message for an OSINT source.
 
@@ -220,7 +220,7 @@ class AddNewsItems(Resource):
     def post(
         self,
         collector_id: str,
-        collectors_node: CollectorsNode = None,
+        collectors_node: CollectorsNode,
     ) -> tuple[dict, HTTPStatus] | None:
         """Add news items to the database.
 
@@ -256,7 +256,7 @@ class CollectorStatusUpdate(Resource):
     """Collector status update API endpoint."""
 
     @api_key_required("collectors")
-    def get(self, collector_id: str, collectors_node: CollectorsNode = None) -> tuple[dict, HTTPStatus]:
+    def get(self, collector_id: str, collectors_node: CollectorsNode) -> tuple[dict, HTTPStatus]:
         """Update the status of a collector.
 
         Args:

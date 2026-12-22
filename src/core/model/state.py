@@ -319,11 +319,14 @@ class StateManager:
         """
         try:
             state = StateDefinition.get_by_name(state_enum.value)
-            return state and state.id == state_id
+            is_same = state and state.id == state_id
 
         except Exception as exc:
             logger.exception(f"Failed to check if state {state_id} is same as {state_enum}: {exc}")
             return False
+
+        else:
+            return is_same
 
     @staticmethod
     def is_final_state(state_id: int, entity_type: str) -> bool:
@@ -351,11 +354,14 @@ class StateManager:
 
             if not state_entity:
                 return False
-            return state_entity.state_type == StateTypeEnum.FINAL.value
+            is_final = state_entity.state_type == StateTypeEnum.FINAL.value
 
         except Exception as error:
             logger.exception(f"Failed to check if state {state_id} for {entity_type} is final: {error}")
             return False
+
+        else:
+            return is_final
 
     @staticmethod
     def should_mark_as_read(state_id: int, entity_type: str) -> bool:

@@ -4,7 +4,7 @@ import io
 from http import HTTPStatus
 
 from api import tag
-from flask import jsonify, request, send_file
+from flask import Response, jsonify, request, send_file
 from flask_restful import Api, Resource
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate, HumanMessagePromptTemplate
@@ -39,11 +39,11 @@ class ReportItemGroups(Resource):
     """Report item groups API endpoint."""
 
     @auth_required("ANALYZE_ACCESS")
-    def get(self) -> dict:
+    def get(self) -> list:
         """Get all report item groups.
 
         Returns:
-            (dict): all report item groups
+            (list): all report item groups
         """
         return ReportItem.get_groups(auth_manager.get_user_from_jwt())
 
@@ -52,7 +52,7 @@ class ReportItems(Resource):
     """Report items API endpoint."""
 
     @auth_required("ANALYZE_ACCESS")
-    def get(self) -> dict:
+    def get(self) -> dict | tuple[dict, HTTPStatus]:
         """Get all report items.
 
         Returns:
@@ -90,7 +90,7 @@ class ReportItems(Resource):
         return ReportItem.get_json(group, report_filter, offset, limit, auth_manager.get_user_from_jwt())
 
     @auth_required("ANALYZE_CREATE")
-    def post(self) -> tuple[int, int]:
+    def post(self) -> tuple[int | dict, HTTPStatus]:
         """Add a new report item.
 
         Returns:
@@ -139,7 +139,7 @@ class ReportItemResource(Resource):
         return ReportItem.get_detail_json(report_item_id)
 
     @auth_required("ANALYZE_UPDATE", ACLCheck.REPORT_ITEM_MODIFY)
-    def put(self, report_item_id: int) -> dict:
+    def put(self, report_item_id: int) -> dict | tuple[dict, HTTPStatus]:
         """Update a report item.
 
         Args:
@@ -170,13 +170,13 @@ class ReportItemResource(Resource):
         return data
 
     @auth_required("ANALYZE_DELETE", ACLCheck.REPORT_ITEM_MODIFY)
-    def delete(self, report_item_id: int) -> tuple[bool, int]:
+    def delete(self, report_item_id: int) -> tuple[str, int]:
         """Delete a report item.
 
         Args:
             report_item_id (int): report item ID
         Returns:
-            result (bool): True if the report item was deleted successfully
+            result (str): what happened to the report item
             code (int): status code
         """
         # Asked while a product still carries it; the gathered reset goes out after the deletion.
@@ -379,7 +379,7 @@ class ReportItemData(Resource):
     """Report item data API endpoint."""
 
     @auth_required("ANALYZE_ACCESS")
-    def get(self, report_item_id: int) -> dict:
+    def get(self, report_item_id: int) -> dict | tuple[dict, HTTPStatus]:
         """Get updated report item data.
 
         Args:
@@ -426,13 +426,13 @@ class ReportItemLocks(Resource):
     """Report item locks API endpoint."""
 
     @auth_required("ANALYZE_UPDATE", ACLCheck.REPORT_ITEM_MODIFY)
-    def get(self, report_item_id: int) -> dict:
+    def get(self, report_item_id: int) -> Response:
         """Get report item locks.
 
         Args:
             report_item_id (int): report item ID
         Returns:
-            (str): report item locks
+            (Response): report item locks, as JSON
         """
         return jsonify(sse_manager.get_report_item_locks(report_item_id))
 
@@ -501,7 +501,7 @@ class ReportItemAddAttachment(Resource):
     """Add a report item attachment."""
 
     @auth_required(["ANALYZE_CREATE", "ANALYZE_UPDATE"], ACLCheck.REPORT_ITEM_MODIFY)
-    def post(self, report_item_id: int) -> dict:
+    def post(self, report_item_id: int) -> dict | tuple[dict, HTTPStatus]:
         """Add a report item attachment.
 
         Args:
@@ -753,7 +753,7 @@ class ReportItemLlmGenerate(Resource):
     """Report item types API endpoint."""
 
     @auth_required(["ANALYZE_CREATE", "ANALYZE_UPDATE"])
-    def post(self, attribute_id: int) -> dict:
+    def post(self, attribute_id: int) -> dict | tuple[dict, int]:
         """Generate an AI overview."""
         try:
             if not isinstance(request.json, dict):
@@ -865,11 +865,12 @@ class ReportItemsByAggregate(Resource):
         """
         try:
             report_items = ReportItem.get_by_aggregate(aggregate_id, auth_manager.get_user_from_jwt())
-            return {"data": report_items}, HTTPStatus.OK
         except Exception as ex:
             msg = "Get ReportItems by aggregate failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
+        else:
+            return {"data": report_items}, HTTPStatus.OK
 
 
 def initialize(api: Api) -> None:

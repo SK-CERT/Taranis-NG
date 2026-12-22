@@ -1,6 +1,6 @@
 """This module provides authentication resources for the Taranis-NG application."""
 
-import urllib
+import urllib.parse
 import uuid
 from http import HTTPStatus
 
@@ -15,6 +15,7 @@ from managers.auth_manager import jwt_token_required, no_auth
 from managers.auth_transaction_manager import AuthTransactionKind
 from managers.cache_manager import redis_client
 from managers.log_manager import logger
+from werkzeug.wrappers import Response as BaseResponse
 
 REDIRECT_REDEMPTION_COOKIE = "auth_redemption"
 REDIRECT_REDEMPTION_SECONDS = 60
@@ -50,7 +51,7 @@ def sign_in_body_limit(path: str) -> int | None:
 class Login(Resource):
     """A resource for handling user login."""
 
-    def post(self) -> Response:
+    def post(self) -> tuple[dict, HTTPStatus]:
         """Handle POST requests for authentication.
 
         This method parses the required credentials from the JSON payload of the request,
@@ -88,7 +89,7 @@ class Logout(Resource):
     """A resource for handling user logout requests."""
 
     @jwt_token_required
-    def post(self) -> Response:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Handle the POST request for logging out a user.
 
         Blacklists the current token and its sign-in, and clears the SSE cookie.
@@ -115,12 +116,12 @@ class Logout(Resource):
             resp.delete_cookie("jwt_id", path="/sse")
             logger.debug("JWT cookie deleted")
 
-            return resp
-
         except Exception as ex:
             msg = "Logout failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
+        else:
+            return resp
 
 
 class LoginMethods(Resource):
@@ -269,7 +270,7 @@ def _oauth_redirect_uri(provider_slug: str, config: dict) -> str:
     return f"{request.scheme}://{request.host}/api/v1/auth/oauth/{provider_slug}/callback"
 
 
-def _login_error_redirect(goto_url: str, code: str) -> Response:
+def _login_error_redirect(goto_url: str, code: str) -> BaseResponse:
     """Redirect back to the GUI login page with a login_error query parameter.
 
     Every redirect-flow exit funnels through here, so the same-origin check
@@ -290,7 +291,7 @@ def _login_error_redirect(goto_url: str, code: str) -> Response:
     return redirect(f"{goto_url}{separator}login_error={urllib.parse.quote(code.lower())}")
 
 
-def _finish_redirect_login(goto_url: str, response: dict) -> Response:
+def _finish_redirect_login(goto_url: str, response: dict) -> BaseResponse:
     """Hand the login verdict to the GUI at the end of a redirect (OIDC/OAuth2/SAML) flow.
 
     The browser is mid-redirect, so there is no JSON body to answer with. Store
@@ -333,7 +334,7 @@ class AuthRedemption(Resource):
     """Redeem a redirect-login result exactly once from the same origin."""
 
     @no_auth
-    def post(self) -> Response:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Consume the HttpOnly redemption handle and return the stored login result."""
         if not _is_same_origin_request():
             return {"error": "Cross-origin redemption is not allowed"}, HTTPStatus.FORBIDDEN
@@ -362,7 +363,7 @@ class OAuthLoginRedirect(Resource):
     """Start the authorization-code flow for a redirect-based (OIDC/OAuth2) provider."""
 
     @no_auth
-    def get(self, provider_slug: str) -> Response:
+    def get(self, provider_slug: str) -> BaseResponse | tuple[dict, HTTPStatus]:
         """Redirect the browser to the identity provider's authorization endpoint.
 
         Args:
@@ -405,7 +406,7 @@ class OAuthCallback(Resource):
     """Handle the IdP redirect back: exchange the code and hand the JWT to the GUI."""
 
     @no_auth
-    def get(self, provider_slug: str) -> Response:
+    def get(self, provider_slug: str) -> BaseResponse | tuple[dict, HTTPStatus]:
         """Finish the authorization-code flow and redirect to the GUI.
 
         State is atomically consumed before the code exchange. The verdict is
@@ -483,7 +484,7 @@ class SamlLoginRedirect(Resource):
     """Start the SAML web browser SSO flow for a saml-kind provider."""
 
     @no_auth
-    def get(self, provider_slug: str) -> Response:
+    def get(self, provider_slug: str) -> BaseResponse | tuple[dict, HTTPStatus]:
         """Redirect the browser to the IdP, or to the discovery service in federation mode.
 
         Args:
@@ -536,7 +537,7 @@ class SamlDisco(Resource):
     """DiscoveryResponse endpoint: receive the IdP the user picked at the WAYF."""
 
     @no_auth
-    def get(self, provider_slug: str) -> Response:
+    def get(self, provider_slug: str) -> BaseResponse | tuple[dict, HTTPStatus]:
         """Turn the chosen IdP entityID into an AuthnRequest to that IdP.
 
         The discovery service sends the browser here with the chosen entityID; we
@@ -590,7 +591,7 @@ class SamlMetadata(Resource):
     """Publish the SP metadata an identity provider needs to register this service."""
 
     @no_auth
-    def get(self, provider_slug: str) -> Response:
+    def get(self, provider_slug: str) -> Response | tuple[dict, HTTPStatus]:
         """Serve the SAML SP metadata document.
 
         Args:
@@ -612,7 +613,7 @@ class SamlAcs(Resource):
     """Assertion Consumer Service: validate the posted SAMLResponse and log in."""
 
     @no_auth
-    def post(self, provider_slug: str) -> Response:
+    def post(self, provider_slug: str) -> BaseResponse | tuple[dict, HTTPStatus]:
         """Finish the SAML flow and redirect to the GUI.
 
         The state and final verdict are opaque one-time Redis transactions. On

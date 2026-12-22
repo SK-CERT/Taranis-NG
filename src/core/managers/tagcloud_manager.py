@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    import Flask
+    from flask import Flask
     from shared.time_manager import SchedulerManager
 
 

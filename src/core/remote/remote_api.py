@@ -21,7 +21,7 @@ class RemoteApi:
         self.api_key = api_key
         self.headers = {"Authorization": "ApiKey " + self.api_key}
 
-    def connect(self) -> tuple[dict, HTTPStatus]:
+    def connect(self) -> tuple[dict, int]:
         """Connect to the remote node.
 
         Returns:
@@ -35,7 +35,7 @@ class RemoteApi:
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
 
-    def disconnect(self) -> tuple[dict, HTTPStatus]:
+    def disconnect(self) -> tuple[dict, int]:
         """Disconnect from the remote node.
 
         Returns:
@@ -49,7 +49,7 @@ class RemoteApi:
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
 
-    def get_news_items(self) -> tuple[dict, HTTPStatus]:
+    def get_news_items(self) -> tuple[dict, int]:
         """Retrieve news items from the remote node.
 
         Returns:
@@ -63,7 +63,7 @@ class RemoteApi:
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
 
-    def confirm_news_items_sync(self, data: dict) -> tuple[dict, HTTPStatus]:
+    def confirm_news_items_sync(self, data: dict) -> tuple[dict, int]:
         """Confirm the synchronization of news items.
 
         Parameters:
@@ -74,13 +74,14 @@ class RemoteApi:
         """
         try:
             response = requests.put(self.api_url + "/api/v1/remote/sync-news-items", headers=self.headers, json=data, timeout=30)
-            return {}, response.status_code
         except Exception as ex:
             msg = "Confirm the synchronization of news items failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        else:
+            return {}, response.status_code
 
-    def get_report_items(self) -> tuple[dict, HTTPStatus]:
+    def get_report_items(self) -> tuple[dict, int]:
         """Retrieve report items from the remote node.
 
         Returns:
@@ -94,7 +95,7 @@ class RemoteApi:
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
 
-    def confirm_report_items_sync(self, data: dict) -> tuple[dict, HTTPStatus]:
+    def confirm_report_items_sync(self, data: dict) -> tuple[dict, int]:
         """Confirm the synchronization of report items.
 
         Parameters:
@@ -105,8 +106,9 @@ class RemoteApi:
         """
         try:
             response = requests.put(self.api_url + "/api/v1/remote/sync-report-items", headers=self.headers, json=data, timeout=30)
-            return {}, response.status_code
         except Exception as ex:
             msg = "Confirm the synchronization of report items failed"
             logger.exception(f"{msg}: {ex}")
             return {"error": msg}, HTTPStatus.SERVICE_UNAVAILABLE
+        else:
+            return {}, response.status_code

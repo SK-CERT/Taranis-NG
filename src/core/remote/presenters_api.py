@@ -1,7 +1,5 @@
 """Presenters API."""
 
-from http import HTTPStatus
-
 import requests
 
 
@@ -20,7 +18,7 @@ class PresentersApi:
         self.api_key = api_key
         self.headers = {"Authorization": "ApiKey " + self.api_key}
 
-    def get_presenters_info(self) -> tuple[dict, HTTPStatus]:
+    def get_presenters_info(self) -> tuple[dict, int]:
         """Return presenters JSON and HTTP status.
 
         Returns:
@@ -29,7 +27,7 @@ class PresentersApi:
         response = requests.get(self.api_url + "/api/v1/presenters", headers=self.headers, timeout=30)
         return response.json(), response.status_code
 
-    def generate(self, data: dict) -> tuple[dict, HTTPStatus]:
+    def generate(self, data: dict) -> tuple[dict, int]:
         """Create a presenter remotely and return JSON and HTTP status.
 
         Arg:

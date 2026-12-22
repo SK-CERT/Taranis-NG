@@ -372,12 +372,14 @@ class Product(db.Model):
                     "color": col,
                     "icon": ico,
                 }
-            return state_counts
 
         except Exception as error:
             # Fallback if state system not available
             logger.exception(f"Error counting products by states: {error}")
             return {}
+
+        else:
+            return state_counts
 
     @classmethod
     def find(cls, product_id: int) -> Product:

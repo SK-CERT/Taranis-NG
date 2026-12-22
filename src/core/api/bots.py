@@ -22,7 +22,7 @@ class BotPresetsForBotsResource(Resource):
     """Bot presets for bots API endpoint."""
 
     @api_key_required("bots")
-    def post(self, bots_node: BotsNode = None) -> dict:
+    def post(self, bots_node: BotsNode) -> dict | None:
         """Add a new bot preset.
 
         Args:
@@ -44,7 +44,7 @@ class GroupActionResource(Resource):
     """Bot group action API endpoint."""
 
     @api_key_required("bots")
-    def put(self, bots_node: BotsNode = None) -> tuple[str, HTTPStatus]:  # noqa: ARG002
+    def put(self, bots_node: BotsNode) -> tuple[str, HTTPStatus]:  # noqa: ARG002
         """Group action for news items.
 
         Args:
@@ -65,7 +65,7 @@ class NewsItemDataResource(Resource):
     """News item data API endpoint."""
 
     @api_key_required("bots")
-    def get(self, bots_node: BotsNode = None) -> dict:  # noqa: ARG002
+    def get(self, bots_node: BotsNode) -> dict | tuple[dict, int]:  # noqa: ARG002
         """Get all news items data.
 
         Args:
@@ -90,7 +90,7 @@ class NewsItemAttributesResource(Resource):
     """Update news item attributes API endpoint."""
 
     @api_key_required("bots")
-    def put(self, news_item_data_id: int, bots_node: BotsNode = None) -> None:  # noqa: ARG002
+    def put(self, news_item_data_id: int, bots_node: BotsNode) -> None:  # noqa: ARG002
         """Update news item attributes.
 
         Args:
@@ -107,7 +107,7 @@ class NewsItemAggregatesResource(Resource):
     """Get news items aggregate API endpoint."""
 
     @api_key_required("bots")
-    def get(self, source_group_id: str, bots_node: BotsNode = None) -> dict:  # noqa: ARG002
+    def get(self, source_group_id: str, bots_node: BotsNode) -> str:  # noqa: ARG002
         """Get news items aggregate.
 
         Args:
@@ -115,7 +115,7 @@ class NewsItemAggregatesResource(Resource):
             bots_node (BotsNode): The bots node
 
         Returns:
-            (dict): The news items aggregate
+            (str): The news items aggregate, as JSON
         """
         return news_item.NewsItemAggregate.get_news_items_aggregate(source_group_id, request.json)
 
@@ -124,7 +124,7 @@ class CategoriesResource(Resource):
     """Word list categories API endpoint."""
 
     @api_key_required("bots")
-    def get(self, category_id: int, bots_node: BotsNode = None) -> dict:  # noqa: ARG002
+    def get(self, category_id: int, bots_node: BotsNode) -> list[dict]:  # noqa: ARG002
         """Get word list categories.
 
         Args:
@@ -132,12 +132,12 @@ class CategoriesResource(Resource):
             bots_node (BotsNode): The bots node
 
         Returns:
-            (dict): The word list categories
+            (list[dict]): The word list categories
         """
         return word_list.WordListCategory.get_categories(category_id)
 
     @api_key_required("bots")
-    def put(self, category_id: int, bots_node: BotsNode = None) -> None:  # noqa: ARG002
+    def put(self, category_id: int, bots_node: BotsNode) -> None:  # noqa: ARG002
         """Update word list categories.
 
         Args:
@@ -151,7 +151,7 @@ class EntriesResource(Resource):
     """Word list entries API endpoint."""
 
     @api_key_required("bots")
-    def delete(self, category_id: int, entry_name: str, bots_node: BotsNode = None) -> None:  # noqa: ARG002
+    def delete(self, category_id: int, entry_name: str, bots_node: BotsNode) -> None:  # noqa: ARG002
         """Delete word list entries.
 
         Args:
@@ -162,7 +162,7 @@ class EntriesResource(Resource):
         word_list.WordListEntry.delete_entries(category_id, entry_name)
 
     @api_key_required("bots")
-    def put(self, category_id: int, entry_name: str, bots_node: BotsNode = None) -> None:  # noqa: ARG002
+    def put(self, category_id: int, entry_name: str, bots_node: BotsNode) -> None:  # noqa: ARG002
         """Update word list entries.
 
         Args:

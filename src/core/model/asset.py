@@ -1,17 +1,22 @@
 """Module for Asset model."""
 
 import uuid
+from typing import TYPE_CHECKING, Any
 
 from managers.db_manager import db
 from marshmallow import fields, post_load
 from model.notification_template import NotificationTemplate
 from model.report_item import ReportItem
 from model.user import User
-from sqlalchemy import or_, orm, text
-
 from shared.schema.asset import AssetCpeSchema, AssetGroupPresentationSchema, AssetGroupSchema, AssetPresentationSchema, AssetSchema
 from shared.schema.notification_template import NotificationTemplateIdSchema
 from shared.schema.user import UserIdSchema
+from sqlalchemy import or_, orm, text
+
+if TYPE_CHECKING:
+    from model.organization import Organization
+    from shared.schema.notification_template import NotificationTemplateId
+    from shared.schema.user import UserId
 
 
 class NewAssetCpeSchema(AssetCpeSchema):
@@ -28,14 +33,15 @@ class NewAssetCpeSchema(AssetCpeSchema):
     """
 
     @post_load
-    def make(self, data, **kwargs):
+    def make(self, data: dict, **kwargs) -> "AssetCpe":  # noqa: ANN003, ARG002 - marshmallow passes many/partial to post_load hooks
         """Use decorator to create an instance of the AssetCpe class from the provided data.
 
         Args:
-            data: A dictionary containing the data to initialize the AssetCpe instance.
+            data (dict): A dictionary containing the data to initialize the AssetCpe instance.
+            **kwargs: Extra arguments marshmallow passes to post_load hooks.
 
         Returns:
-            An instance of the AssetCpe class initialized with the provided data.
+            AssetCpe: An instance of the AssetCpe class initialized with the provided data.
         """
         return AssetCpe(**data)
 
@@ -53,8 +59,8 @@ class AssetCpe(db.Model):
     value = db.Column(db.String())
     asset_id = db.Column(db.Integer, db.ForeignKey("asset.id"))
 
-    def __init__(self, value):
-        """Initialize a new instance of the Asset class."""
+    def __init__(self, value: str) -> None:
+        """Initialize a new instance of the AssetCpe class."""
         self.id = None
         self.value = value
 
@@ -69,12 +75,12 @@ class NewAssetSchema(AssetSchema):
     asset_cpes = fields.Nested(NewAssetCpeSchema, many=True)
 
     @post_load
-    def make(self, data, **kwargs):
+    def make(self, data: dict, **kwargs) -> "Asset":  # noqa: ANN003, ARG002 - marshmallow passes many/partial to post_load hooks
         """Post-load method that creates an Asset instance from the given data.
 
         Args:
             data (dict): The data to create the Asset instance from.
-            **kwargs: Additional keyword arguments.
+            **kwargs: Extra arguments marshmallow passes to post_load hooks.
 
         Returns:
             Asset: The created Asset instance.
@@ -108,7 +114,15 @@ class Asset(db.Model):
     vulnerabilities = db.relationship("AssetVulnerability", cascade="all, delete-orphan")
     vulnerabilities_count = db.Column(db.Integer, default=0)
 
-    def __init__(self, id, name, serial, description, asset_group_id, asset_cpes):
+    def __init__(
+        self,
+        id: int | None,  # noqa: A002, ARG002 - the schema field marshmallow unpacks into the constructor
+        name: str,
+        serial: str | None,
+        description: str | None,
+        asset_group_id: str | None,
+        asset_cpes: list[AssetCpe],
+    ) -> None:
         """Initialize a new instance of the Asset class."""
         self.id = None
         self.name = name
@@ -121,21 +135,21 @@ class Asset(db.Model):
         self.tag = ""
 
     @orm.reconstructor
-    def reconstruct(self):
-        """Use decorator to create an instance of the AssetCpe class from the provided data."""
+    def reconstruct(self) -> None:
+        """Fill the presentation fields of an asset loaded from the database."""
         self.title = self.name
         self.subtitle = self.description
         self.tag = "mdi-laptop"
 
     @classmethod
-    def get_by_cpe(cls, cpes):
+    def get_by_cpe(cls, cpes: list[str]) -> "list[Asset | None]":
         """Get assets by Common Platform Enumeration (CPE).
 
         Args:
-            cpes: A list of CPE values.
+            cpes (list[str]): A list of CPE values.
 
         Returns:
-            A list of assets matching the given CPE values.
+            list[Asset | None]: A list of assets matching the given CPE values.
         """
         if len(cpes) > 0:
             query_string = "SELECT DISTINCT asset_id FROM asset_cpe WHERE value LIKE ANY(:cpes) OR {}"
@@ -155,22 +169,22 @@ class Asset(db.Model):
         return []
 
     @classmethod
-    def remove_vulnerability(cls, report_item_id):
+    def remove_vulnerability(cls, report_item_id: int) -> None:
         """Remove a vulnerability from the asset.
 
         Args:
-            report_item_id: The ID of the report item associated with the vulnerability.
+            report_item_id (int): The ID of the report item associated with the vulnerability.
         """
         vulnerabilities = AssetVulnerability.get_by_report(report_item_id)
         for vulnerability in vulnerabilities:
             vulnerability.asset.vulnerabilities_count -= 1
             db.session.delete(vulnerability)
 
-    def add_vulnerability(self, report_item):
+    def add_vulnerability(self, report_item: ReportItem) -> None:
         """Add a vulnerability to the asset.
 
         Args:
-            report_item: The report item representing the vulnerability.
+            report_item (ReportItem): The report item representing the vulnerability.
         """
         for vulnerability in self.vulnerabilities:
             if vulnerability.report_item.id == report_item.id:
@@ -180,18 +194,13 @@ class Asset(db.Model):
         db.session.add(vulnerability)
         self.vulnerabilities_count += 1
 
-    def update_vulnerabilities(self):
+    def update_vulnerabilities(self) -> None:
         """Update the vulnerabilities associated with the asset."""
-        cpes = []
-        for cpe in self.asset_cpes:
-            cpes.append(cpe.value)
+        cpes = [cpe.value for cpe in self.asset_cpes]
 
         report_item_ids = ReportItem.get_by_cpe(cpes)
 
-        solved = []
-        for vulnerability in self.vulnerabilities:
-            if vulnerability.solved is True:
-                solved.append(vulnerability.report_item_id)
+        solved = [vulnerability.report_item_id for vulnerability in self.vulnerabilities if vulnerability.solved is True]
 
         self.vulnerabilities = []
         self.vulnerabilities_count = 0
@@ -204,12 +213,14 @@ class Asset(db.Model):
             self.vulnerabilities.append(vulnerability)
 
     @classmethod
-    def solve_vulnerability(cls, user, group_id, asset_id, report_item_id, solved):
+    def solve_vulnerability(cls, user: User, _group_id: str, asset_id: int, report_item_id: int, solved: bool) -> None:
         """Solves a vulnerability for a specific asset.
+
+        Access is checked against the asset's own group, so the group of the request URL is not used.
 
         Args:
             user (User): The user performing the action.
-            group_id (int): The ID of the asset group.
+            _group_id (str): The ID of the asset group from the request URL (unused).
             asset_id (int): The ID of the asset.
             report_item_id (int): The ID of the report item.
             solved (bool): Indicates whether the vulnerability is solved or not.
@@ -228,24 +239,22 @@ class Asset(db.Model):
                     return
 
     @classmethod
-    def get(cls, group_id, search, sort, vulnerable):
+    def get(cls, group_id: str, search: str | None, sort: str | None, vulnerable: str | None) -> "tuple[list[Asset], int]":
         """Retrieve assets based on the provided parameters.
 
         Args:
-            group_id (int): The ID of the asset group.
-            search (str): The search string to filter assets by name, description, serial, or CPE value.
-            sort (str): The sorting option for the assets. Can be "ALPHABETICAL" or "VULNERABILITIES_COUNT".
-            vulnerable (str): Flag to filter assets by vulnerability count. Can be "true" or None.
+            group_id (str): The ID of the asset group.
+            search (str | None): The search string to filter assets by name, description, serial, or CPE value.
+            sort (str | None): The sorting option for the assets. Can be "ALPHABETICAL" or "VULNERABILITIES_COUNT".
+            vulnerable (str | None): Flag to filter assets by vulnerability count. Can be "true" or None.
 
         Returns:
-            assets (list): A list of assets that match the provided parameters.
-            count (int): The total count of assets that match the provided parameters.
+            tuple[list[Asset], int]: The assets that match the provided parameters, and their total count.
         """
         query = cls.query.filter(Asset.asset_group_id == group_id)
 
-        if vulnerable is not None:
-            if vulnerable == "true":
-                query = query.filter(Asset.vulnerabilities_count > 0)
+        if vulnerable == "true":
+            query = query.filter(Asset.vulnerabilities_count > 0)
 
         if search is not None:
             search_string = f"%{search}%"
@@ -259,40 +268,46 @@ class Asset(db.Model):
             )
 
         if sort is not None:
-            if sort == "ALPHABETICAL":
-                query = query.order_by(db.asc(Asset.name))
-            else:
-                query = query.order_by(db.desc(Asset.vulnerabilities_count))
+            query = query.order_by(db.asc(Asset.name)) if sort == "ALPHABETICAL" else query.order_by(db.desc(Asset.vulnerabilities_count))
 
         return query.all(), query.count()
 
     @classmethod
-    def get_all_json(cls, user, group_id, search, sort, vulnerable):
+    def get_all_json(
+        cls,
+        user: User,
+        group_id: str,
+        search: str | None,
+        sort: str | None,
+        vulnerable: str | None,
+    ) -> dict[str, Any] | None:
         """Get all assets in JSON format.
 
         Args:
             user (User): The user object.
-            group_id (int): The ID of the asset group.
-            search (str): The search query for filtering assets.
-            sort (str): The sorting criteria for assets.
-            vulnerable (bool): Flag indicating whether to include vulnerable assets.
+            group_id (str): The ID of the asset group.
+            search (str | None): The search query for filtering assets.
+            sort (str | None): The sorting criteria for assets.
+            vulnerable (str | None): "true" to include only vulnerable assets.
 
         Returns:
-        dict: A dictionary containing the total count of assets and a list of asset items in JSON format.
+            dict[str, Any] | None: The total count of assets and a list of asset items in JSON format,
+                or None when the user has no access to the group.
         """
         if AssetGroup.access_allowed(user, group_id):
             assets, count = cls.get(group_id, search, sort, vulnerable)
             asset_schema = AssetPresentationSchema(many=True)
             items = asset_schema.dump(assets)
             return {"total_count": count, "items": items}
+        return None
 
     @classmethod
-    def add(cls, user, group_id, data):
+    def add(cls, user: User, group_id: str, data: dict) -> None:
         """Add a new asset to the database.
 
         Args:
             user (User): The user adding the asset.
-            group_id (int): The ID of the asset group to which the asset belongs.
+            group_id (str): The ID of the asset group to which the asset belongs.
             data (dict): The data of the asset to be added.
         """
         schema = NewAssetSchema()
@@ -304,12 +319,14 @@ class Asset(db.Model):
             db.session.commit()
 
     @classmethod
-    def update(cls, user, group_id, asset_id, data):
+    def update(cls, user: User, _group_id: str, asset_id: int, data: dict) -> None:
         """Update an asset with the provided data.
+
+        Access is checked against the asset's own group, so the group of the request URL is not used.
 
         Args:
             user (User): The user performing the update.
-            group_id (int): The ID of the asset group.
+            _group_id (str): The ID of the asset group from the request URL (unused).
             asset_id (int): The ID of the asset to update.
             data (dict): The data to update the asset with.
         """
@@ -325,15 +342,17 @@ class Asset(db.Model):
             db.session.commit()
 
     @classmethod
-    def delete(cls, user, group_id, id):
+    def delete(cls, user: User, _group_id: str, asset_id: int) -> None:
         """Delete an asset.
+
+        Access is checked against the asset's own group, so the group of the request URL is not used.
 
         Args:
             user (User): The user performing the delete operation.
-            group_id (int): The ID of the asset group.
-            id (int): The ID of the asset to be deleted.
+            _group_id (str): The ID of the asset group from the request URL (unused).
+            asset_id (int): The ID of the asset to be deleted.
         """
-        asset = db.session.get(cls, id)
+        asset = db.session.get(cls, asset_id)
         if AssetGroup.access_allowed(user, asset.asset_group_id):
             db.session.delete(asset)
             db.session.commit()
@@ -356,21 +375,21 @@ class AssetVulnerability(db.Model):
     report_item_id = db.Column(db.Integer, db.ForeignKey("report_item.id"))
     report_item = db.relationship("ReportItem")
 
-    def __init__(self, asset_id, report_item_id):
-        """Initialize a new instance of the Asset class."""
+    def __init__(self, asset_id: int | None, report_item_id: int) -> None:
+        """Initialize a new instance of the AssetVulnerability class."""
         self.id = None
         self.asset_id = asset_id
         self.report_item_id = report_item_id
 
     @classmethod
-    def get_by_report(cls, report_id):
-        """Get assets by report ID.
+    def get_by_report(cls, report_id: int) -> "list[AssetVulnerability]":
+        """Get asset vulnerabilities by report ID.
 
         Args:
             report_id (int): The ID of the report.
 
         Returns:
-            List[Asset]: A list of assets associated with the given report ID.
+            list[AssetVulnerability]: The asset vulnerabilities associated with the given report ID.
         """
         return cls.query.filter_by(report_item_id=report_id).all()
 
@@ -390,14 +409,15 @@ class NewAssetGroupGroupSchema(AssetGroupSchema):
     templates = fields.Nested(NotificationTemplateIdSchema, many=True)
 
     @post_load
-    def make(self, data, **kwargs):
+    def make(self, data: dict, **kwargs) -> "AssetGroup":  # noqa: ANN003, ARG002 - marshmallow passes many/partial to post_load hooks
         """Use decorator to create an instance of the AssetGroup class from the provided data.
 
         Args:
-            data: A dictionary containing the data to initialize the AssetGroup instance.
+            data (dict): A dictionary containing the data to initialize the AssetGroup instance.
+            **kwargs: Extra arguments marshmallow passes to post_load hooks.
 
         Returns:
-            An instance of the AssetGroup class.
+            AssetGroup: An instance of the AssetGroup class.
         """
         return AssetGroup(**data)
 
@@ -426,8 +446,15 @@ class AssetGroup(db.Model):
     organizations = db.relationship("Organization", secondary="asset_group_organization")
     users = db.relationship("User", secondary="asset_group_user")
 
-    def __init__(self, id, name, description, users, templates):
-        """Initialize an instance of the Asset class."""
+    def __init__(
+        self,
+        id: str | None,  # noqa: A002, ARG002 - the schema field marshmallow unpacks into the constructor
+        name: str,
+        description: str | None,
+        users: "list[UserId]",
+        templates: "list[NotificationTemplateId]",
+    ) -> None:
+        """Initialize an instance of the AssetGroup class."""
         self.id = str(uuid.uuid4())
         self.name = name
         self.description = description
@@ -445,49 +472,48 @@ class AssetGroup(db.Model):
         self.tag = ""
 
     @orm.reconstructor
-    def reconstruct(self):
-        """Reconstruct the asset object."""
+    def reconstruct(self) -> None:
+        """Reconstruct the asset group object."""
         self.title = self.name
         self.subtitle = self.description
         self.tag = "mdi-folder-multiple"
 
     @classmethod
-    def find(cls, group_id):
+    def find(cls, group_id: str) -> "AssetGroup | None":
         """Find an asset group by its ID.
 
         Args:
-            group_id (int): The ID of the asset group to find.
+            group_id (str): The ID of the asset group to find.
 
         Returns:
-            group (AssetGroup): The asset group with the specified ID.
+            AssetGroup | None: The asset group with the specified ID.
         """
-        group = db.session.get(cls, group_id)
-        return group
+        return db.session.get(cls, group_id)
 
     @classmethod
-    def access_allowed(cls, user, group_id):
+    def access_allowed(cls, user: User, group_id: str) -> bool:
         """Check if the access is allowed for a user in a specific group.
 
         Args:
-            user: The user object representing the user.
-            group_id: The ID of the group to check access for.
+            user (User): The user object representing the user.
+            group_id (str): The ID of the group to check access for.
 
         Returns:
-            True if the access is allowed, False otherwise.
+            bool: True if the access is allowed, False otherwise.
         """
         group = db.session.get(cls, group_id)
         return any(org in user.organizations for org in group.organizations)
 
     @classmethod
-    def get(cls, search, organization):
-        """Get assets based on search criteria and organization.
+    def get(cls, search: str | None, organization: "Organization | None") -> "tuple[list[AssetGroup], int]":
+        """Get asset groups based on search criteria and organization.
 
         Args:
-            search (str): A string representing the search criteria.
-            organization: An organization object to filter the assets by.
+            search (str | None): A string representing the search criteria.
+            organization (Organization | None): An organization object to filter the asset groups by.
 
         Returns:
-            A tuple containing a list of assets and the count of assets.
+            tuple[list[AssetGroup], int]: The asset groups and their count.
         """
         query = cls.query
 
@@ -501,15 +527,15 @@ class AssetGroup(db.Model):
         return query.order_by(db.asc(AssetGroup.name)).all(), query.count()
 
     @classmethod
-    def get_all_json(cls, user, search):
-        """Get all assets in JSON format.
+    def get_all_json(cls, user: User, search: str | None) -> dict[str, Any]:
+        """Get all asset groups in JSON format.
 
         Args:
             user (User): The user object.
-            search (str): The search query.
+            search (str | None): The search query.
 
         Returns:
-            dict: A dictionary containing the total count of assets and a list of asset groups in JSON format.
+            dict[str, Any]: A dictionary containing the total count of assets and a list of asset groups in JSON format.
         """
         if user.organizations:
             groups, count = cls.get(search, user.organizations[0])
@@ -533,12 +559,12 @@ class AssetGroup(db.Model):
         return {"total_count": count, "items": group_schema.dump(groups)}
 
     @classmethod
-    def add(cls, user, data):
+    def add(cls, user: User, data: dict) -> None:
         """Add a new asset group to the database.
 
         Args:
-            user: The user object representing the user adding the asset group.
-            data: The data containing the information for the new asset group.
+            user (User): The user object representing the user adding the asset group.
+            data (dict): The data containing the information for the new asset group.
         """
         new_group_schema = NewAssetGroupGroupSchema()
         group = new_group_schema.load(data)
@@ -555,13 +581,12 @@ class AssetGroup(db.Model):
         db.session.commit()
 
     @classmethod
-    def delete(cls, user, group_id):
+    def delete(cls, user: User, group_id: str) -> None:
         """Delete a group if the user belongs to any of the organizations associated with the group.
 
         Args:
-            cls (class): The class object.
             user (User): The user object.
-            group_id (int): The ID of the group to be deleted.
+            group_id (str): The ID of the group to be deleted.
         """
         group = db.session.get(cls, group_id)
         if any(org in user.organizations for org in group.organizations):
@@ -569,14 +594,13 @@ class AssetGroup(db.Model):
             db.session.commit()
 
     @classmethod
-    def update(cls, user, group_id, data):
+    def update(cls, user: User, group_id: str, data: dict) -> None:
         """Update an asset group with the provided data.
 
         Args:
-            cls: The class object.
-            user: The user performing the update.
-            group_id: The ID of the asset group to update.
-            data: The data to update the asset group with.
+            user (User): The user performing the update.
+            group_id (str): The ID of the asset group to update.
+            data (dict): The data to update the asset group with.
         """
         new_group_schema = NewAssetGroupGroupSchema()
         updated_group = new_group_schema.load(data)

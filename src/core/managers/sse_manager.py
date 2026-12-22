@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    import Flask
+    from flask import Flask
     from shared.time_manager import SchedulerManager
 
 import re
@@ -271,7 +271,7 @@ def report_item_events(data: dict) -> list[dict]:
     Returns:
         list[dict]: The events, one at least; each holds typed values only.
     """
-    event = {}
+    event: dict[str, Any] = {}
     for key, typed in REPORT_ITEM_EVENT_VALUES.items():
         value = typed(data[key]) if key in data else None
         if value is not None:

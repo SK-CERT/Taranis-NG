@@ -6,15 +6,15 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from model.user import User
+    from sqlalchemy.sql.selectable import ScalarSelect
 
 import sqlalchemy
 from managers.db_manager import db
 from marshmallow import fields, post_load
-from sqlalchemy import and_, func, or_, orm
-from sqlalchemy.sql.expression import cast
-
 from shared.schema.acl_entry import ItemType
 from shared.schema.word_list import WordListCategorySchema, WordListEntrySchema, WordListPresentationSchema, WordListSchema
+from sqlalchemy import and_, func, or_, orm
+from sqlalchemy.sql.expression import cast
 
 
 class NewWordListEntrySchema(WordListEntrySchema):
@@ -346,14 +346,14 @@ class WordListCategory(db.Model):
         return cls.query.filter_by(word_list_id=word_list_id).filter_by(name=name).scalar()
 
     @classmethod
-    def get_categories(cls, word_list_id: int) -> list[WordListCategory]:
+    def get_categories(cls, word_list_id: int) -> list[dict]:
         """Get categories.
 
         Args:
             word_list_id (int): Word list ID.
 
         Returns:
-            list: List of categories.
+            list[dict]: The categories, serialized.
         """
         categories = cls.query.filter_by(word_list_id=word_list_id).all()
         word_list_categories_schema = NewWordListCategorySchema(many=True)
@@ -432,11 +432,11 @@ class WordListEntry(db.Model):
                 db.session.commit()
 
     @classmethod
-    def stopwords_subquery(cls) -> sqlalchemy.sql.selectable.ScalarSelect:
+    def stopwords_subquery(cls) -> ScalarSelect:
         """Get stop words subquery.
 
         Returns:
-            sqlalchemy.sql.selectable.Select: Stop words subquery.
+            ScalarSelect: Stop words subquery.
         """
         return (
             db.session.query(func.lower(WordListEntry.value))

@@ -47,7 +47,7 @@ from minisignxml.config import VerifyConfig
 from minisignxml.verify import extract_verified_element_and_certificate
 
 if TYPE_CHECKING:
-    from lxml.etree import _Element
+    from lxml.etree import _Element  # ty: ignore[import-not-found]  # lxml.etree is a compiled module and lxml ships no type stubs
     from model.auth_provider import AuthProvider
 
 MD = "{urn:oasis:names:tc:SAML:2.0:metadata}"
@@ -103,7 +103,7 @@ class Scope:
     """
 
     value: str
-    pattern: regex.Pattern[str] | None = None
+    pattern: regex.Pattern[str] | None = None  # ty: ignore[invalid-type-form]  # regex defines Pattern as type(compiled pattern) and ships no stubs
 
     def matches(self, domain: str) -> bool:
         """Tell whether a value's domain part is within this scope.

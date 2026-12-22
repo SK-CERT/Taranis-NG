@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from model.news_item import NewsItemData
 
-import datetime
+import datetime as dt
 import json
 import re
 import string
@@ -39,7 +39,7 @@ CACHE_PREFIX = "tag-cloud:top:"
 CACHE_SECONDS_TODAY = 60
 # Earlier days no longer change; a past period is cached until just after the nightly cleanup
 # (00:01), which may remove its oldest day.
-CACHE_PAST_UNTIL = datetime.time(0, 5)
+CACHE_PAST_UNTIL = dt.time(0, 5)
 
 MIN_WORD_LENGTH = 3
 MAX_WORD_LENGTH = 40
@@ -76,7 +76,7 @@ class TagCloud(db.Model):
     word_quantity = db.Column(db.BigInteger, nullable=False)
     collected = db.Column(db.Date, nullable=False)
 
-    def __init__(self, word: str, word_quantity: int, collected: datetime.date) -> None:
+    def __init__(self, word: str, word_quantity: int, collected: dt.date) -> None:
         """Initialize a TagCloud instance.
 
         :param word: The word for the tag cloud.
@@ -115,7 +115,7 @@ class TagCloud(db.Model):
                         "ORDER BY v.word "
                         "ON CONFLICT (collected, word) DO UPDATE SET word_quantity = tag_cloud.word_quantity + EXCLUDED.word_quantity",
                     ),
-                    {"collected": datetime.datetime.now(TZ).date(), "words": words, "quantities": [counts[word] for word in words]},
+                    {"collected": dt.datetime.now(TZ).date(), "words": words, "quantities": [counts[word] for word in words]},
                 )
         except SQLAlchemyError:
             logger.exception("Tag cloud not updated; the news items are stored all the same")
@@ -127,12 +127,12 @@ class TagCloud(db.Model):
         :param number_of_days: The number of days ago to filter the tag cloud.
         :return: List of grouped words with their quantities.
         """
-        date_to = datetime.datetime.now(TZ).date()
-        date_from = date_to - datetime.timedelta(days=number_of_days)
+        date_to = dt.datetime.now(TZ).date()
+        date_from = date_to - dt.timedelta(days=number_of_days)
         return cls.get_grouped_words_between(date_from, date_to)
 
     @classmethod
-    def get_grouped_words_between(cls, date_from: datetime.date, date_to: datetime.date) -> list[dict]:
+    def get_grouped_words_between(cls, date_from: dt.date, date_to: dt.date) -> list[dict]:
         """Retrieve grouped words collected in an inclusive date interval, cached in Redis.
 
         A period that includes today is cached for a minute. Earlier days no longer change, so a
@@ -148,11 +148,11 @@ class TagCloud(db.Model):
         if cached is not None:
             return cached
         grouped_words = cls._query_grouped_words(date_from, date_to)
-        cls._cache_words(key, grouped_words, cls._cache_seconds(date_to, datetime.datetime.now(TZ)))
+        cls._cache_words(key, grouped_words, cls._cache_seconds(date_to, dt.datetime.now(TZ)))
         return grouped_words
 
     @classmethod
-    def _query_grouped_words(cls, date_from: datetime.date, date_to: datetime.date) -> list[dict]:
+    def _query_grouped_words(cls, date_from: dt.date, date_to: dt.date) -> list[dict]:
         stopwords = WordListEntry.stopwords_subquery()
         grouped_words = (
             db.session.query(TagCloud.word, label("word_quantity", func.sum(TagCloud.word_quantity)))
@@ -169,12 +169,12 @@ class TagCloud(db.Model):
         return grouped_words_schema.dump(grouped_words)
 
     @staticmethod
-    def _cache_seconds(date_to: datetime.date, now: datetime.datetime) -> int:
+    def _cache_seconds(date_to: dt.date, now: dt.datetime) -> int:
         if date_to >= now.date():
             return CACHE_SECONDS_TODAY
-        after_cleanup = datetime.datetime.combine(now.date(), CACHE_PAST_UNTIL, tzinfo=now.tzinfo)
+        after_cleanup = dt.datetime.combine(now.date(), CACHE_PAST_UNTIL, tzinfo=now.tzinfo)
         if now >= after_cleanup:
-            after_cleanup += datetime.timedelta(days=1)
+            after_cleanup += dt.timedelta(days=1)
         return max(CACHE_SECONDS_TODAY, int((after_cleanup - now).total_seconds()))
 
     @staticmethod
@@ -211,18 +211,18 @@ class TagCloud(db.Model):
         return min(max(days, 1), MAX_RETENTION_DAYS)
 
     @classmethod
-    def oldest_date(cls, today: datetime.date) -> datetime.date:
+    def oldest_date(cls, today: dt.date) -> dt.date:
         """The first day the tag cloud still holds.
 
         :param today: Today's date.
         :return: The oldest date kept.
         """
-        return today - datetime.timedelta(days=cls.retention_days())
+        return today - dt.timedelta(days=cls.retention_days())
 
     @classmethod
     def delete_words(cls) -> None:
         """Delete the days older than the retention."""
-        limit = cls.oldest_date(datetime.datetime.now(TZ).date())
+        limit = cls.oldest_date(dt.datetime.now(TZ).date())
         cls.query.filter(cls.collected < limit).delete()
         db.session.commit()
 

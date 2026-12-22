@@ -108,7 +108,6 @@ class NewsItemAttribute(db.Model):
 
     def __init__(self, key: str, value: str, binary_mime_type: str, binary_value: str | None = None) -> None:
         """Initialize news item attribute."""
-        # self.id = id
         self.id = None
         self.key = key
         self.value = value
@@ -2302,17 +2301,18 @@ class NewsItemAggregate(db.Model):
                     aggregate.read = False
 
     @classmethod
-    def get_news_items_aggregate(cls, source_group_id: str, limit: datetime) -> list[NewsItemAggregate]:
+    def get_news_items_aggregate(cls, source_group_id: str, limit: dict) -> str:
         """Get news items aggregate.
 
         Args:
             source_group_id (str): Source group GUID
-            limit (datetime): Limit
+            limit (dict): The request body; its "limit" is the oldest creation time, as "%d.%m.%Y - %H:%M".
+
         Returns:
-            News item aggregates
+            str: The news item aggregates created after the limit, as JSON.
         """
-        limit = datetime.strptime(limit["limit"], "%d.%m.%Y - %H:%M").replace(tzinfo=TZ)
-        news_item_aggregates = cls.query.filter(cls.osint_source_group_id == source_group_id).filter(cls.created > limit).all()
+        since = datetime.strptime(limit["limit"], "%d.%m.%Y - %H:%M").replace(tzinfo=TZ)
+        news_item_aggregates = cls.query.filter(cls.osint_source_group_id == source_group_id).filter(cls.created > since).all()
         news_item_aggregate_schema = NewsItemAggregateSchema(many=True)
         return news_item_aggregate_schema.dumps(news_item_aggregates)
 

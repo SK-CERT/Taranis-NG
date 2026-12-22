@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    import Flask
+    from flask import Flask
 
 import json
 import threading
@@ -135,7 +135,6 @@ class EventThread(threading.Thread):
                             data, status_code = RemoteApi(self.remote_node.remote_url, self.remote_node.api_key).get_news_items()
                             if status_code == HTTPStatus.OK:
                                 with EventThread.app.app_context():
-                                    # print("NEWS", data["news_items"], flush=True)
                                     NewsItemAggregate.add_remote_news_items(
                                         data["news_items"],
                                         self.remote_node,
@@ -204,7 +203,7 @@ def disconnect_from_events(remote_node: RemoteNode) -> None:
         event_handlers[remote_node.id].set()
 
 
-def connect_to_node(node_id: int) -> tuple[dict, HTTPStatus]:
+def connect_to_node(node_id: int) -> tuple[dict, int]:
     """Connect to a remote node by its ID.
 
     Args:
