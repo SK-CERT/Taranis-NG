@@ -48,7 +48,7 @@ classifiers = [
 [dependency-groups]
 dev = [
     "djlint==1.54.8",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "ty==1.4.0",
     # Keep in lockstep with [tool.uv] required-version below. Declared here so
     # `uv sync` reinstalls it into .venv instead of pruning it — an undeclared
