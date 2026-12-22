@@ -9,6 +9,7 @@ just rejected. Left alone, ``POST /config/users`` with a bad payload answered
 from __future__ import annotations
 
 import types
+from typing import TYPE_CHECKING
 
 import pytest
 from flask import Flask, request
@@ -17,6 +18,9 @@ from managers import api_manager
 from managers.api_manager import SafeErrorApi
 from marshmallow import Schema, fields, post_load
 from sqlalchemy.exc import DataError
+
+if TYPE_CHECKING:
+    from flask.testing import FlaskClient
 
 SECRET = "SUPERSECRET-PW"
 
@@ -28,7 +32,7 @@ class _UserSchema(Schema):
 
 
 @pytest.fixture
-def client() -> Flask:
+def client() -> FlaskClient:
     app = Flask(__name__)
 
     class Users(Resource):
@@ -40,7 +44,7 @@ def client() -> Flask:
     return app.test_client()
 
 
-def test_validation_failure_does_not_echo_the_payload(client: Flask) -> None:
+def test_validation_failure_does_not_echo_the_payload(client: FlaskClient) -> None:
     response = client.post("/api/v1/config/users", json={"username": "u", "password": SECRET, "role_id": 2})
 
     body = response.get_data(as_text=True)
@@ -48,7 +52,7 @@ def test_validation_failure_does_not_echo_the_payload(client: Flask) -> None:
     assert '"u"' not in body
 
 
-def test_validation_failure_is_a_client_error_with_field_details(client: Flask) -> None:
+def test_validation_failure_is_a_client_error_with_field_details(client: FlaskClient) -> None:
     response = client.post("/api/v1/config/users", json={"username": "u", "password": SECRET, "role_id": 2})
 
     # a malformed payload is the caller's mistake, not a server fault
@@ -59,18 +63,18 @@ def test_validation_failure_is_a_client_error_with_field_details(client: Flask) 
     assert "role_id" in payload["validation"]
 
 
-def test_other_errors_keep_their_normal_handling(client: Flask) -> None:
+def test_other_errors_keep_their_normal_handling(client: FlaskClient) -> None:
     # the override must be narrow: only marshmallow rejections are rewritten
     response = client.get("/api/v1/config/users")
     assert response.status_code == 405
 
 
-def test_a_valid_payload_still_passes_through(client: Flask) -> None:
+def test_a_valid_payload_still_passes_through(client: FlaskClient) -> None:
     response = client.post("/api/v1/config/users", json={"username": "u", "password": SECRET, "role_id": "2"})
     assert response.status_code == 200
 
 
-def test_a_rejected_request_is_logged_without_echoing_it(client: Flask, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_rejected_request_is_logged_without_echoing_it(client: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """Answered quietly, a rejected payload left nothing in the log to explain "it did not save"."""
     logged: list[tuple] = []
     monkeypatch.setattr(
@@ -119,7 +123,7 @@ class _ThingSchema(Schema):
 
 
 @pytest.fixture
-def fuzz_client(monkeypatch: pytest.MonkeyPatch) -> Flask:
+def fuzz_client(monkeypatch: pytest.MonkeyPatch) -> FlaskClient:
     app = Flask(__name__)
     monkeypatch.setattr(api_manager.log_manager, "store_data_error_activity", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(api_manager.db, "session", types.SimpleNamespace(rollback=lambda: None))
@@ -141,7 +145,7 @@ def fuzz_client(monkeypatch: pytest.MonkeyPatch) -> Flask:
     return app.test_client()
 
 
-def test_a_value_the_database_refuses_is_a_400(fuzz_client: Flask) -> None:
+def test_a_value_the_database_refuses_is_a_400(fuzz_client: FlaskClient) -> None:
     # e.g. ?search=%00 on every list: PostgreSQL refuses NUL characters, which was a 500.
     response = fuzz_client.get("/search")
 
@@ -149,14 +153,14 @@ def test_a_value_the_database_refuses_is_a_400(fuzz_client: Flask) -> None:
     assert "NUL" in response.get_json()["error"]
 
 
-def test_a_request_missing_what_the_model_needs_is_a_400(fuzz_client: Flask) -> None:
+def test_a_request_missing_what_the_model_needs_is_a_400(fuzz_client: FlaskClient) -> None:
     response = fuzz_client.post("/things", json={})
 
     assert response.status_code == 400
     assert response.get_json()["error"].startswith("Invalid request")
 
 
-def test_a_type_error_inside_the_model_stays_a_server_error(fuzz_client: Flask) -> None:
+def test_a_type_error_inside_the_model_stays_a_server_error(fuzz_client: FlaskClient) -> None:
     # Only the call failing on its arguments is the request's fault; a bug in the model is not.
     response = fuzz_client.post("/things", json={"name": "x", "kind": "boom"})
 
@@ -164,12 +168,12 @@ def test_a_type_error_inside_the_model_stays_a_server_error(fuzz_client: Flask) 
 
 
 @pytest.mark.parametrize("body", ['"x"', "42", "true"])
-def test_a_bare_json_value_is_refused(fuzz_client: Flask, body: str) -> None:
+def test_a_bare_json_value_is_refused(fuzz_client: FlaskClient, body: str) -> None:
     response = fuzz_client.post("/things", data=body, content_type="application/json")
 
     assert response.status_code == 400
     assert response.get_json() == {"error": "The request body must be a JSON object"}
 
 
-def test_objects_and_lists_pass(fuzz_client: Flask) -> None:
+def test_objects_and_lists_pass(fuzz_client: FlaskClient) -> None:
     assert fuzz_client.post("/things", json={"name": "x", "kind": "y"}).status_code == 200

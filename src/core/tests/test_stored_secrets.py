@@ -129,8 +129,8 @@ def test_a_record_saved_without_a_key_keeps_the_stored_one(monkeypatch: pytest.M
     monkeypatch.setattr(stored_secrets.db, "session", types.SimpleNamespace(get=lambda _model, record_id: records.get(record_id)))
 
     assert stored_secrets.keep_stored_api_key({"name": "n", "api_key": ""}, object, 7) == {"name": "n", "api_key": "stored-key"}
-    assert stored_secrets.keep_stored_api_key({"name": "n"}, object, 7)["api_key"] == "stored-key"
-    assert stored_secrets.keep_stored_api_key({"name": "n", "api_key": "new"}, object, 7)["api_key"] == "new"
+    assert stored_secrets.keep_stored_api_key({"name": "n"}, object, 7) == {"name": "n", "api_key": "stored-key"}
+    assert stored_secrets.keep_stored_api_key({"name": "n", "api_key": "new"}, object, 7) == {"name": "n", "api_key": "new"}
     assert stored_secrets.keep_stored_api_key({"name": "n", "api_key": ""}, object, 8) == {"name": "n", "api_key": ""}
 
 

@@ -168,6 +168,8 @@ MIGRATION = Path(__file__).parents[1] / "migrations" / "versions" / "8b3f5c1d7e2
 
 def test_the_glossary_migration_follows_the_tags_and_matches_the_model() -> None:
     spec = importlib.util.spec_from_file_location("glossary_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert (module.revision, module.down_revision) == ("8b3f5c1d7e24", "6e1d4b8a2f97")

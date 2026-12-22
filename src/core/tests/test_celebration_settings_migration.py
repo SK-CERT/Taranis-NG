@@ -21,6 +21,8 @@ MIGRATION = VERSIONS / "e1a5c9d3f7b2_celebration_settings.py"
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("celebration_settings_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

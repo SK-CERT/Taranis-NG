@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import types
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 import pytest
 from model import news_item as news_item_module
@@ -29,6 +30,9 @@ from model.news_item import (
 )
 from model.osint_source import OSINTSource
 from model.tag_cloud import TagCloud
+
+if TYPE_CHECKING:
+    from collections.abc import Collection
 
 
 def make_data(
@@ -553,7 +557,7 @@ def nodes(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
         classmethod(lambda _cls, value: any(row.hash == value or any(v.hash == value for v in row.versions) for row in state.store)),
     )
 
-    def find_by_version_key(_cls: type, key: str, source_ids: object = None) -> object:
+    def find_by_version_key(_cls: type, key: str, source_ids: Collection[str] | None = None) -> object:
         state.version_lookups.append(key)
         rows = [row for row in state.store if row.version_key == key and (source_ids is None or row.osint_source_id in source_ids)]
         return rows[0] if rows else None

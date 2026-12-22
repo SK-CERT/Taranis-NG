@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import sqlalchemy
+from sqlalchemy import orm
 
 for _module in sorted((Path(__file__).parents[1] / "model").glob("*.py")):
     if _module.stem != "__init__":
@@ -47,7 +47,7 @@ def _product(product_id: int, *report_item_ids: int) -> SimpleNamespace:
 
 
 def test_reports_load_by_their_position_then_their_id() -> None:
-    sqlalchemy.orm.configure_mappers()
+    orm.configure_mappers()
 
     order_by = Product.report_items.property.order_by
     assert [column.name for column in order_by] == ["position", "report_item_id"]

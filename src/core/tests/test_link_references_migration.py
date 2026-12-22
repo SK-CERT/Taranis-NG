@@ -26,6 +26,8 @@ MIGRATION = CORE_ROOT / "migrations" / "versions" / "a3c9f1d27b64_link_reference
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("link_references_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -58,7 +60,9 @@ def test_the_migration_extends_the_news_item_versions_head() -> None:
 
 
 def _source(name: str) -> str:
-    return ast.get_source_segment(MIGRATION.read_text(encoding="utf-8"), _function(name))
+    segment = ast.get_source_segment(MIGRATION.read_text(encoding="utf-8"), _function(name))
+    assert segment is not None
+    return segment
 
 
 def test_the_product_links_column_survives_a_premature_create_all() -> None:
@@ -132,7 +136,7 @@ def test_product_descriptions_use_the_old_product_wide_numbering() -> None:
 
 def test_the_upgrade_converts_reports_before_product_descriptions() -> None:
     upgrade = _function("upgrade")
-    source = ast.get_source_segment(MIGRATION.read_text(encoding="utf-8"), upgrade)
+    source = _source("upgrade")
     assert {"autocommit_block", "_add_product_links", "_ensure_attribute", "_switch_links_items", "_key_report_links"} <= _calls(upgrade)
     assert source.index("_key_report_links") < source.index("_rewrite_report_text") < source.index("_rewrite_product_descriptions")
 

@@ -20,6 +20,8 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
+    from auth.saml_authenticator import SamlAuthenticator
+
 if "config" not in sys.modules:
 
     class _AnyConfig(type):
@@ -40,20 +42,22 @@ if "config" not in sys.modules:
         CORS_ORIGINS: ClassVar[list[str]] = []
         # Empty, as in production: the CVE Services account's own URL is used, not an override.
         CVE_SERVICES_URL: ClassVar[str] = ""
+        # HS256 wants a key of at least 32 bytes; PyJWT warns about the 10-byte fallback value.
+        JWT_SECRET_KEY: ClassVar[str] = "core-tests-jwt-secret-key-of-32-bytes-or-more"
 
     _module.Config = Config
     sys.modules["config"] = _module
 
 
 @pytest.fixture
-def make_authenticator() -> Callable:
+def make_authenticator() -> Callable[..., SamlAuthenticator]:
     """Return a factory building a SamlAuthenticator around a fake provider row.
 
     The provider is a lightweight stand-in (id, name, config, secret) so no
     database is involved.
     """
 
-    def _make(config: dict, *, name: str = "Taranis NG", provider_id: int = 1, secret: str | None = None) -> object:
+    def _make(config: dict, *, name: str = "Taranis NG", provider_id: int = 1, secret: str | None = None) -> SamlAuthenticator:
         from auth.saml_authenticator import SamlAuthenticator  # noqa: PLC0415 - after the stub config is in place
 
         provider = types.SimpleNamespace(id=provider_id, name=name, config=config)

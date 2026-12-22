@@ -120,6 +120,13 @@ def _call(resource: type, method: str, *args: object, json: object = None) -> ob
         return getattr(resource, method).__wrapped__(resource(), *args)
 
 
+def _answer(resource: type, method: str, *args: object, json: object = None) -> tuple[dict, HTTPStatus]:
+    """Call an endpoint that must answer with a body and a status."""
+    answer = _call(resource, method, *args, json=json)
+    assert isinstance(answer, tuple)
+    return answer
+
+
 def test_a_user_manager_cannot_change_an_administrator(acting: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
     acting(MANAGER)
     monkeypatch.setattr(config.user.User, "find_by_id", classmethod(lambda _cls, _user_id: ADMIN))
@@ -128,7 +135,7 @@ def test_a_user_manager_cannot_change_an_administrator(acting: Callable, monkeyp
     monkeypatch.setattr(config.user.User, "set_status", classmethod(lambda *_args: pytest.fail("no status change")))
     monkeypatch.setattr(config.user.User, "reset_mfa", classmethod(lambda *_args, **_kwargs: pytest.fail("no MFA reset")))
 
-    body, status = _call(
+    body, status = _answer(
         config.UserResource,
         "put",
         2,
@@ -136,9 +143,9 @@ def test_a_user_manager_cannot_change_an_administrator(acting: Callable, monkeyp
     )
     assert status == HTTPStatus.BAD_REQUEST
     assert "change this user" in body["error"]
-    assert _call(config.UserResource, "delete", 2)[1] == HTTPStatus.BAD_REQUEST
-    assert _call(config.UserStatusResource, "put", 2, json={"status": "disabled"})[1] == HTTPStatus.BAD_REQUEST
-    assert _call(config.UserMfaResetResource, "post", 2, json={})[1] == HTTPStatus.BAD_REQUEST
+    assert _answer(config.UserResource, "delete", 2)[1] == HTTPStatus.BAD_REQUEST
+    assert _answer(config.UserStatusResource, "put", 2, json={"status": "disabled"})[1] == HTTPStatus.BAD_REQUEST
+    assert _answer(config.UserMfaResetResource, "post", 2, json={})[1] == HTTPStatus.BAD_REQUEST
 
 
 def test_a_user_manager_cannot_give_a_role_beyond_their_own(acting: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -150,10 +157,10 @@ def test_a_user_manager_cannot_give_a_role_beyond_their_own(acting: Callable, mo
     monkeypatch.setattr(config, "_notify_password_change", lambda *_args: None)
 
     record = {"username": "manager", "name": "Manager", "roles": [{"id": 1}], "permissions": []}
-    body, status = _call(config.UserResource, "put", 1, json=record)
+    body, status = _answer(config.UserResource, "put", 1, json=record)
     assert status == HTTPStatus.BAD_REQUEST
     assert "PUBLISH_ACCESS" in body["error"]
-    assert _call(config.UsersResource, "post", json={**record, "username": "new"})[1] == HTTPStatus.BAD_REQUEST
+    assert _answer(config.UsersResource, "post", json={**record, "username": "new"})[1] == HTTPStatus.BAD_REQUEST
 
     # Re-saving one's own record unchanged is fine: the dialog sends everything every time.
     own = {
@@ -172,10 +179,12 @@ def test_a_role_cannot_be_given_permissions_beyond_the_actor_s(acting: Callable,
     monkeypatch.setattr(Role, "update", classmethod(lambda *_args: pytest.fail("nothing may change")))
     monkeypatch.setattr(Role, "delete", classmethod(lambda *_args: pytest.fail("nothing may be deleted")))
 
-    assert _call(config.RolesResource, "post", json={"name": "x", "permissions": [{"id": "PUBLISH_ACCESS"}]})[1] == HTTPStatus.BAD_REQUEST
+    assert _answer(config.RolesResource, "post", json={"name": "x", "permissions": [{"id": "PUBLISH_ACCESS"}]})[1] == HTTPStatus.BAD_REQUEST
     # The Admin role holds what the manager does not: neither trimmed nor deleted by them.
-    assert _call(config.RoleResource, "put", 1, json={"name": "Admin", "permissions": [{"id": "ASSESS_ACCESS"}]})[1] == HTTPStatus.BAD_REQUEST
-    assert _call(config.RoleResource, "delete", 1)[1] == HTTPStatus.BAD_REQUEST
+    assert (
+        _answer(config.RoleResource, "put", 1, json={"name": "Admin", "permissions": [{"id": "ASSESS_ACCESS"}]})[1] == HTTPStatus.BAD_REQUEST
+    )
+    assert _answer(config.RoleResource, "delete", 1)[1] == HTTPStatus.BAD_REQUEST
 
 
 def test_an_api_key_cannot_act_as_a_user_with_more_permissions(acting: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -185,10 +194,10 @@ def test_an_api_key_cannot_act_as_a_user_with_more_permissions(acting: Callable,
     monkeypatch.setattr(config.api_key_manager, "create", lambda owner, _data, _actor: created.append(owner.id) or ({"id": 5}, "tnk_x"))
     monkeypatch.setattr(config.db.session, "rollback", lambda: None)
 
-    body, status = _call(config.ApiKeysResource, "post", json={"user_id": 2, "name": "x"})
+    body, status = _answer(config.ApiKeysResource, "post", json={"user_id": 2, "name": "x"})
     assert status == HTTPStatus.BAD_REQUEST
     assert "API keys of this user" in body["error"]
-    assert _call(config.ApiKeysResource, "post", json={"user_id": 3, "name": "x"})[1] == HTTPStatus.CREATED
+    assert _answer(config.ApiKeysResource, "post", json={"user_id": 3, "name": "x"})[1] == HTTPStatus.CREATED
     assert created == [3]
 
 
@@ -204,9 +213,9 @@ def test_a_login_method_cannot_hand_out_or_take_over_more(acting: Callable, monk
         lambda found: permission_ceiling.permissions_of(ADMIN) if found is provider else set(),
     )
 
-    assert _call(config.AuthProvidersResource, "post", json={"name": "SSO", "default_roles": [{"id": 1}]})[1] == HTTPStatus.BAD_REQUEST
+    assert _answer(config.AuthProvidersResource, "post", json={"name": "SSO", "default_roles": [{"id": 1}]})[1] == HTTPStatus.BAD_REQUEST
     # An administrator signs in through it: whoever repoints it can sign in as them.
-    assert _call(config.AuthProviderResource, "put", 7, json={"name": "SSO", "default_roles": []})[1] == HTTPStatus.BAD_REQUEST
+    assert _answer(config.AuthProviderResource, "put", 7, json={"name": "SSO", "default_roles": []})[1] == HTTPStatus.BAD_REQUEST
 
 
 def test_a_refused_delete_of_a_login_method_says_why(acting: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -220,7 +229,7 @@ def test_a_refused_delete_of_a_login_method_says_why(acting: Callable, monkeypat
         lambda found: permission_ceiling.permissions_of(ADMIN) if found is provider else set(),
     )
 
-    body, status = _call(config.AuthProviderResource, "delete", 7)
+    body, status = _answer(config.AuthProviderResource, "delete", 7)
 
     # What to change, not only "Could not delete authentication provider".
     assert status == HTTPStatus.BAD_REQUEST

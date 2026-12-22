@@ -29,6 +29,8 @@ from shared.schema.acl_entry import ItemType
 if TYPE_CHECKING:
     from types import ModuleType
 
+    from sqlalchemy.schema import SchemaItem
+
 CORE_ROOT = Path(__file__).parents[1]
 VERSIONS = CORE_ROOT / "migrations" / "versions"
 MIGRATION = VERSIONS / "72f1a157e289_products.py"
@@ -36,6 +38,8 @@ MIGRATION = VERSIONS / "72f1a157e289_products.py"
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("products_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -111,7 +115,7 @@ class _Recorder:
         self.columns: dict[tuple[str, str], sa.Column] = {}
         self.indexes: dict[str, tuple[str, list[str]]] = {}
 
-    def create_table(self, name: str, *elements: object) -> None:
+    def create_table(self, name: str, *elements: SchemaItem) -> None:
         self.tables[name] = sa.Table(name, sa.MetaData(), *elements)
 
     def add_column(self, table: str, column: sa.Column) -> None:

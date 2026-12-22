@@ -18,6 +18,8 @@ MIGRATION = VERSIONS / "5c915192b607_product_published_at.py"
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("product_published_at_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

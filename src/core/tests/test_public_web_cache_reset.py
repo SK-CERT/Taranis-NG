@@ -45,7 +45,7 @@ def _post(monkeypatch: pytest.MonkeyPatch, node: _Node | None, answer: tuple | N
         def __init__(self, api_url: str, api_key: str) -> None:
             calls.append((api_url, api_key))
 
-        def reset_cache(self) -> tuple:
+        def reset_cache(self) -> tuple | None:
             return answer
 
     monkeypatch.setattr(config_api.db, "session", types.SimpleNamespace(get=lambda _model, _node_id: node))

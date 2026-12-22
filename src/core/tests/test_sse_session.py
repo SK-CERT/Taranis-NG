@@ -70,7 +70,7 @@ def account(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
     return state
 
 
-def _init(redis: FakeRedis, monkeypatch: pytest.MonkeyPatch, expires_in: int = 3600, **changes: object) -> object:
+def _init(redis: FakeRedis, monkeypatch: pytest.MonkeyPatch, expires_in: int = 3600, **changes: object) -> str:
     claims = {
         "sub": "admin",
         "jti": JTI,

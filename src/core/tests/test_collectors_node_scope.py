@@ -46,6 +46,13 @@ def _post(node: types.SimpleNamespace, items: list) -> object:
         return collectors.AddNewsItems.post.__wrapped__(collectors.AddNewsItems(), collector_id="test-collector-id", collectors_node=node)
 
 
+def _refused(node: types.SimpleNamespace, items: list) -> tuple[dict, HTTPStatus]:
+    """Post a batch that must be answered with an error body and a status."""
+    answer = _post(node, items)
+    assert isinstance(answer, tuple)
+    return answer
+
+
 def test_news_items_of_the_node_s_own_sources_are_stored(node: types.SimpleNamespace, stored: list) -> None:
     items = [{"osint_source_id": "own-1"}, {"osint_source_id": "own-2"}]
 
@@ -54,7 +61,7 @@ def test_news_items_of_the_node_s_own_sources_are_stored(node: types.SimpleNames
 
 
 def test_a_batch_naming_another_node_s_source_is_refused_whole(node: types.SimpleNamespace, stored: list) -> None:
-    body, status = _post(node, [{"osint_source_id": "own-1"}, {"osint_source_id": "theirs"}])
+    body, status = _refused(node, [{"osint_source_id": "own-1"}, {"osint_source_id": "theirs"}])
 
     assert status == HTTPStatus.FORBIDDEN
     assert "does not collect" in body["error"]
@@ -62,7 +69,7 @@ def test_a_batch_naming_another_node_s_source_is_refused_whole(node: types.Simpl
 
 
 def test_an_item_without_a_source_is_refused(node: types.SimpleNamespace, stored: list) -> None:
-    assert _post(node, [{"title": "no source"}])[1] == HTTPStatus.FORBIDDEN
+    assert _refused(node, [{"title": "no source"}])[1] == HTTPStatus.FORBIDDEN
     assert stored == []
 
 

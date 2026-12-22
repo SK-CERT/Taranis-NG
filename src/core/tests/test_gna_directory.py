@@ -161,13 +161,18 @@ def test_the_directory_is_downloaded_once_a_day_and_kept_when_a_download_fails(m
     first = gna_directory.directory()
     again = gna_directory.directory()
 
+    assert first is not None
+    assert again is not None
     assert first["entries"] == again["entries"]
     assert asked.count(CUSTOM_URL) == 1
-    assert gna_directory.lookup(65535)["short_name"] == "TEST-GNA"
+    entry = gna_directory.lookup(65535)
+    assert entry is not None
+    assert entry["short_name"] == "TEST-GNA"
 
     # A forced download that fails keeps the directory, and says why.
     _serve(monkeypatch, {})
     failed = gna_directory.directory(force=True)
+    assert failed is not None
     assert failed["entries"] == first["entries"]
     assert "answered HTTP 404" in failed["error"]
     assert gna_directory.status(failed)["error"] == failed["error"]

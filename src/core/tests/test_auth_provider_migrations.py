@@ -229,4 +229,6 @@ def test_new_providers_default_disabled_except_for_the_local_seed() -> None:
     assert 'sa.Column("enabled", sa.BOOLEAN(), nullable=False, server_default=sa.text("false"))' in schema_source
     assert 'enabled = db.Column(db.Boolean, nullable=False, default=False, server_default="false")' in model_source
     assert "enabled: bool = False" in model_source
-    assert _assignment(_module(DATA_MIGRATION), "LOCAL_PROVIDER")["enabled"] is True
+    local_provider = _assignment(_module(DATA_MIGRATION), "LOCAL_PROVIDER")
+    assert isinstance(local_provider, dict)
+    assert local_provider["enabled"] is True
