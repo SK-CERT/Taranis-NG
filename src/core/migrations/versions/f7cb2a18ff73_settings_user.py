@@ -10,7 +10,7 @@ import json
 
 import sqlalchemy as sa
 from alembic import op
-from sqlalchemy import inspect, orm
+from sqlalchemy import inspect
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session, declarative_base
 
@@ -132,12 +132,75 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Delete settings_user table."""
-    bind = op.get_bind()
-    session = orm.Session(bind=bind)
+    """Bring the user profiles back and drop the settings_user table.
+
+    The revisions below this one expect user_profile, user_profile_word_list and user.profile_id.
+    """
+    conn = op.get_bind()
+    if "user_profile" not in inspect(conn).get_table_names():
+        restore_user_profiles(conn)
+
     op.drop_table("settings_user")
     op.drop_table("user_word_list")
+
+    # Left behind, these rows would come back as global settings on the next upgrade.
+    conn.execute(sa.text("DELETE FROM settings WHERE key IN ('SPELLCHECK', 'DARK_THEME', 'LANGUAGE')"))
+    op.alter_column("settings", "updated_at", existing_type=postgresql.TIMESTAMP(), server_default=None)
     op.drop_column("settings", "is_global")
     op.drop_column("settings", "options")
 
-    session.commit()
+
+def restore_user_profiles(conn: sa.Connection) -> None:
+    """Recreate the profile tables and give every user a profile with their settings and word lists.
+
+    Args:
+        conn: The connection the migration runs on.
+    """
+    op.create_table(
+        "user_profile",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("spellcheck", sa.Boolean(), nullable=True),
+        sa.Column("dark_theme", sa.Boolean(), nullable=True),
+        sa.Column("language", sa.VARCHAR(length=2), nullable=True),
+        sa.PrimaryKeyConstraint("id", name="user_profile_pkey"),
+    )
+    # The profile takes the id of its user; a user without a setting of their own gets the default one.
+    conn.execute(
+        sa.text(
+            """
+            INSERT INTO user_profile (id, spellcheck, dark_theme, language)
+            SELECT "user".id,
+                   bool_or(COALESCE(own.value, settings.value) = 'true') FILTER (WHERE settings.key = 'SPELLCHECK'),
+                   bool_or(COALESCE(own.value, settings.value) = 'true') FILTER (WHERE settings.key = 'DARK_THEME'),
+                   max(left(COALESCE(own.value, settings.value), 2)) FILTER (WHERE settings.key = 'LANGUAGE')
+            FROM "user"
+            LEFT JOIN settings ON settings.key IN ('SPELLCHECK', 'DARK_THEME', 'LANGUAGE')
+            LEFT JOIN settings_user own ON own.settings_id = settings.id AND own.user_id = "user".id
+            GROUP BY "user".id
+            """,
+        ),
+    )
+    conn.execute(
+        sa.text("SELECT setval(pg_get_serial_sequence('user_profile', 'id'), COALESCE(MAX(id), 0) + 1, false) FROM user_profile"),
+    )
+
+    op.add_column("user", sa.Column("profile_id", sa.Integer(), nullable=True))
+    conn.execute(sa.text('UPDATE "user" SET profile_id = id'))
+    op.create_foreign_key("user_profile_id_fkey", "user", "user_profile", ["profile_id"], ["id"], ondelete="SET NULL")
+
+    op.create_table(
+        "user_profile_word_list",
+        sa.Column("user_profile_id", sa.Integer(), nullable=False),
+        sa.Column("word_list_id", sa.Integer(), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["user_profile_id"],
+            ["user_profile.id"],
+            name="user_profile_word_list_user_profile_id_fkey",
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(["word_list_id"], ["word_list.id"], name="user_profile_word_list_word_list_id_fkey", ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("user_profile_id", "word_list_id", name="user_profile_word_list_pkey"),
+    )
+    conn.execute(
+        sa.text("INSERT INTO user_profile_word_list (user_profile_id, word_list_id) SELECT user_id, word_list_id FROM user_word_list"),
+    )
