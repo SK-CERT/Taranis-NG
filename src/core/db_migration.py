@@ -2,6 +2,7 @@
 """Database migration script."""
 
 import sys
+from logging.config import fileConfig
 
 from alembic import command, script
 from alembic.runtime.migration import MigrationContext
@@ -47,6 +48,9 @@ with app.app_context():
     elif command_name == "repair-distribution-bundle":
         from migrations.repair_distribution_bundle import repair_distribution_bundle
 
+        # The migration it replays reports its progress through the alembic loggers, which only
+        # alembic.ini sets up; env.py does that for the commands that run migrations.
+        fileConfig(config.config_file_name, disable_existing_loggers=False)
         repair_distribution_bundle(db_manager.db.engine)
     else:
         if command_name != "":

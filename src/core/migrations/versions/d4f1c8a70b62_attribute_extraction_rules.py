@@ -30,7 +30,7 @@ PERMISSIONS = [
     ("CONFIG_ATTRIBUTE_EXTRACTION_DELETE", "Config attribute extraction delete", "Delete attribute extraction rules"),
 ]
 
-# (name, attribute_key, pattern, description)
+# Each rule is a tuple of name, attribute key, pattern and description.
 #
 # EPSS is deliberately absent: it is a score published by FIRST.org and keyed off a CVE, so
 # it never appears in article text and cannot be matched by a regular expression. A CVSS

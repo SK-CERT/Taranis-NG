@@ -1,4 +1,4 @@
-"""initialize default data
+"""initialize default data.
 
 Revision ID: e46b55f712f9
 Revises: 094b85ef4dcf
@@ -6,6 +6,9 @@ Create Date: 2022-06-03 11:08:51.663784
 
 """
 
+from __future__ import annotations
+
+import logging
 from enum import Enum, auto
 
 import sqlalchemy as sa
@@ -22,8 +25,12 @@ down_revision = "094b85ef4dcf"
 branch_labels = None
 depends_on = None
 
+logger = logging.getLogger(f"alembic.{revision}")
+
 
 class PermissionREVe46b55f712f9(Base):
+    """The permission table as this revision sees it."""
+
     __tablename__ = "permission"
 
     id = sa.Column(sa.String, primary_key=True)
@@ -32,6 +39,8 @@ class PermissionREVe46b55f712f9(Base):
 
 
 class RoleREVe46b55f712f9(Base):
+    """The role table as this revision sees it."""
+
     __tablename__ = "role"
 
     id = sa.Column(sa.Integer, primary_key=True)
@@ -39,7 +48,8 @@ class RoleREVe46b55f712f9(Base):
     description = sa.Column(sa.String())
     permissions = orm.relationship(PermissionREVe46b55f712f9, secondary="role_permission")
 
-    def __init__(self, name, description, permissions):
+    def __init__(self, name: str, description: str, permissions: list[PermissionREVe46b55f712f9]) -> None:
+        """Create a role row."""
         self.id = None
         self.name = name
         self.description = description
@@ -47,12 +57,16 @@ class RoleREVe46b55f712f9(Base):
 
 
 class RolePermissionREVe46b55f712f9(Base):
+    """The role_permission table as this revision sees it."""
+
     __tablename__ = "role_permission"
     role_id = sa.Column(sa.Integer, sa.ForeignKey("role.id"), primary_key=True)
     permission_id = sa.Column(sa.String, sa.ForeignKey("permission.id"), primary_key=True)
 
 
 class AttributeTypeREVe46b55f712f9(Enum):
+    """Attribute type enum as it existed for this revision."""
+
     STRING = auto()
     NUMBER = auto()
     BOOLEAN = auto()
@@ -72,6 +86,8 @@ class AttributeTypeREVe46b55f712f9(Enum):
 
 
 class AttributeValidatorREVe46b55f712f9(Enum):
+    """Attribute-validator enum as it existed for this revision."""
+
     NONE = auto()
     EMAIL = auto()
     NUMBER = auto()
@@ -80,6 +96,8 @@ class AttributeValidatorREVe46b55f712f9(Enum):
 
 
 class AttributeREVe46b55f712f9(Base):
+    """The attribute table as this revision sees it."""
+
     __tablename__ = "attribute"
 
     id = sa.Column(sa.Integer, primary_key=True)
@@ -90,17 +108,28 @@ class AttributeREVe46b55f712f9(Base):
     validator = sa.Column(sa.Enum(AttributeValidatorREVe46b55f712f9))
     validator_parameter = sa.Column(sa.String())
 
-    def __init__(self, name, description, type, default_value, validator, validator_parameter):
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        attribute_type: AttributeTypeREVe46b55f712f9,
+        default_value: str | None,
+        validator: AttributeValidatorREVe46b55f712f9 | None,
+        validator_parameter: str | None,
+    ) -> None:
+        """Create an attribute row."""
         self.id = None
         self.name = name
         self.description = description
-        self.type = type
+        self.type = attribute_type
         self.default_value = default_value
         self.validator = validator
         self.validator_parameter = validator_parameter
 
 
 class AttributeEnumREVe46b55f712f9(Base):
+    """The attribute_enum table as this revision sees it."""
+
     __tablename__ = "attribute_enum"
 
     id = sa.Column(sa.Integer, primary_key=True)
@@ -110,7 +139,8 @@ class AttributeEnumREVe46b55f712f9(Base):
     imported = sa.Column(sa.Boolean, default=False)
     attribute_id = sa.Column(sa.Integer, sa.ForeignKey("attribute.id"))
 
-    def __init__(self, index, value, description, attribute_id):
+    def __init__(self, index: int, value: str, description: str, attribute_id: int) -> None:
+        """Create an attribute enum row."""
         self.id = None
         self.index = index
         self.value = value
@@ -119,6 +149,8 @@ class AttributeEnumREVe46b55f712f9(Base):
 
 
 class AttributeGroupItemREVe46b55f712f9(Base):
+    """The attribute_group_item table as this revision sees it."""
+
     __tablename__ = "attribute_group_item"
 
     id = sa.Column(sa.Integer, primary_key=True)
@@ -130,7 +162,17 @@ class AttributeGroupItemREVe46b55f712f9(Base):
     attribute_group_id = sa.Column(sa.Integer, sa.ForeignKey("attribute_group.id"))
     attribute_id = sa.Column(sa.Integer, sa.ForeignKey("attribute.id"))
 
-    def __init__(self, title, description, index, min_occurrence, max_occurrence, attribute_group_id, attribute_id):
+    def __init__(
+        self,
+        title: str,
+        description: str,
+        index: int,
+        min_occurrence: int,
+        max_occurrence: int,
+        attribute_group_id: int,
+        attribute_id: int,
+    ) -> None:
+        """Create an attribute group item row."""
         self.id = None
         self.title = title
         self.description = description
@@ -142,6 +184,8 @@ class AttributeGroupItemREVe46b55f712f9(Base):
 
 
 class AttributeGroupREVe46b55f712f9(Base):
+    """The attribute_group table as this revision sees it."""
+
     __tablename__ = "attribute_group"
 
     id = sa.Column(sa.Integer, primary_key=True)
@@ -152,7 +196,16 @@ class AttributeGroupREVe46b55f712f9(Base):
     index = sa.Column(sa.Integer)
     report_item_type_id = sa.Column(sa.Integer, sa.ForeignKey("report_item_type.id"))
 
-    def __init__(self, title, description, section, section_title, index, report_item_type_id):
+    def __init__(
+        self,
+        title: str,
+        description: str,
+        section: int | None,
+        section_title: str | None,
+        index: int,
+        report_item_type_id: int,
+    ) -> None:
+        """Create an attribute group row."""
         self.id = None
         self.title = title
         self.description = description
@@ -163,56 +216,221 @@ class AttributeGroupREVe46b55f712f9(Base):
 
 
 class ReportItemTypeREVe46b55f712f9(Base):
+    """The report_item_type table as this revision sees it."""
+
     __tablename__ = "report_item_type"
 
     id = sa.Column(sa.Integer, primary_key=True)
     title = sa.Column(sa.String())
     description = sa.Column(sa.String())
 
-    def __init__(self, title, description):
+    def __init__(self, title: str, description: str) -> None:
+        """Create a report item type row."""
         self.id = None
         self.title = title
         self.description = description
 
 
-def upgrade():
-    bind = op.get_bind()
-    session = orm.Session(bind=bind)
+# Values of the MISP Attribute Type attribute, in index order.
+MISP_ATTRIBUTE_TYPES = (
+    "md5",
+    "sha1",
+    "sha256",
+    "filename",
+    "pbd",
+    "filename|md5",
+    "filename|sha1",
+    "filename|sha256",
+    "ip-src",
+    "ip-dst",
+    "hostname",
+    "domain",
+    "domain|ip",
+    "email-src",
+    "eppn",
+    "email-dst",
+    "email-subject",
+    "email-attachment",
+    "email-body",
+    "float",
+    "url",
+    "http-method",
+    "user-agent",
+    "ja3-fingerprint-md5",
+    "hassh-md5",
+    "hasshserver-md5",
+    "reg-key",
+    "regkey|value",
+    "AS",
+    "snort",
+    "bro",
+    "zeek",
+    "community-id",
+    "pattern-in-traffic",
+    "pattern-in-memory",
+    "yara",
+    "stix2-pattern",
+    "sigma",
+    "gene",
+    "kusto-query",
+    "mime-type",
+    "identity-card-number",
+    "cookie",
+    "vulnerability",
+    "weakness",
+    "link",
+    "comment",
+    "text",
+    "hex",
+    "other",
+    "named pipe",
+    "mutex",
+    "target-user",
+    "target-email",
+    "target-machine",
+    "target-org",
+    "target-location",
+    "target-external",
+    "btc",
+    "dash",
+    "xmr",
+    "iban",
+    "bic",
+    "bank-account-nr",
+    "aba-rtn",
+    "bin",
+    "cc-number",
+    "prtn",
+    "phone-number",
+    "threat-actor",
+    "campaign-name",
+    "campaign-id",
+    "malware-type",
+    "uri",
+    "authentihash",
+    "ssdeep",
+    "implash",
+    "pahash",
+    "impfuzzy",
+    "sha224",
+    "sha384",
+    "sha512",
+    "sha512/224",
+    "sha512/256",
+    "tlsh",
+    "cdhash",
+    "filename|authentihash",
+    "filename|ssdeep",
+    "filename|implash",
+    "filename|impfuzzy",
+    "filename|pehash",
+    "filename|sha224",
+    "filename|sha384",
+    "filename|sha512",
+    "filename|sha512/224",
+    "filename|sha512/256",
+    "filename|tlsh",
+    "windows-scheduled-task",
+    "windows-service-name",
+    "windows-service-displayname",
+    "whois-registrant-email",
+    "whois-registrant-phone",
+    "whois-registrant-name",
+    "whois-registrant-org",
+    "whois-registrar",
+    "whois-creation-date",
+    "x509-fingerprint-sha1",
+    "x509-fingerprint-md5",
+    "x509-fingerprint-sha256",
+    "dns-soa-email",
+    "size-in-bytes",
+    "counter",
+    "datetime",
+    "cpe",
+    "port",
+    "ip-dist|port",
+    "ip-src|port",
+    "hostname|port",
+    "mac-address",
+    "mac-eui-64",
+    "email-dst-display-name",
+    "email-src-display-name",
+    "email-header",
+    "email-reply-to",
+    "email-x-mailer",
+    "email-mime-boundary",
+    "email-thread-index",
+    "email-message-id",
+    "github-username",
+    "github-repository",
+    "githzb-organisation",
+    "jabber-id",
+    "twitter-id",
+    "first-name",
+    "middle-name",
+    "last-name",
+    "date-of-birth",
+    "gender",
+    "passport-number",
+    "passport-country",
+    "passport-expiration",
+    "redress-number",
+    "nationality",
+    "visa-number",
+    "issue-date-of-the-visa",
+    "primary-residence",
+    "country-of-residence",
+    "special-service-request",
+    "frequent-flyer-number",
+    "travel-details",
+    "payments-details",
+    "place-port-of-original-embarkation",
+    "passenger-name-record-locator-number",
+    "mobile-application-id",
+    "chrome-extension-id",
+    "cortex",
+    "boolean",
+    "anonymised",
+)
 
-    # if no roles exist, add the default Admin role
+
+def _add_admin_role(session: orm.Session) -> None:
+    """If no roles exist, add the default Admin role with every permission."""
     if not session.query(RoleREVe46b55f712f9).all():
-        print("Adding default Admin role.", flush=True)
+        logger.info("Adding default Admin role.")
         admin_role = RoleREVe46b55f712f9("Admin", "Administrator role", session.query(PermissionREVe46b55f712f9).all())
         session.add(admin_role)
         session.commit()
 
-    # add attribute types
+
+def _add_basic_attributes(session: orm.Session) -> None:
+    """Add the default attributes, from Text to Impact, that are missing."""
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="Text").first():
-        print("Adding default Text attribute.", flush=True)
+        logger.info("Adding default Text attribute.")
         attr_string = AttributeREVe46b55f712f9("Text", "Simple text box", AttributeTypeREVe46b55f712f9.STRING, None, None, None)
         session.add(attr_string)
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="Text Area").first():
-        print("Adding default Text Area attribute.", flush=True)
+        logger.info("Adding default Text Area attribute.")
         attr_text = AttributeREVe46b55f712f9("Text Area", "Simple text area", AttributeTypeREVe46b55f712f9.TEXT, None, None, None)
         session.add(attr_text)
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="TLP").first():
-        print("Adding default TLP attribute.", flush=True)
+        logger.info("Adding default TLP attribute.")
         attr_tlp = AttributeREVe46b55f712f9("TLP", "Traffic Light Protocol element", AttributeTypeREVe46b55f712f9.TLP, None, None, None)
         session.add(attr_tlp)
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="CPE").first():
-        print("Adding default CPE attribute.", flush=True)
+        logger.info("Adding default CPE attribute.")
         attr_cpe = AttributeREVe46b55f712f9("CPE", "Common Platform Enumeration element", AttributeTypeREVe46b55f712f9.CPE, None, None, None)
         session.add(attr_cpe)
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="CVSS").first():
-        print("Adding default CVSS attribute.", flush=True)
+        logger.info("Adding default CVSS attribute.")
         attr_cvss = AttributeREVe46b55f712f9(
             "CVSS",
             "Common Vulnerability Scoring System element",
@@ -225,7 +443,7 @@ def upgrade():
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="CVE").first():
-        print("Adding default CVE attribute.", flush=True)
+        logger.info("Adding default CVE attribute.")
         attr_cve = AttributeREVe46b55f712f9(
             "CVE",
             "Common Vulnerabilities and Exposures element",
@@ -238,13 +456,13 @@ def upgrade():
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="Date").first():
-        print("Adding default Date attribute.", flush=True)
+        logger.info("Adding default Date attribute.")
         attr_date = AttributeREVe46b55f712f9("Date", "Date picker", AttributeTypeREVe46b55f712f9.DATE, None, None, None)
         session.add(attr_date)
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="Confidentiality").first():
-        print("Adding default Confidentiality attribute.", flush=True)
+        logger.info("Adding default Confidentiality attribute.")
         attr_conf = AttributeREVe46b55f712f9(
             "Confidentiality",
             "Radio box for confidentiality level",
@@ -263,7 +481,7 @@ def upgrade():
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="Impact").first():
-        print("Adding default Impact attribute.", flush=True)
+        logger.info("Adding default Impact attribute.")
         attr_impact = AttributeREVe46b55f712f9("Impact", "Combo box for impact level", AttributeTypeREVe46b55f712f9.ENUM, None, None, None)
         session.add(attr_impact)
         session.commit()
@@ -283,8 +501,11 @@ def upgrade():
         session.add(AttributeEnumREVe46b55f712f9(6, "Unauthorized change in system", "", attr_impact.id))
         session.commit()
 
+
+def _add_misp_attributes(session: orm.Session) -> None:
+    """Add the default MISP attributes that are missing."""
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="Additional Data").first():
-        print("Adding default Additional Data attribute.", flush=True)
+        logger.info("Adding default Additional Data attribute.")
         attr_attribute_data = AttributeREVe46b55f712f9(
             "Additional Data",
             "Radio box for MISP additional data",
@@ -300,7 +521,7 @@ def upgrade():
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="MISP Event Distribution").first():
-        print("Adding default MISP Event Distribution attribute.", flush=True)
+        logger.info("Adding default MISP Event Distribution attribute.")
         attr_event_distribution = AttributeREVe46b55f712f9(
             "MISP Event Distribution",
             "Combo box for MISP event distribution",
@@ -318,7 +539,7 @@ def upgrade():
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="MISP Event Threat Level").first():
-        print("Adding default MISP Event Threat Level attribute.", flush=True)
+        logger.info("Adding default MISP Event Threat Level attribute.")
         attr_event_threat_level = AttributeREVe46b55f712f9(
             "MISP Event Threat Level",
             "Combo box for MISP event threat level",
@@ -336,7 +557,7 @@ def upgrade():
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="MISP Event Analysis").first():
-        print("Adding default MISP Event Analysis attribute.", flush=True)
+        logger.info("Adding default MISP Event Analysis attribute.")
         attr_event_analysis = AttributeREVe46b55f712f9(
             "MISP Event Analysis",
             "Combo box for MISP event analysis",
@@ -353,7 +574,7 @@ def upgrade():
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="MISP Attribute Category").first():
-        print("Adding default MISP Attribute Category attribute.", flush=True)
+        logger.info("Adding default MISP Attribute Category attribute.")
         attr_attribute_category = AttributeREVe46b55f712f9(
             "MISP Attribute Category",
             "Combo box for MISP attribute category",
@@ -383,7 +604,7 @@ def upgrade():
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="MISP Attribute Type").first():
-        print("Adding default MISP Attribute Type attribute.", flush=True)
+        logger.info("Adding default MISP Attribute Type attribute.")
         attr_attribute_type = AttributeREVe46b55f712f9(
             "MISP Attribute Type",
             "Combo box for MISP attribute type",
@@ -394,168 +615,12 @@ def upgrade():
         )
         session.add(attr_attribute_type)
         session.commit()
-        session.add(AttributeEnumREVe46b55f712f9(0, "md5", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(1, "sha1", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(2, "sha256", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(3, "filename", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(4, "pbd", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(5, "filename|md5", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(6, "filename|sha1", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(7, "filename|sha256", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(8, "ip-src", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(9, "ip-dst", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(10, "hostname", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(11, "domain", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(12, "domain|ip", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(13, "email-src", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(14, "eppn", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(15, "email-dst", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(16, "email-subject", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(17, "email-attachment", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(18, "email-body", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(19, "float", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(20, "url", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(21, "http-method", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(22, "user-agent", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(23, "ja3-fingerprint-md5", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(24, "hassh-md5", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(25, "hasshserver-md5", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(26, "reg-key", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(27, "regkey|value", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(28, "AS", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(29, "snort", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(30, "bro", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(31, "zeek", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(32, "community-id", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(33, "pattern-in-traffic", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(34, "pattern-in-memory", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(35, "yara", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(36, "stix2-pattern", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(37, "sigma", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(38, "gene", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(39, "kusto-query", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(40, "mime-type", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(41, "identity-card-number", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(42, "cookie", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(43, "vulnerability", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(44, "weakness", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(45, "link", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(46, "comment", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(47, "text", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(48, "hex", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(49, "other", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(50, "named pipe", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(51, "mutex", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(52, "target-user", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(53, "target-email", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(54, "target-machine", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(55, "target-org", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(56, "target-location", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(57, "target-external", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(58, "btc", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(59, "dash", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(60, "xmr", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(61, "iban", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(62, "bic", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(63, "bank-account-nr", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(64, "aba-rtn", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(65, "bin", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(66, "cc-number", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(67, "prtn", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(68, "phone-number", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(69, "threat-actor", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(70, "campaign-name", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(71, "campaign-id", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(72, "malware-type", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(73, "uri", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(74, "authentihash", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(75, "ssdeep", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(76, "implash", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(77, "pahash", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(78, "impfuzzy", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(79, "sha224", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(80, "sha384", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(81, "sha512", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(82, "sha512/224", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(83, "sha512/256", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(84, "tlsh", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(85, "cdhash", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(86, "filename|authentihash", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(87, "filename|ssdeep", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(88, "filename|implash", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(89, "filename|impfuzzy", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(90, "filename|pehash", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(91, "filename|sha224", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(92, "filename|sha384", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(93, "filename|sha512", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(94, "filename|sha512/224", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(95, "filename|sha512/256", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(96, "filename|tlsh", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(97, "windows-scheduled-task", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(98, "windows-service-name", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(99, "windows-service-displayname", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(100, "whois-registrant-email", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(101, "whois-registrant-phone", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(102, "whois-registrant-name", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(103, "whois-registrant-org", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(104, "whois-registrar", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(105, "whois-creation-date", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(106, "x509-fingerprint-sha1", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(107, "x509-fingerprint-md5", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(108, "x509-fingerprint-sha256", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(109, "dns-soa-email", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(110, "size-in-bytes", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(111, "counter", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(112, "datetime", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(113, "cpe", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(114, "port", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(115, "ip-dist|port", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(116, "ip-src|port", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(117, "hostname|port", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(118, "mac-address", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(119, "mac-eui-64", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(120, "email-dst-display-name", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(121, "email-src-display-name", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(122, "email-header", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(123, "email-reply-to", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(124, "email-x-mailer", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(125, "email-mime-boundary", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(126, "email-thread-index", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(127, "email-message-id", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(128, "github-username", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(129, "github-repository", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(130, "githzb-organisation", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(131, "jabber-id", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(132, "twitter-id", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(133, "first-name", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(134, "middle-name", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(135, "last-name", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(136, "date-of-birth", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(137, "gender", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(138, "passport-number", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(139, "passport-country", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(140, "passport-expiration", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(141, "redress-number", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(142, "nationality", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(143, "visa-number", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(144, "issue-date-of-the-visa", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(145, "primary-residence", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(146, "country-of-residence", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(147, "special-service-request", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(148, "frequent-flyer-number", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(149, "travel-details", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(150, "payments-details", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(151, "place-port-of-original-embarkation", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(152, "passenger-name-record-locator-number", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(153, "mobile-application-id", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(154, "chrome-extension-id", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(155, "cortex", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(156, "boolean", "", attr_attribute_type.id))
-        session.add(AttributeEnumREVe46b55f712f9(157, "anonymised", "", attr_attribute_type.id))
+        for index, value in enumerate(MISP_ATTRIBUTE_TYPES):
+            session.add(AttributeEnumREVe46b55f712f9(index, value, "", attr_attribute_type.id))
         session.commit()
 
     if not session.query(AttributeREVe46b55f712f9).filter_by(name="MISP Attribute Distribution").first():
-        print("Adding default MISP Attribute Distribution attribute.", flush=True)
+        logger.info("Adding default MISP Attribute Distribution attribute.")
         attr_attribute_distribution = AttributeREVe46b55f712f9(
             "MISP Attribute Distribution",
             "Combo box for MISP attribute type",
@@ -573,9 +638,11 @@ def upgrade():
         session.add(AttributeEnumREVe46b55f712f9(4, "Inherit event", "", attr_attribute_distribution.id))
         session.commit()
 
-    # add attribute groups and report item type
+
+def _add_vulnerability_report_type(session: orm.Session) -> None:
+    """Add the Vulnerability Report type with its attribute groups unless it exists."""
     if not session.query(ReportItemTypeREVe46b55f712f9).filter_by(title="Vulnerability Report").first():
-        print("Adding default Vulnerability report type.", flush=True)
+        logger.info("Adding default Vulnerability report type.")
         report_item_type = ReportItemTypeREVe46b55f712f9("Vulnerability Report", "Basic report type")
         session.add(report_item_type)
         session.commit()
@@ -726,8 +793,11 @@ def upgrade():
         )
         session.commit()
 
+
+def _add_misp_report_type(session: orm.Session) -> None:
+    """Add the MISP Report type with its attribute groups unless it exists."""
     if not session.query(ReportItemTypeREVe46b55f712f9).filter_by(title="MISP Report").first():
-        print("Adding default MISP report type.", flush=True)
+        logger.info("Adding default MISP report type.")
         report_item_type = ReportItemTypeREVe46b55f712f9("MISP Report", "MISP report type")
         session.add(report_item_type)
         session.commit()
@@ -875,5 +945,17 @@ def upgrade():
         session.commit()
 
 
-def downgrade():
-    pass
+def upgrade() -> None:
+    """Add the default Admin role, attributes and report item types that are missing."""
+    bind = op.get_bind()
+    session = orm.Session(bind=bind)
+
+    _add_admin_role(session)
+    _add_basic_attributes(session)
+    _add_misp_attributes(session)
+    _add_vulnerability_report_type(session)
+    _add_misp_report_type(session)
+
+
+def downgrade() -> None:
+    """Nothing to undo: the default data is kept."""

@@ -94,7 +94,7 @@ def create_constraint(
     referent_table: str,
     local_cols: list[str],
     remote_cols: list[str],
-    ondelete: str,
+    ondelete: str | None,
 ) -> None:
     """Create a foreign key constraint.
 
@@ -104,7 +104,7 @@ def create_constraint(
         referent_table (str): The name of the referent table.
         local_cols (List[str]): The local columns.
         remote_cols (List[str]): The remote columns.
-        ondelete (str): The ondelete action.
+        ondelete (str | None): The ondelete action, or None for the database default.
     """
     op.drop_constraint(constraint_name, source_table, type_="foreignkey")
     op.create_foreign_key(constraint_name, source_table, referent_table, local_cols, remote_cols, ondelete=ondelete)

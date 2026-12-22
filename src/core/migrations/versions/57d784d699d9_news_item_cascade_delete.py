@@ -1,10 +1,12 @@
-"""add cascade delete to NEWS_ITEM releated tables
+"""add cascade delete to NEWS_ITEM releated tables.
 
 Revision ID: 57d784d699d9
 Revises: f0a4860000ff
 Create Date: 2024-05-07 10:06:33.066000
 
 """
+
+import logging
 
 from alembic import op
 
@@ -14,8 +16,11 @@ down_revision = "f0a4860000ff"
 branch_labels = None
 depends_on = None
 
+logger = logging.getLogger(f"alembic.{revision}")
 
-def upgrade():
+
+def upgrade() -> None:
+    """Recreate the foreign keys between the news item tables with ON DELETE CASCADE."""
     delete_previous()
     # news_item_attribute
     op.create_foreign_key(
@@ -88,7 +93,8 @@ def upgrade():
     op.create_foreign_key("news_item_vote_news_item_id_fkey", "news_item_vote", "news_item", ["news_item_id"], ["id"], ondelete="CASCADE")
 
 
-def downgrade():
+def downgrade() -> None:
+    """Recreate the foreign keys between the news item tables, only news_item_vote keeping ON DELETE CASCADE."""
     delete_previous()
     # news_item_attribute
     op.create_foreign_key(
@@ -141,8 +147,9 @@ def downgrade():
     op.create_foreign_key("news_item_vote_news_item_id_fkey", "news_item_vote", "news_item", ["news_item_id"], ["id"], ondelete="CASCADE")
 
 
-def delete_previous():
-    print("deleting previous objects...", flush=True)
+def delete_previous() -> None:
+    """Drop the foreign keys between the news item tables."""
+    logger.info("deleting previous objects...")
     # news_item_attribute
     op.drop_constraint(
         "news_item_data_news_item_attribute_news_item_attribute_id_fkey",

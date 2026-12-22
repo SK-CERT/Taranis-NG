@@ -1,4 +1,4 @@
-"""add new table api_keys
+"""add new table api_keys.
 
 Revision ID: c2c78cb93a3e
 Revises: 890041d882b4
@@ -17,7 +17,8 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade():
+def upgrade() -> None:
+    """Create the api_key table."""
     op.create_table(
         "api_key",
         sa.Column("id", sa.INTEGER(), autoincrement=True, nullable=False),
@@ -32,5 +33,6 @@ def upgrade():
     )
 
 
-def downgrade():
+def downgrade() -> None:
+    """Drop the api_key table."""
     op.drop_table("api_key")

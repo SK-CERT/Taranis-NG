@@ -12,10 +12,9 @@ from datetime import datetime
 import sqlalchemy as sa
 from alembic import op
 from model.state import StateEntityTypeEnum, StateEnum, StateTypeEnum
+from shared.common import TZ
 from sqlalchemy import orm
 from sqlalchemy.dialects import postgresql
-
-from shared.common import TZ
 
 logger = logging.getLogger(__name__)
 

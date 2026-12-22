@@ -1,4 +1,4 @@
-"""Add CWE attribute
+"""Add CWE attribute.
 
 Revision ID: f0a4860000ff
 Revises: dfc12c30395b
@@ -6,6 +6,7 @@ Create Date: 2024-02-08 12:53:03.830779
 
 """
 
+import logging
 from enum import Enum, auto
 
 import sqlalchemy as sa
@@ -22,8 +23,12 @@ down_revision = "dfc12c30395b"
 branch_labels = None
 depends_on = None
 
+logger = logging.getLogger(f"alembic.{revision}")
+
 
 class AttributeTypeREVf0a4860000ff(Enum):
+    """Attribute type enum as it existed for this revision."""
+
     STRING = auto()
     NUMBER = auto()
     BOOLEAN = auto()
@@ -44,6 +49,8 @@ class AttributeTypeREVf0a4860000ff(Enum):
 
 
 class AttributeValidatorREV0a4860000ff(Enum):
+    """Attribute-validator enum as it existed for this revision."""
+
     NONE = auto()
     EMAIL = auto()
     NUMBER = auto()
@@ -51,7 +58,9 @@ class AttributeValidatorREV0a4860000ff(Enum):
     REGEXP = auto()
 
 
-class Attribute_f0a4860000ff(Base):
+class AttributeRevf0a4860000ff(Base):
+    """The attribute table as this revision sees it."""
+
     __tablename__ = "attribute"
     id = sa.Column(sa.Integer, primary_key=True)
     name = sa.Column(sa.String())
@@ -59,15 +68,18 @@ class Attribute_f0a4860000ff(Base):
     type = sa.Column(sa.Enum(AttributeTypeREVf0a4860000ff))
     validator = sa.Column(sa.Enum(AttributeValidatorREV0a4860000ff))
 
-    def __init__(self, name, description, type, validator):
+    def __init__(self, name: str, description: str, attribute_type: AttributeTypeREVf0a4860000ff, validator: str) -> None:
+        """Create an attribute row."""
         self.id = None
         self.name = name
         self.description = description
-        self.type = type
+        self.type = attribute_type
         self.validator = validator
 
 
-class AttributeGroupItem_f0a4860000ff(Base):
+class AttributeGroupItemRevf0a4860000ff(Base):
+    """The attribute_group_item table as this revision sees it."""
+
     __tablename__ = "attribute_group_item"
     id = sa.Column(sa.Integer, primary_key=True, server_default=sa.text("nextval('attribute_group_item_id_seq'::regclass)"))
     title = sa.Column(sa.String)
@@ -78,7 +90,17 @@ class AttributeGroupItem_f0a4860000ff(Base):
     attribute_group_id = sa.Column(sa.ForeignKey("attribute_group.id"))
     attribute_id = sa.Column(sa.ForeignKey("attribute.id"))
 
-    def __init__(self, title, description, index, min_occurrence, max_occurrence, attribute_group_id, attribute_id):
+    def __init__(
+        self,
+        title: str,
+        description: str,
+        index: int,
+        min_occurrence: int,
+        max_occurrence: int,
+        attribute_group_id: int,
+        attribute_id: int,
+    ) -> None:
+        """Create an attribute group item row."""
         self.id = None
         self.title = title
         self.description = description
@@ -89,7 +111,9 @@ class AttributeGroupItem_f0a4860000ff(Base):
         self.attribute_id = attribute_id
 
 
-class AttributeGroup_f0a4860000ff(Base):
+class AttributeGroupRevf0a4860000ff(Base):
+    """The attribute_group table as this revision sees it."""
+
     __tablename__ = "attribute_group"
     id = sa.Column(sa.Integer, primary_key=True, server_default=sa.text("nextval('attribute_group_id_seq'::regclass)"))
     title = sa.Column(sa.String)
@@ -99,7 +123,8 @@ class AttributeGroup_f0a4860000ff(Base):
     index = sa.Column(sa.Integer)
     report_item_type_id = sa.Column(sa.ForeignKey("report_item_type.id"))
 
-    def __init__(self, title, description, section, section_title, index, report_item_type_id):
+    def __init__(self, title: str, description: str, section: int, section_title: str, index: int, report_item_type_id: int) -> None:
+        """Create an attribute group row."""
         self.id = None
         self.title = title
         self.description = description
@@ -109,19 +134,23 @@ class AttributeGroup_f0a4860000ff(Base):
         self.report_item_type_id = report_item_type_id
 
 
-class ReportItemType_f0a4860000ff(Base):
+class ReportItemTypeRevf0a4860000ff(Base):
+    """The report_item_type table as this revision sees it."""
+
     __tablename__ = "report_item_type"
     id = sa.Column(sa.Integer, primary_key=True, server_default=sa.text("nextval('report_item_type_id_seq'::regclass)"))
     title = sa.Column(sa.String)
     description = sa.Column(sa.String)
 
-    def __init__(self, title, description):
+    def __init__(self, title: str, description: str) -> None:
+        """Create a report item type row."""
         self.id = None
         self.title = title
         self.description = description
 
 
-def upgrade():
+def upgrade() -> None:
+    """Add CWE to the attribute type enum, add the CWE attribute and put it in the Vulnerability Report."""
     bind = op.get_bind()
     session = orm.Session(bind=bind)
 
@@ -179,38 +208,37 @@ def upgrade():
         old_enum = sa.Enum(name="old_enum")
         old_enum.drop(op.get_bind(), checkfirst=False)
 
-    attr = session.query(Attribute_f0a4860000ff).filter_by(name="CWE").first()
+    attr = session.query(AttributeRevf0a4860000ff).filter_by(name="CWE").first()
     if not attr:
-        session.add(Attribute_f0a4860000ff("CWE", "Common Weakness Enumeration", AttributeTypeREVf0a4860000ff.CWE, "NONE"))
+        session.add(AttributeRevf0a4860000ff("CWE", "Common Weakness Enumeration", AttributeTypeREVf0a4860000ff.CWE, "NONE"))
         session.commit()
-        print("CWE attribute added...", flush=True)
+        logger.info("CWE attribute added...")
     else:
-        print("CWE attribute already exists...", flush=True)
+        logger.info("CWE attribute already exists...")
 
-    attr = session.query(Attribute_f0a4860000ff).filter_by(name="CWE").first()
-    rit = session.query(ReportItemType_f0a4860000ff).filter_by(title="Vulnerability Report").first()
+    attr = session.query(AttributeRevf0a4860000ff).filter_by(name="CWE").first()
+    rit = session.query(ReportItemTypeRevf0a4860000ff).filter_by(title="Vulnerability Report").first()
     if rit:
-        ag = session.query(AttributeGroup_f0a4860000ff).filter_by(title="Vulnerability", report_item_type_id=rit.id).first()
+        ag = session.query(AttributeGroupRevf0a4860000ff).filter_by(title="Vulnerability", report_item_type_id=rit.id).first()
         if ag:
-            agi = session.query(AttributeGroupItem_f0a4860000ff).filter_by(title="CWE", attribute_group_id=ag.id).first()
+            agi = session.query(AttributeGroupItemRevf0a4860000ff).filter_by(title="CWE", attribute_group_id=ag.id).first()
             if not agi:
                 last_group_item = (
-                    session.query(AttributeGroupItem_f0a4860000ff)
+                    session.query(AttributeGroupItemRevf0a4860000ff)
                     .filter_by(attribute_group_id=ag.id)
-                    .order_by(AttributeGroupItem_f0a4860000ff.index.desc())
+                    .order_by(AttributeGroupItemRevf0a4860000ff.index.desc())
                     .first()
                 )
-                session.add(AttributeGroupItem_f0a4860000ff("CWE", "", last_group_item.index + 1, 0, 1000, ag.id, attr.id))
+                session.add(AttributeGroupItemRevf0a4860000ff("CWE", "", last_group_item.index + 1, 0, 1000, ag.id, attr.id))
                 session.commit()
-                print("Added CWE to attribute group...", flush=True)
+                logger.info("Added CWE to attribute group...")
             else:
-                print("CWE already in attribute group...", flush=True)
+                logger.info("CWE already in attribute group...")
         else:
-            print("Vulnerability attribute group not found...", flush=True)
+            logger.info("Vulnerability attribute group not found...")
     else:
-        print("Vulnerability report item type not found...", flush=True)
+        logger.info("Vulnerability report item type not found...")
 
 
-def downgrade():
-    # can be complicated when already exists data joined with this record
-    pass
+def downgrade() -> None:
+    """Keep the CWE attribute: removing it is complicated once data is joined with this record."""
