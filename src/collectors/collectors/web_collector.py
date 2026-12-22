@@ -31,7 +31,7 @@ from shared.common import TZ, ignore_exceptions, read_bool_parameter, read_int_p
 from shared.config_collector import ConfigCollector
 from shared.log_manager import logger
 from shared.schema.news_item import NewsItemAttribute, NewsItemData
-from shared.url_guard import build_guarded_opener, collector_url_problem
+from shared.url_guard import UNSAFE_URL_CHARACTERS, build_guarded_opener, collector_url_problem
 
 from .base_collector import BaseCollector, allowed_targets, not_modified
 
@@ -58,14 +58,21 @@ def without_credentials(url: str | None) -> str | None:
         (str | None): The same URL without credentials; ``url`` itself when it has none or is empty.
 
     Raises:
-        ValueError: When the URL cannot be read (``urlsplit``).
+        ValueError: When the URL cannot be read (``urlsplit``), or when what would be taken off
+            holds a backslash, white space or a control character.
     """
     if not url or "@" not in url:
         return url
     parts = urlsplit(url)
     if "@" not in parts.netloc:
         return url
-    return urlunsplit(parts._replace(netloc=parts.netloc.rsplit("@", 1)[1]))
+    userinfo, host = parts.netloc.rsplit("@", 1)
+    if UNSAFE_URL_CHARACTERS.search(userinfo):
+        # A browser ends the host at a backslash: in ``http://10.0.0.1\@example.org/`` what reads
+        # as credentials here is the host it opens. Taken off, the URL check would never see it.
+        msg = "a backslash, white space or a control character before the '@'"
+        raise ValueError(msg)
+    return urlunsplit(parts._replace(netloc=host))
 
 
 # Chrome's own error page: its URL scheme, and the element holding the net:: error code.
@@ -960,7 +967,12 @@ class WebCollector(BaseCollector):
         extracted_date = None
         published_str = self.__find_element_text_by(scope, self.selectors["published"])
         if published_str:
-            extracted_date = parse(published_str, fuzzy=True)
+            try:
+                extracted_date = parse(published_str, fuzzy=True)
+            except (ValueError, OverflowError):
+                # Text the parser cannot read as a date ("yesterday", a month in another language)
+                # raised here, and the whole article was dropped for it.
+                self.source.logger.debug(f"Could not read '{published_str}' as a date, using the time of collection")
         now = dt.datetime.now(TZ)
         published_str = extracted_date.strftime("%d.%m.%Y - %H:%M") if extracted_date else now.strftime("%d.%m.%Y - %H:%M")
 

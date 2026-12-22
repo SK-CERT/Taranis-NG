@@ -1,12 +1,13 @@
 """Module for Slack collector."""
 
-import datetime
+import datetime as dt
 import hashlib
+import html
 import socket
 import time
 import uuid
 
-from shared.common import TZ, ignore_exceptions, smart_truncate
+from shared.common import TZ, ignore_exceptions, text_to_simple_html
 from shared.config_collector import ConfigCollector
 from shared.schema.news_item import NewsItemData
 from slack import WebClient
@@ -42,6 +43,7 @@ class SlackCollector(BaseCollector):
                 connection = f"CONNECT {server}:{port} HTTP/1.0\r\nConnection: close\r\n\r\n"
 
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(30)  # a proxy that does not answer must not hold the collection thread
                 s.connect(proxy)
                 s.send(str.encode(connection))
                 s.recv(4096)
@@ -65,11 +67,15 @@ class SlackCollector(BaseCollector):
                     self.source.logger.debug(f"Message: {count}")
                     published = time.ctime(float(message["ts"]))
                     content = message["text"]
-                    review = smart_truncate(content)
 
-                    user_id = message["user"]
-                    user_name = slack_client.users_profile_get(user=user_id)
-                    author = user_name["profile"]["real_name"]
+                    # A message posted by an app or an integration names no user, only the name
+                    # it was posted under. Reading message["user"] ended the run for the source.
+                    user_id = message.get("user", "")
+                    if user_id:
+                        user_name = slack_client.users_profile_get(user=user_id)
+                        author = user_name["profile"]["real_name"]
+                    else:
+                        author = message.get("username", "")
 
                     team_id = message.get("team", "")
                     if team_id:
@@ -83,27 +89,35 @@ class SlackCollector(BaseCollector):
                         title += f" ({team_name})"
                     link = ""
                     url = ""
-                    for_hash = user_id + channel_id + content
+                    # From the text as Slack sent it, so messages collected before keep their hash.
+                    for_hash = (user_id or message.get("bot_id", "")) + channel_id + content
 
                     self.source.logger.debug(f"... Title    : {title}")
                     self.source.logger.debug(f"... Content  : {content.replace('\r', '').replace('\n', ' ').strip()[:100]}")
                     self.source.logger.debug(f"... Author   : {author}")
                     self.source.logger.debug(f"... Published: {published}")
 
+                    # A message is text, not HTML: Slack escapes "&", "<" and ">", and the angle
+                    # brackets it leaves are its own links and mentions (<https://example.org|label>,
+                    # <@U123>). Stored as it came it was the only collected content that never went
+                    # through sanitize_news_item(); read as HTML there, those links would be taken
+                    # for tags and dropped. So it is stored the way the text of an e-mail is.
+                    text = html.unescape(content)
                     news_item = NewsItemData(
                         uuid.uuid4(),
                         hashlib.sha256(for_hash.encode()).hexdigest(),
                         title,
-                        review,
+                        html.escape(text),  # the review; sanitize_news_item() strips the markup and truncates it
                         url,
                         link,
                         published,
                         author,
-                        datetime.datetime.now(TZ),
-                        content,
+                        dt.datetime.now(TZ),
+                        text_to_simple_html(text, preformatted_text=True),
                         self.source.id,
                         [],
                     )
+                    self.sanitize_news_item(news_item, self.source)
                     news_items.append(news_item)
 
             self.publish(news_items)

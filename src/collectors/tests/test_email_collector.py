@@ -10,6 +10,7 @@ test runs through the same MIME and charset decoding the IMAP and POP3 fetchers 
 
 from __future__ import annotations
 
+import collections
 import email
 import hashlib
 import types
@@ -19,6 +20,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from collectors.email_collector import EmailCollector
+
+from collectors import email_collector
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -261,3 +264,275 @@ def test_attachment_is_collected_alongside_an_html_body(collector: EmailCollecto
     assert "See the attached report." in news_item.content
     assert [attribute.key for attribute in news_item.attributes] == ["application/pdf"]
     assert news_item.attributes[0].value == "report.pdf"
+
+
+def nested_email(depth: int, *, deepest_file: bool = False) -> EmailMessage:
+    """An email carrying an email carrying an email ... ``depth`` times; "Level 0" is the innermost.
+
+    Written out by hand: ``EmailMessage.as_bytes()`` itself gives up on deep nesting.
+    """
+    raw = "From: cert@example.org\r\nSubject: Level 0\r\nMessage-ID: <level-0@example.org>\r\n"
+    if deepest_file:
+        raw += (
+            "MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=files\r\n\r\n"
+            "--files\r\nContent-Type: text/plain\r\n\r\nThe innermost email.\r\n"
+            '--files\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename="deep.pdf"\r\n\r\n%PDF-1.4 fake\r\n'
+            "--files--\r\n"
+        )
+    else:
+        raw += "Content-Type: text/plain\r\n\r\nThe innermost email.\r\n"
+    for level in range(1, depth + 1):
+        boundary = f"level{level}"
+        raw = (
+            f"From: analyst@example.com\r\nSubject: Level {level}\r\nMessage-ID: <level-{level}@example.com>\r\nMIME-Version: 1.0\r\n"
+            f"Content-Type: multipart/mixed; boundary={boundary}\r\n\r\n"
+            f"--{boundary}\r\nContent-Type: text/plain\r\n\r\nForwarding level {level - 1}.\r\n"
+            f"--{boundary}\r\nContent-Type: message/rfc822\r\n\r\n{raw}\r\n--{boundary}--\r\n"
+        )
+    return email.message_from_bytes(raw.encode(), policy=policy.default)
+
+
+def email_with_attached_emails(count: int) -> EmailMessage:
+    """One email with ``count`` emails attached side by side, the way a list digest carries its posts."""
+    raw = (
+        "From: list@example.org\r\nSubject: Digest\r\nMessage-ID: <digest@example.org>\r\nMIME-Version: 1.0\r\n"
+        "Content-Type: multipart/mixed; boundary=digest\r\n\r\n--digest\r\nContent-Type: text/plain\r\n\r\nToday's posts.\r\n"
+    )
+    for number in range(count):
+        raw += (
+            "--digest\r\nContent-Type: message/rfc822\r\n\r\n"
+            f"From: member@example.org\r\nSubject: Post {number}\r\nMessage-ID: <post-{number}@example.org>\r\n\r\nPost {number}.\r\n"
+        )
+    return email.message_from_bytes((raw + "--digest--\r\n").encode(), policy=policy.default)
+
+
+class TooMuchWorkError(BaseException):
+    """Raised by ``bounded_work``. Not an Exception, so nothing in the collector swallows it."""
+
+
+@pytest.fixture
+def bounded_work(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stop a test in which emails are processed far more often than the limits allow.
+
+    Emails nested n deep used to be processed 2^n times. Should that ever come back, the
+    tests below would not fail without this: they would not end, and take the memory with them.
+    """
+    process_email = EmailCollector._EmailCollector__process_email
+    calls = 0
+
+    def counted(self: EmailCollector, *args: object, **kwargs: object) -> None:
+        nonlocal calls
+        calls += 1
+        if calls > 500:
+            raise TooMuchWorkError
+        process_email(self, *args, **kwargs)
+
+    monkeypatch.setattr(EmailCollector, "_EmailCollector__process_email", counted)
+
+
+@pytest.mark.usefixtures("bounded_work")
+def test_an_email_attached_to_an_attached_email_is_collected_once(collector: EmailCollector) -> None:
+    # Every level used to collect all the levels below it again: 2^depth news items, 256 from
+    # these 2 kB. The node has one scheduler thread, so 25 levels stopped all collection on it.
+    news_items = process(collector, nested_email(8))
+
+    # Innermost first, the email from the mailbox last, as before.
+    assert [news_item.title for news_item in news_items] == [f"Level {level}" for level in range(9)]
+    assert collector.source.logger.messages["warning"] == []
+
+
+def test_the_file_in_a_forwarded_email_stays_on_both_news_items(collector: EmailCollector) -> None:
+    # What an email with one forwarded email attached gave before, and still gives.
+    forwarded, carrier = process(collector, nested_email(1, deepest_file=True))
+
+    assert (forwarded.title, carrier.title) == ("Level 0", "Level 1")
+    assert [(attribute.key, attribute.value) for attribute in forwarded.attributes] == [("application/pdf", "deep.pdf")]
+    assert [(attribute.key, attribute.value) for attribute in carrier.attributes] == [("application/pdf", "deep.pdf")]
+    assert "Forwarding level 0." in carrier.content
+
+
+@pytest.mark.usefixtures("bounded_work")
+def test_emails_nested_deeper_than_the_limit_are_collected_down_to_it(collector: EmailCollector) -> None:
+    limit = email_collector.MAX_ATTACHED_EMAIL_DEPTH
+    top = limit + 20
+
+    news_items = process(collector, nested_email(top))
+
+    assert [news_item.title for news_item in news_items] == [f"Level {level}" for level in range(top - limit, top + 1)]
+    assert collector.source.logger.messages["warning"] == [
+        f"Email 'Level {top}' has emails attached more than {limit} levels deep, the deeper ones are not collected",
+    ]
+    assert collector.source.logger.messages["exception"] == []
+
+
+@pytest.mark.usefixtures("bounded_work")
+def test_emails_nested_exactly_to_the_limit_are_all_collected(collector: EmailCollector) -> None:
+    news_items = process(collector, nested_email(email_collector.MAX_ATTACHED_EMAIL_DEPTH))
+
+    assert len(news_items) == email_collector.MAX_ATTACHED_EMAIL_DEPTH + 1
+    assert collector.source.logger.messages["warning"] == []
+
+
+@pytest.mark.usefixtures("bounded_work")
+def test_an_email_nested_past_what_python_can_write_out_is_still_collected(collector: EmailCollector) -> None:
+    # as_string(), used for the debug preview, ends in a RecursionError from about 130 levels.
+    news_items = process(collector, nested_email(300))
+
+    assert len(news_items) == email_collector.MAX_ATTACHED_EMAIL_DEPTH + 1
+    assert news_items[-1].title == "Level 300"
+
+
+@pytest.mark.usefixtures("bounded_work")
+def test_one_email_gives_no_more_news_items_than_the_limit(collector: EmailCollector) -> None:
+    limit = email_collector.MAX_ITEMS_PER_EMAIL
+
+    news_items = process(collector, email_with_attached_emails(limit + 50))
+
+    assert len(news_items) == limit
+    # The first attached emails, then the email that carries them.
+    assert [news_item.title for news_item in news_items[:2]] == ["Post 0", "Post 1"]
+    assert news_items[-1].title == "Digest"
+    assert collector.source.logger.messages["warning"] == [
+        f"Email 'Digest' carries more than {limit - 1} attached emails, the rest are not collected",
+    ]
+
+
+def test_an_email_just_under_the_item_limit_is_collected_whole(collector: EmailCollector) -> None:
+    news_items = process(collector, email_with_attached_emails(email_collector.MAX_ITEMS_PER_EMAIL - 1))
+
+    assert len(news_items) == email_collector.MAX_ITEMS_PER_EMAIL
+    assert collector.source.logger.messages["warning"] == []
+
+
+def test_the_limits_start_again_with_the_next_email(collector: EmailCollector) -> None:
+    process(collector, email_with_attached_emails(email_collector.MAX_ITEMS_PER_EMAIL + 5))
+    collector.news_items = []
+
+    news_items = process(collector, email_with_attached_emails(3))
+
+    assert [news_item.title for news_item in news_items] == ["Post 0", "Post 1", "Post 2", "Digest"]
+
+
+class FakeMailbox:
+    """A mail server holding raw emails, speaking as much IMAP and POP3 as the collector uses."""
+
+    def __init__(self, raw_emails: list[bytes]) -> None:
+        """Keep the mailbox content and count what is fetched from it."""
+        self.raw_emails = raw_emails
+        self.fetched: list[int] = []
+
+    def login(self, _username: str, _password: str) -> None:
+        """Accept any account (IMAP)."""
+
+    def select(self, _mailbox: str) -> None:
+        """Open the inbox (IMAP)."""
+
+    def search(self, _charset: object, *_criteria: str) -> tuple[str, list[bytes]]:
+        """Find every email (IMAP)."""
+        return "OK", [b" ".join(str(number).encode() for number in range(1, len(self.raw_emails) + 1))]
+
+    def fetch(self, uid: bytes, _parts: str) -> tuple[str, list[tuple[bytes, bytes]]]:
+        """Hand out one email (IMAP)."""
+        self.fetched.append(int(uid))
+        return "OK", [(b"header", self.raw_emails[int(uid) - 1])]
+
+    def close(self) -> None:
+        """Close the inbox (IMAP)."""
+
+    def logout(self) -> None:
+        """End the session (IMAP)."""
+
+    def user(self, _username: str) -> None:
+        """Accept any account (POP3)."""
+
+    def pass_(self, _password: str) -> None:
+        """Accept any password (POP3)."""
+
+    def list(self) -> tuple[bytes, list[bytes], int]:
+        """List every email (POP3)."""
+        return b"+OK", [f"{number} 100".encode() for number in range(1, len(self.raw_emails) + 1)], 0
+
+    def retr(self, number: int) -> tuple[bytes, list[bytes], int]:
+        """Hand out one email (POP3)."""
+        self.fetched.append(number)
+        return b"+OK", self.raw_emails[number - 1].split(b"\r\n"), 0
+
+    def quit(self) -> None:
+        """End the session (POP3)."""
+
+
+def collect_mailbox(monkeypatch: pytest.MonkeyPatch, protocol: str, mailbox: FakeMailbox, **parameters: str) -> EmailCollector:
+    """Run a whole collection against the fake server and keep what would have been sent to core."""
+    monkeypatch.setattr(email_collector.imaplib, "IMAP4_SSL", lambda *_args, **_kwargs: mailbox)
+    monkeypatch.setattr(email_collector.poplib, "POP3_SSL", lambda *_args, **_kwargs: mailbox)
+    instance = EmailCollector()
+    instance.source = types.SimpleNamespace(
+        id="source-1",
+        name="test mailbox",
+        param_key_values=collections.defaultdict(
+            str,
+            {"EMAIL_SERVER_TYPE": protocol, "EMAIL_SERVER_HOSTNAME": "mail.example.org", "EMAIL_SERVER_PORT": "993", **parameters},
+        ),
+        logger=RecordingLogger(),
+        word_lists=[],
+    )
+    instance.publish = lambda _news_items: None
+    instance.collect()
+    return instance
+
+
+def raw_email(number: int, sender: str = "sender@example.com") -> bytes:
+    return (f"From: {sender}\r\nSubject: Mail {number}\r\nMessage-ID: <mail-{number}@example.com>\r\n\r\nBody {number}\r\n").encode()
+
+
+def test_pop3_limit_holds_without_a_sender_filter(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Only emails that matched the sender filter were counted, so without a filter the limit
+    # was never reached and the whole mailbox was collected on every run.
+    mailbox = FakeMailbox([raw_email(number) for number in range(1, 8)])
+
+    instance = collect_mailbox(monkeypatch, "pop3", mailbox, EMAILS_LIMIT="3")
+
+    # The newest three, and the older ones are not even downloaded.
+    assert [news_item.title for news_item in instance.news_items] == ["Mail 7", "Mail 6", "Mail 5"]
+    assert mailbox.fetched == [7, 6, 5]
+
+
+def test_pop3_limit_still_counts_matching_emails_with_a_sender_filter(monkeypatch: pytest.MonkeyPatch) -> None:
+    senders = ["cert@example.org", "other@example.com", "cert@example.org", "other@example.com", "cert@example.org"]
+    mailbox = FakeMailbox([raw_email(number, sender) for number, sender in enumerate(senders, start=1)])
+
+    instance = collect_mailbox(monkeypatch, "pop3", mailbox, EMAILS_LIMIT="2", EMAIL_SENDER="cert@example.org")
+
+    assert [news_item.title for news_item in instance.news_items] == ["Mail 5", "Mail 3"]
+
+
+def test_pop3_without_a_limit_collects_the_whole_mailbox(monkeypatch: pytest.MonkeyPatch) -> None:
+    mailbox = FakeMailbox([raw_email(number) for number in range(1, 5)])
+
+    instance = collect_mailbox(monkeypatch, "pop3", mailbox)
+
+    assert [news_item.title for news_item in instance.news_items] == ["Mail 4", "Mail 3", "Mail 2", "Mail 1"]
+
+
+@pytest.mark.parametrize("protocol", ["imap", "pop3"])
+def test_an_email_the_parser_gives_up_on_does_not_cost_the_emails_after_it(monkeypatch: pytest.MonkeyPatch, protocol: str) -> None:
+    # The parser calls itself for every level of nesting; about a thousand levels end in a
+    # RecursionError, which used to end the run for the whole mailbox, every time.
+    real_parser = email.message_from_bytes
+
+    def parser(raw: bytes, **options: object) -> EmailMessage:
+        if b"Subject: Mail 2\r\n" in raw:
+            message = "maximum recursion depth exceeded"
+            raise RecursionError(message)
+        return real_parser(raw, **options)
+
+    monkeypatch.setattr(email_collector.email, "message_from_bytes", parser)
+    mailbox = FakeMailbox([raw_email(number) for number in range(1, 4)])
+
+    instance = collect_mailbox(monkeypatch, protocol, mailbox)
+
+    assert sorted(news_item.title for news_item in instance.news_items) == ["Mail 1", "Mail 3"]
+    assert instance.source.logger.messages["error"] == [
+        "Parsing an email failed, skipping it: RecursionError: maximum recursion depth exceeded",
+    ]
+    assert instance.source.logger.messages["exception"] == []

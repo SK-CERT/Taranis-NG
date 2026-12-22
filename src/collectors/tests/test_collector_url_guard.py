@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import collections
 import io
+import re
 import socket
 import types
 from typing import TYPE_CHECKING, ClassVar
@@ -692,3 +693,243 @@ def test_csaf_fetcher_fetches_an_internal_provider_its_node_allows() -> None:
 
     assert asked == ["https://intranet.example.org/csaf/"]  # the guard let it through
     assert "Refusing" not in response.error
+
+
+# --- a URL every client reads the same way ---------------------------------------------------
+#
+# The guard reads the host with urlsplit. requests, urllib3 and browsers end the host at a
+# backslash, where urlsplit reads on to the "@" after it: "http://INTERNAL\\@public-host/" was
+# judged by its public host and fetched from the internal one.
+
+
+def canned_transport(monkeypatch: pytest.MonkeyPatch, answers: dict[str, tuple[int, dict[str, str], bytes]]) -> list[str]:
+    """Answer what requests sends from a table instead of the network; returns the URLs sent, in order."""
+    sent: list[str] = []
+
+    def send(_adapter: object, request: requests.PreparedRequest, **_kwargs: object) -> requests.Response:
+        sent.append(request.url)
+        status, headers, body = answers[request.url]
+        response = requests.Response()
+        response.status_code = status
+        response.headers = requests.structures.CaseInsensitiveDict(headers)
+        response.raw = io.BytesIO(body)
+        response.url = request.url
+        response.request = request
+        return response
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
+    return sent
+
+
+BACKSLASH_URLS = [
+    "http://169.254.169.254\\@news.example.org/latest/meta-data/",
+    "http://core:8080\\@news.example.org/../api/v1/isalive?x=1",
+    "http://core\t@news.example.org/",
+    "http://core\n@news.example.org/",
+    "http://core\r@news.example.org/",
+    "http://core @news.example.org/",
+]
+
+
+@pytest.mark.parametrize("url", BACKSLASH_URLS)
+def test_csaf_fetcher_refuses_a_url_whose_host_clients_read_differently(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    sent = canned_transport(monkeypatch, {})
+
+    response = Fetcher().get(url)
+
+    assert response.status == 0
+    assert "must not contain a backslash, white space or control characters" in response.error
+    assert sent == []
+
+
+def test_csaf_fetcher_checks_the_url_as_requests_rewrites_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    # With the rule on characters set aside, the URL is still not requested: requests makes
+    # http://169.254.169.254/%5C@news.example.org/... of it, and that is what is checked last.
+    monkeypatch.setattr(url_guard, "UNSAFE_URL_CHARACTERS", re.compile(r"(?!)"))
+    url = "http://169.254.169.254\\@news.example.org/latest/meta-data/"
+    assert url_guard.collector_url_problem(url) is None  # judged by the host after the "@"
+    assert urlsplit(requests.Request("GET", url).prepare().url).hostname == "169.254.169.254"
+    sent = canned_transport(monkeypatch, {})
+
+    response = Fetcher().get(url)
+
+    assert response.status == 0
+    assert "169.254.169.254 is the non-public address" in response.error
+    assert sent == []
+
+
+def test_csaf_fetcher_checks_the_host_name_requests_encodes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Through a proxy a name that does not resolve here is let through. requests asks for the
+    # encoded name (xn--...), which here stands for one that does resolve, to an internal address.
+    url = "http://intr\u00e4net.example.org/csaf/"
+    encoded_host = urlsplit(requests.Request("GET", url).prepare().url).hostname
+    assert encoded_host.startswith("xn--")
+    monkeypatch.setitem(NAMES, encoded_host, "10.20.30.40")
+    sent = canned_transport(monkeypatch, {})
+
+    response = Fetcher(proxies={"http": "http://proxy.example.org:3128"}).get(url)
+
+    assert response.status == 0
+    assert f"{encoded_host} resolves to the non-public address 10.20.30.40" in response.error
+    assert sent == []
+
+
+def test_csaf_fetcher_checks_every_request_as_it_is_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent = canned_transport(monkeypatch, {})
+    fetcher = Fetcher()
+    request = requests.Request("GET", "http://169.254.169.254/latest/meta-data/").prepare()
+
+    for scheme in ("http://", "https://"):
+        with pytest.raises(BlockedRedirectError, match="non-public"):
+            fetcher.session.get_adapter(scheme).send(request)
+    assert sent == []
+
+
+def test_csaf_fetcher_requests_a_public_url_and_looks_its_host_up_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    url = "https://news.example.org/csaf/2026/a.json"
+    sent = canned_transport(monkeypatch, {url: (200, {"ETag": '"1"'}, b'{"document": {}}')})
+    lookups: list[str] = []
+    resolve = url_guard.socket.getaddrinfo
+    monkeypatch.setattr(url_guard.socket, "getaddrinfo", lambda host, *args, **kwargs: lookups.append(host) or resolve(host, *args, **kwargs))
+
+    response = Fetcher().get(url)
+
+    assert response.ok
+    assert response.body == b'{"document": {}}'
+    assert sent == [url]
+    assert lookups == ["news.example.org"]  # checked before the request, not again when it is sent
+
+
+def test_csaf_fetcher_keeps_a_percent_encoded_backslash_as_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    # %5C is not decoded by requests: it stays part of the user name, the host is what follows the "@".
+    url = "https://reader%5C@news.example.org/csaf/a.json"
+    sent = canned_transport(monkeypatch, {url: (200, {}, b"{}")})
+
+    response = Fetcher().get(url)
+
+    assert response.ok
+    assert sent == [url]
+    assert urlsplit(sent[0]).hostname == "news.example.org"
+
+
+def test_csaf_fetcher_follows_a_redirect_through_requests_to_a_public_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    first, second = "https://news.example.org/csaf/", "https://news.example.org/csaf/v2/~feed/index.json"
+    sent = canned_transport(
+        monkeypatch,
+        # requests decodes %7E: the redirect is requested, and checked, as "~feed".
+        {first: (302, {"Location": "/csaf/v2/%7Efeed/index.json"}, b""), second: (200, {}, b"{}")},
+    )
+
+    response = Fetcher().get(first)
+
+    assert response.ok
+    assert response.url == second
+    assert sent == [first, second]
+
+
+@pytest.mark.parametrize("target", ["http://169.254.169.254/x", "http://core/api/v1/isalive", "http://core\\@news.example.org/x"])
+def test_csaf_fetcher_does_not_request_a_redirect_to_an_internal_address(target: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    first = "https://news.example.org/csaf/"
+    sent = canned_transport(monkeypatch, {first: (302, {"Location": target}, b"")})
+
+    response = Fetcher().get(first)
+
+    assert response.status == 0
+    assert "Refusing to fetch" in response.error
+    assert sent == [first]
+
+
+def test_csaf_fetcher_stops_a_redirect_when_it_is_sent_even_if_nothing_checked_it_before(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The check before following a redirect reads the Location header; requests builds the URL
+    # it requests from it on its own. What is sent is checked whatever came before.
+    first = "https://news.example.org/csaf/"
+    sent = canned_transport(monkeypatch, {first: (302, {"Location": "http://core/api/v1/isalive"}, b"")})
+    fetcher = Fetcher()
+    fetcher.session.hooks["response"].clear()
+
+    response = fetcher.get(first)
+
+    assert response.status == 0
+    assert "core resolves to the non-public address" in response.error
+    assert sent == [first]
+
+
+def test_rss_collector_refuses_a_backslash_feed_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rss_collector.feedparser, "parse", lambda *_args, **_kwargs: pytest.fail("nothing to parse"))
+    collector = initialized_rss_collector("http://169.254.169.254\\@news.example.org/feed.xml")
+
+    assert collector._RSSCollector__fetch_feed() is None
+    (error,) = collector.source.logger.messages["error"]
+    assert "must not contain a backslash" in error
+
+
+def test_rss_collector_takes_a_feed_url_pasted_with_blanks_around_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    # White space in a URL is refused; around a pasted URL it is only dropped, as urllib did.
+    monkeypatch.setattr("collectors.base_collector.create_logger", lambda **_kwargs: RecordingLogger())
+    collector = RSSCollector()
+    source = make_source(FEED_URL="  https://news.example.org/feed.xml\n")
+    source.user_agent = ""
+
+    collector._initialize_source(source)
+
+    assert source.url == "https://news.example.org/feed.xml"
+    assert url_guard.collector_url_problem(source.url) is None
+
+
+@pytest.mark.parametrize(
+    "web_url",
+    [
+        "http://169.254.169.254\\.news.example.org/x",  # a browser reads "\" as "/": host 169.254.169.254
+        "http://169%2E254%2E169%2E254/x",  # and decodes a percent-encoded host
+        "http://news.example.org/a\tb",
+    ],
+)
+@pytest.mark.parametrize("leaving_through", [{}, {"TOR": "true"}, {"PROXY_SERVER": "http://proxy.example.org:3128"}])
+def test_web_collector_refuses_a_url_the_browser_reads_differently(web_url: str, leaving_through: dict[str, str]) -> None:
+    # Through Tor or a proxy a name that does not resolve here is let through, and these do not.
+    accepted, source = parse_web_settings(WEB_URL=web_url, **leaving_through)
+
+    assert accepted is False
+    assert "Skipping collection" in source.logger.messages["error"][0]
+
+
+@pytest.mark.parametrize("leaving_through", [{}, {"TOR": "true"}])
+def test_web_collector_refuses_a_backslash_before_the_at_sign(leaving_through: dict[str, str]) -> None:
+    # Credentials are taken off a URL before it is checked. Here they would be the host the browser opens.
+    accepted, source = parse_web_settings(WEB_URL="http://169.254.169.254\\@news.example.org/x", **leaving_through)
+
+    assert accepted is False
+    assert source.logger.messages["error"] == ["Web URL is not a valid URL. Skipping collection."]
+
+
+def test_credentials_with_a_backslash_are_not_taken_off_a_url() -> None:
+    with pytest.raises(ValueError, match="backslash"):
+        without_credentials("http://169.254.169.254\\@news.example.org/x")
+    # Percent-encoded it is part of a user name, to the browser as well.
+    assert without_credentials("https://reader%5C:s3cret@news.example.org/a") == "https://news.example.org/a"
+
+
+def test_web_collector_does_not_open_an_article_link_the_browser_reads_differently(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A link read off an element that is not an <a> comes as the page wrote it, not as the browser resolved it.
+    _accepted, collector = parse_web_collector(WEB_URL="https://news.example.org/a")
+    monkeypatch.setattr(web_collector.time, "sleep", lambda _seconds: None)
+    links = [
+        "http://169.254.169.254\\@news.example.org/latest/meta-data/",
+        "http://core\\.news.example.org/api/v1/isalive",
+        "https://news.example.org/article/fine",
+    ]
+    items = [types.SimpleNamespace(get_attribute=lambda _name, link=link: link) for link in links]
+    collector._WebCollector__wait_for_article_items = lambda _browser: None
+    collector._WebCollector__safe_find_elements_by = lambda _browser, _selector: items
+    collector._WebCollector__process_article_page = lambda _browser, _scope: types.SimpleNamespace(print_news_item=lambda _logger: None)
+    collector.sanitize_news_item = lambda *_args: None
+    collector.news_items = []
+    browser = CrawledBrowser(collector.title_page_url)
+
+    failed = collector._WebCollector__process_title_page_articles(browser, "title", collector.title_page_url)
+
+    assert browser.opened == ["https://news.example.org/article/fine"]
+    assert failed == 2
+    first, second = collector.source.logger.messages["warning"]
+    assert "not a valid URL (a backslash, white space or a control character before the '@'). Skipping article 1/3." in first
+    assert "must not contain a backslash, white space or control characters. Skipping article 2/3." in second

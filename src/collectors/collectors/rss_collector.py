@@ -5,7 +5,9 @@ from __future__ import annotations
 import datetime as dt
 import gzip
 import hashlib
+import http.client
 import io
+import time
 import urllib.parse
 import urllib.request
 import uuid
@@ -26,6 +28,78 @@ if TYPE_CHECKING:
 
 # Seconds to wait for a feed; the request used to have no limit at all.
 FEED_TIMEOUT = 60
+# The same for an article a feed entry links to. Sources are collected one after another on a
+# single thread: a server that took the connection and then said nothing stopped collection on
+# the whole node.
+ARTICLE_TIMEOUT = 60
+# Seconds one download may take in all. The timeouts above only limit the wait for the next
+# bytes, so a server sending a few at a time could still hold the thread for good.
+MAX_DOWNLOAD_SECONDS = 300
+# The most that is read of a feed and of an article, as sent and after decompression. A body
+# without end, or a few kB that unpack to gigabytes, would use up the node's memory.
+MAX_FEED_BYTES = 32 * 1024 * 1024
+MAX_ARTICLE_BYTES = 16 * 1024 * 1024
+
+
+class ResponseTooLargeError(Exception):
+    """A response body larger than the collector reads."""
+
+
+def read_limited(response: HTTPResponse, max_bytes: int) -> bytes:
+    """Read a response body, giving up on one that is too large or takes too long.
+
+    Args:
+        response (HTTPResponse): The open response.
+        max_bytes (int): The largest body that is read.
+
+    Returns:
+        (bytes): The body.
+
+    Raises:
+        ResponseTooLargeError: When the body is larger than ``max_bytes``.
+        TimeoutError: When the body has not arrived within ``MAX_DOWNLOAD_SECONDS``, or the server
+            stopped sending for longer than the timeout the response was opened with.
+        http.client.IncompleteRead: When the connection closed before the length the server declared.
+    """
+    deadline = time.monotonic() + MAX_DOWNLOAD_SECONDS
+    # read1() returns what one read from the socket gave, so the clock is looked at between them.
+    read = getattr(response, "read1", response.read)
+    body = bytearray()
+    while chunk := read(64 * 1024):
+        body += chunk
+        if len(body) > max_bytes:
+            msg = f"is larger than {max_bytes // (1024 * 1024)} MB"
+            raise ResponseTooLargeError(msg)
+        if time.monotonic() > deadline:
+            msg = f"took longer than {MAX_DOWNLOAD_SECONDS} seconds"
+            raise TimeoutError(msg)
+    # read() without a size raises this by itself, reading in pieces does not: half an article
+    # would be stored as if it were the whole one.
+    missing = getattr(response, "length", None)
+    if missing:
+        raise http.client.IncompleteRead(bytes(body), missing)
+    return bytes(body)
+
+
+def gunzip_limited(body: bytes, max_bytes: int) -> bytes:
+    """Decompress a gzip body, giving up on one that unpacks to more than is read.
+
+    Args:
+        body (bytes): The compressed body.
+        max_bytes (int): The largest decompressed body that is kept.
+
+    Returns:
+        (bytes): The decompressed body.
+
+    Raises:
+        ResponseTooLargeError: When it unpacks to more than ``max_bytes``.
+    """
+    with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
+        unpacked = stream.read(max_bytes + 1)
+    if len(unpacked) > max_bytes:
+        msg = f"unpacks to more than {max_bytes // (1024 * 1024)} MB"
+        raise ResponseTooLargeError(msg)
+    return unpacked
 
 
 class RSSCollector(BaseCollector):
@@ -66,8 +140,8 @@ class RSSCollector(BaseCollector):
                 request = urllib.request.Request(url)  # noqa: S310
                 request.add_header("User-Agent", self.source.user_agent)
 
-                with self.source.opener(request) as response:
-                    html = response.read()
+                with self.source.opener(request, timeout=ARTICLE_TIMEOUT) as response:
+                    html = read_limited(response, MAX_ARTICLE_BYTES)
                 if html:
                     soup = BeautifulSoup(html, features="html.parser")
                     # get all <p> tags text in body
@@ -93,6 +167,12 @@ class RSSCollector(BaseCollector):
 
             except BlockedUrlError as blocked:
                 self.source.logger.warning(f"{blocked}. Skipping getting article content.")
+
+            except ResponseTooLargeError as too_large:
+                self.source.logger.warning(f"The article at {url} {too_large}. Skipping getting article content.")
+
+            except TimeoutError as timeout:
+                self.source.logger.warning(f"The article at {url} did not arrive in time ({timeout}). Skipping getting article content.")
 
             except Exception:
                 self.source.logger.exception("Fetch web content failed")
@@ -128,11 +208,11 @@ class RSSCollector(BaseCollector):
             # Without one configured, feedparser's own, as before (some sites refuse urllib's).
             request.add_header("User-Agent", self.source.user_agent or feedparser.USER_AGENT)
             with self.source.opener(request, timeout=FEED_TIMEOUT) as response:
-                body = response.read()
+                body = read_limited(response, MAX_FEED_BYTES)
                 headers = {name.lower(): value for name, value in response.headers.items()}
             # Not asked for, but some servers compress anyway.
             if headers.pop("content-encoding", "").lower() == "gzip":
-                body = gzip.decompress(body)
+                body = gunzip_limited(body, MAX_FEED_BYTES)
             # The URL after redirects is what relative links in the feed are resolved against. A
             # Content-Location of the server's own is read against it: it may be relative, and
             # alone it would be no base at all.
@@ -140,6 +220,9 @@ class RSSCollector(BaseCollector):
             return feedparser.parse(io.BytesIO(body), response_headers=headers)
         except BlockedUrlError as blocked:
             self.source.logger.error(f"{blocked}. Skipping collection.")  # noqa: TRY400 - the reason is the message
+            return None
+        except ResponseTooLargeError as too_large:
+            self.source.logger.error(f"The feed {too_large}. Skipping collection.")  # noqa: TRY400 - the reason is the message
             return None
         except Exception:
             self.source.logger.exception("Fetch feed failed")
@@ -177,7 +260,8 @@ class RSSCollector(BaseCollector):
     def _initialize_source(self, source: object) -> None:
         self.source = source
         super()._initialize_source(source)
-        source.url = source.param_key_values["FEED_URL"]
+        # Without the blanks a pasted URL may come with: the URL check refuses white space.
+        source.url = (source.param_key_values["FEED_URL"] or "").strip()
         if not source.url:
             source.logger.error("Feed URL is not set. Skipping collection.")
             return
@@ -258,12 +342,15 @@ class RSSCollector(BaseCollector):
         return summary, content
 
     def _resolve_date(self, published_parsed: tuple, updated_parsed: tuple, published: str, updated: str) -> str:
+        # feedparser hands out the parsed dates in UTC. `published` is shown as it is written, and
+        # the other collectors write local time: labelled local without converting, a feed's
+        # dates read an hour or two early wherever local time is ahead of UTC.
         if published_parsed:
             self.source.logger.debug("Using parsed 'published' date")
-            return dt.datetime(*published_parsed[:6], tzinfo=TZ).strftime("%d.%m.%Y - %H:%M")
+            return dt.datetime(*published_parsed[:6], tzinfo=dt.UTC).astimezone(TZ).strftime("%d.%m.%Y - %H:%M")
         if updated_parsed:
             self.source.logger.debug("Using parsed 'updated' date")
-            return dt.datetime(*updated_parsed[:6], tzinfo=TZ).strftime("%d.%m.%Y - %H:%M")
+            return dt.datetime(*updated_parsed[:6], tzinfo=dt.UTC).astimezone(TZ).strftime("%d.%m.%Y - %H:%M")
         if published:
             self.source.logger.debug("Using 'published' date")
             return published

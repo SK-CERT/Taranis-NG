@@ -13,7 +13,7 @@ Intel, CISA, OPC Foundation).
 from __future__ import annotations
 
 import copy
-import datetime
+import datetime as dt
 import hashlib
 import json
 import re
@@ -50,7 +50,7 @@ from collectors import csaf_document, csaf_integrity
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-UTC = datetime.UTC
+UTC = dt.UTC
 
 
 class RecordingLogger:
@@ -550,8 +550,8 @@ def test_changes_csv_is_read_with_its_times(fetcher: FakeFetcher) -> None:
     result = DirectoryListing(BASE).list_changes(fetcher, (None, None))
     assert result.status == OK
     assert [(change.url, change.changed_at) for change in result.changes] == [
-        (BASE + "2026/b.json", datetime.datetime(2026, 9, 2, 10, tzinfo=UTC)),
-        (BASE + "2026/a.json", datetime.datetime(2026, 9, 1, 10, tzinfo=UTC)),
+        (BASE + "2026/b.json", dt.datetime(2026, 9, 2, 10, tzinfo=UTC)),
+        (BASE + "2026/a.json", dt.datetime(2026, 9, 1, 10, tzinfo=UTC)),
     ]
     assert result.etag == '"v1"'
     assert DirectoryListing(BASE).list_changes(fetcher, ('"v1"', None)).status == NOT_MODIFIED
@@ -620,7 +620,7 @@ def test_a_rolie_entry_names_its_hashes_best_first(fetcher: FakeFetcher) -> None
     assert change.hash_urls == ["https://example.com/2026/x.json.sha512", "https://example.com/2026/x.json.sha256"]
     assert change.signature_url == "https://example.com/2026/x.json.asc"
     assert change.category == "csaf_vex"
-    assert change.changed_at == datetime.datetime(2026, 9, 23, 4, 15, tzinfo=UTC)
+    assert change.changed_at == dt.datetime(2026, 9, 23, 4, 15, tzinfo=UTC)
 
 
 def test_an_rss_feed_links_its_documents(fetcher: FakeFetcher) -> None:
@@ -638,7 +638,7 @@ def test_an_rss_feed_links_its_documents(fetcher: FakeFetcher) -> None:
     )
     (change,) = FeedListing("https://example.com/alerts.xml").list_changes(fetcher, (None, None)).changes
     assert change.url == "https://example.com/docs/cpusep2026csaf.json"
-    assert change.changed_at == datetime.datetime(2026, 9, 15, 20, 0, tzinfo=UTC)
+    assert change.changed_at == dt.datetime(2026, 9, 15, 20, 0, tzinfo=UTC)
 
 
 def test_only_http_urls_are_fetched() -> None:
@@ -1304,7 +1304,7 @@ def test_after_a_restart_the_commits_tell_what_changed(fetcher: FakeFetcher) -> 
     fetcher.add("https://api.github.com/repos/o/r/commits?*", [{"sha": "c1"}])
     fetcher.add("https://api.github.com/repos/o/r/commits/c1", {"files": [{"filename": "2026/1/1.json", "status": "modified"}]})
     source = make_source("https://github.com/o/r")
-    source.last_collected = datetime.datetime(2026, 9, 20, 10, 0)  # noqa: DTZ001 - loaded naive, as the source schema does
+    source.last_collected = dt.datetime(2026, 9, 20, 10, 0)  # noqa: DTZ001 - loaded naive, as the source schema does
 
     items = Harness(fetcher, source).run()
 
@@ -1315,10 +1315,110 @@ def test_after_a_restart_too_many_commits_fall_back_to_the_newest(fetcher: FakeF
     github_repository(fetcher, {"2026/1/1.json": (csaf("1"), "a"), "2026/2/2.json": (csaf("2"), "b")})
     fetcher.add("https://api.github.com/repos/o/r/commits?*", [{"sha": f"c{index}"} for index in range(31)])
     source = make_source("https://github.com/o/r", MAX_DOCUMENTS="1")
-    source.last_collected = datetime.datetime(2026, 9, 20, 10, 0)  # noqa: DTZ001 - loaded naive, as the source schema does
+    source.last_collected = dt.datetime(2026, 9, 20, 10, 0)  # noqa: DTZ001 - loaded naive, as the source schema does
     harness = Harness(fetcher, source)
 
     items = harness.run()
 
     assert [item.title.split(":")[0] for item in items] == ["2"]
     assert any("could not tell what changed" in message for message in harness.logger.messages["warning"])
+
+
+# --- documents that cannot be read ---------------------------------------------------------
+#
+# Whatever one document raised ended the run before anything of its listing was published or
+# marked as seen. Every later run took the same documents and failed on the same one: a single
+# malformed document stopped its source for good, with nothing in the source's own log.
+
+
+@pytest.mark.parametrize("ids", [[1, 2], [{"product_id": "P1"}], [["P1"]], [None, True, 1.5]])
+def test_product_ids_that_are_not_strings_do_not_break_a_document(ids: list) -> None:
+    vulnerability = {"cve": "CVE-2026-0001", "product_status": {"known_affected": [*ids, "P1"], "fixed": ids, "under_investigation": ids}}
+
+    item = csaf_document.build_news_item(csaf(vulnerabilities=[vulnerability]), BASE + "x.json", SOURCE)
+
+    # The id the product tree knows is still named; the others cannot be.
+    assert "<li><strong>Affected:</strong> Example Product 1.0</li>" in item.content
+    assert "Fixed" not in item.content
+    assert "Under investigation" not in item.content
+
+
+def test_a_document_that_cannot_be_read_is_skipped_and_the_others_are_collected(
+    fetcher: FakeFetcher,
+    signing_key: Tsk,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider = Provider(fetcher, signing_key)
+    provider.publish("2026/ex-1.json", csaf("EX-1"), "2026-09-01T10:00:00Z")
+    provider.publish("2026/ex-2.json", csaf("EX-2"), "2026-09-02T10:00:00Z", signed=False, hashed=False)
+    provider.publish("2026/ex-3.json", csaf("EX-3"), "2026-09-03T10:00:00Z")
+    # JSON nested deeper than the parser goes: a RecursionError, not the ValueError of a body that is not JSON.
+    # Raised here, because how deep the parser goes depends on the stack size of the machine.
+    too_deep = b"[[[]]]"
+    fetcher.add(BASE + "2026/ex-2.json", too_deep)
+    loads = csaf_document.loads
+
+    def loads_or_fail(body: bytes) -> object:
+        if body == too_deep:
+            message = "Stack overflow while decoding a JSON array"
+            raise RecursionError(message)
+        return loads(body)
+
+    monkeypatch.setattr(csaf_document, "loads", loads_or_fail)
+    harness = Harness(fetcher, make_source())
+
+    items = harness.run()
+
+    assert [item.title.split(":")[0] for item in items] == ["EX-1", "EX-3"]
+    (logged,) = harness.logger.messages["exception"]
+    assert logged.startswith(f"Skipping {BASE}2026/ex-2.json: the document could not be read (RecursionError: Stack overflow")
+
+    # The source has moved past it: nothing is downloaded or published a second time.
+    fetcher.requests.clear()
+    assert harness.run() == []
+    assert fetcher.fetched() == []
+    assert len(harness.logger.messages["exception"]) == 1
+
+    # And what comes after it is collected as usual.
+    provider.publish("2026/ex-4.json", csaf("EX-4", released="2026-09-04T10:00:00Z"), "2026-09-04T10:00:00Z")
+    assert [item.title.split(":")[0] for item in harness.run()] == ["EX-4"]
+
+
+def test_a_document_that_breaks_the_rendering_is_skipped_too(fetcher: FakeFetcher, signing_key: Tsk, monkeypatch: pytest.MonkeyPatch) -> None:
+    provider = Provider(fetcher, signing_key)
+    provider.publish("2026/ex-1.json", csaf("EX-1"), "2026-09-01T10:00:00Z")
+    provider.publish("2026/ex-2.json", csaf("EX-2"), "2026-09-02T10:00:00Z")
+    build = csaf_document.build_news_item
+
+    def build_or_fail(data: dict, *args: object, **kwargs: object) -> object:
+        if data["document"]["tracking"]["id"] == "EX-1":
+            message = "'int' object has no attribute 'replace'"
+            raise AttributeError(message)
+        return build(data, *args, **kwargs)
+
+    monkeypatch.setattr(csaf_document, "build_news_item", build_or_fail)
+    harness = Harness(fetcher, make_source())
+
+    items = harness.run()
+
+    assert [item.title.split(":")[0] for item in items] == ["EX-2"]
+    assert harness.logger.messages["exception"] == [
+        f"Skipping {BASE}2026/ex-1.json: the document could not be read (AttributeError: 'int' object has no attribute 'replace')",
+    ]
+    fetcher.requests.clear()
+    assert harness.run() == []
+    assert fetcher.fetched() == []
+
+
+def test_a_failed_download_is_still_tried_again(fetcher: FakeFetcher, signing_key: Tsk) -> None:
+    # Not the same thing as a document that cannot be read: this one may be there next time.
+    provider = Provider(fetcher, signing_key)
+    provider.publish("2026/ex-1.json", csaf("EX-1"), "2026-09-01T10:00:00Z")
+    document = fetcher.routes[BASE + "2026/ex-1.json"]
+    fetcher.add(BASE + "2026/ex-1.json", status=503)
+    harness = Harness(fetcher, make_source())
+    assert harness.run() == []
+    assert harness.logger.messages["exception"] == []
+
+    fetcher.routes[BASE + "2026/ex-1.json"] = document
+    assert [item.title.split(":")[0] for item in harness.run()] == ["EX-1"]

@@ -251,7 +251,7 @@ class CSAFCollector(BaseCollector):
             selected, left_out = self._select_by_content(listing, wanted, listing_state, limit), False
 
         self.integrity_counts = Counter()
-        collected = [handled for change in selected if (handled := self._collect_change(change, skip)) is not None]
+        collected = [handled for change in selected if (handled := self._collect_change_safely(change, skip)) is not None]
         published, complete = self._publish(collected)
         self._remember(listing, listing_state, result, published, complete=complete, left_out=left_out)
 
@@ -328,6 +328,28 @@ class CSAFCollector(BaseCollector):
         return {
             category.strip().lower() for category in read_str_parameter("SKIP_CATEGORIES", "", self.source).split(",") if category.strip()
         }
+
+    def _collect_change_safely(self, change: Change, skip: set[str]) -> Collected | None:
+        """Collect one document, skipping for good one that cannot be read.
+
+        Anything a document raised used to end the run before a single item of the listing was
+        published and before any of it was marked as seen. The next run picked the same
+        documents and failed on the same one: one malformed document kept its source from
+        collecting anything, with nothing in the source's own log.
+
+        Args:
+            change (Change): The listed document.
+            skip (set[str]): Document categories that are not collected.
+
+        Returns:
+            The handled change, without an item when the document is skipped for good, or None
+            when the download failed and it should be tried again.
+        """
+        try:
+            return self._collect_change(change, skip)
+        except Exception as error:
+            self.source.logger.exception(f"Skipping {change.url}: the document could not be read ({type(error).__name__}: {error})")
+            return Collected(change)
 
     def _collect_change(self, change: Change, skip: set[str]) -> Collected | None:
         """Download one document and build its news item.

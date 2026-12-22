@@ -86,8 +86,11 @@ class GroupingBot(BaseBot):
                                 grouped = [x for x in grouped_ids if len(x) != 1]
                                 x_flat = [k for sublist in grouped for k in sublist]
 
-                                if str(k) not in x_flat:
-                                    grouped_ids[values[val]].extend(str(k))
+                                # append(), not extend(): extending by a string adds its characters,
+                                # so item 4712 went into the group as the items 4, 7, 1 and 2. And an
+                                # item that holds the same value twice is in its group already.
+                                if str(k) not in x_flat and str(k) not in grouped_ids[values[val]]:
+                                    grouped_ids[values[val]].append(str(k))
 
                             else:
                                 grouped_ids.append([str(k)])
