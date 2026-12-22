@@ -2,6 +2,7 @@
 
 import datetime as dt
 import hashlib
+import json
 import ssl
 import threading
 import time
@@ -62,6 +63,11 @@ class BaseCollector:
     # concurrent runs mean two browsers, two tor processes and duplicated news items.
     _running_sources: ClassVar[set[str]] = set()
     _running_guard: ClassVar[threading.Lock] = threading.Lock()
+
+    # The most bytes of news items sent to core in one request. Core refuses a body over its limit
+    # (TARANIS_NG_MAX_CONTENT_LENGTH, 100 MB by default) and stores nothing of it. A run has no limit of
+    # its own: an e-mail source can send a whole mailbox, attachments included.
+    MAX_REQUEST_BYTES = 20 * 1024 * 1024
 
     def __init__(self) -> None:
         """Initialize the BaseCollector object."""
@@ -249,8 +255,33 @@ class BaseCollector:
         news_item.author = strip_html(news_item.author)
         return news_item
 
+    @classmethod
+    def _split_by_size(cls, items: list[dict]) -> list[list[dict]]:
+        """Split news items into the requests they are sent to core in, in their order.
+
+        Args:
+            items (list[dict]): The news items, ready to be sent.
+
+        Returns:
+            (list[list[dict]]): The items of each request, at most MAX_REQUEST_BYTES in one. An item
+                larger than that has a request of its own, so that only it is lost if core refuses it.
+        """
+        requests: list[list[dict]] = [[]]
+        size = 0
+        for item in items:
+            # As requests writes it: ASCII only, so one character is one byte. Two for the separator.
+            item_size = len(json.dumps(item)) + 2
+            if requests[-1] and size + item_size > cls.MAX_REQUEST_BYTES:
+                requests.append([])
+                size = 0
+            requests[-1].append(item)
+            size += item_size
+        return requests
+
     def publish(self, news_items: list) -> object:
-        """Publish the collected news items to the CoreApi.
+        """Publish the collected news items to the CoreApi, in as many requests as their size takes.
+
+        A request that fails does not keep the others from being sent.
 
         Args:
             news_items (list): A list of news items to be published.
@@ -258,14 +289,16 @@ class BaseCollector:
         Returns:
             (object): What CoreApi.add_news_items answered - the HTTP status on a response, an
                 error tuple when the request failed (HTTPStatus.GATEWAY_TIMEOUT when core did
-                not answer in time, and may still store the items). Collectors that track what
-                they have published compare it with HTTPStatus.OK; the others ignore it.
+                not answer in time, and may still store the items). With several requests, the
+                first answer that is not HTTPStatus.OK. Collectors that track what they have
+                published compare it with HTTPStatus.OK; the others ignore it.
         """
         self.source.logger.debug(f"Collected {len(news_items)} news items")
         filtered_news_items = self.filter_by_word_list(news_items, self.source)
         filtered_news_items = self.extract_attributes(filtered_news_items, self.source)
         news_items_schema = news_item.NewsItemDataSchema(many=True)
-        return CoreApi.add_news_items(news_items_schema.dump(filtered_news_items))
+        answers = [CoreApi.add_news_items(items) for items in self._split_by_size(news_items_schema.dump(filtered_news_items))]
+        return next((answer for answer in answers if answer != HTTPStatus.OK), answers[0])
 
     def refresh_attribute_extraction_rules(self) -> None:
         """Re-read the attribute extraction rules from core.

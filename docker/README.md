@@ -283,8 +283,10 @@ Check it worked in the GUI, under *Configuration → Application Settings → Ro
 
 `TARANIS_NG_MAX_CONTENT_LENGTH` is optional: without it the limit is 100 MB
 (`104857600`). A request with a larger body is answered with `413 Request Entity
-Too Large` before the body is read. Raise it if the attachments, imports or
-collector batches of your deployment are larger. The sign-in endpoints
+Too Large` before the body is read. Raise it if the attachments or imports of
+your deployment are larger. Collectors send their news items in requests of at
+most 20 MB, so only a single item over the limit, such as an e-mail with very
+large attachments, is refused. The sign-in endpoints
 (`/api/v1/auth/`) read 64 KB at most, and the endpoint that takes a SAML
 response about 4 MB, however large this is set. The bundled
 `docker-compose.yml` does not pass the variable on; set it under
