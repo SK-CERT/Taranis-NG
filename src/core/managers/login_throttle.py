@@ -4,10 +4,19 @@ A failed form login (password or LDAP) or a wrong second factor increments a
 per-username counter in Redis. Once the counter passes a threshold, further
 attempts for that username are refused before any credential check happens, for
 a lockout that doubles with each additional failure (5, 10, 20 ... minutes, up
-to LOCKOUT_MAX_SECONDS). Successful logins reset the counter, and so does a
+to LOCKOUT_MAX_SECONDS). A success resets the counter, and so does a
 FAIL_WINDOW of quiet measured from the later of the last failure and the end of
-the last lockout. A sign-in counts as successful once it issues its session token:
-a right password alone clears nothing while a second factor is still to come.
+the last lockout.
+
+Each step of a sign-in has a counter of its own, and a success clears only the
+counter of its own step. The first step (LOGIN, or a directory's namespace, see
+:func:`directory_login`) counts what anyone can send: a wrong password, a name
+that does not exist. The second step (MFA) counts wrong codes and passkeys, which
+only somebody who has passed a first factor can send. On one shared counter,
+whoever knew a username could lock the second step of an account that signs in
+with single sign-on or a passkey and never uses the password form; and with a
+right password clearing it, whoever knew the password could alternate a sign-in
+and four wrong codes for ever.
 
 A wrong code from a user who is already signed in (removing their TOTP) is
 counted the same way under a namespace of its own (SIGNED_IN), so a typo spree in
@@ -38,9 +47,14 @@ LOCKOUT_SECONDS = 300
 LOCKOUT_MULTIPLIER = 2  # each failure beyond the threshold doubles the lockout
 LOCKOUT_MAX_SECONDS = 86400  # a day; without a cap the doubling runs away to months
 
-# Counter namespaces: failed sign-ins, and wrong codes given by a signed-in user.
+# Counter namespaces: the first step of a sign-in (the password form), its second step (a code
+# or a passkey after a passed first factor), and wrong codes given by a signed-in user.
 LOGIN = "login_fail"
+MFA = "mfa_fail"
 SIGNED_IN = "signed_in_code_fail"
+# The first step when a directory checks it; no user name can turn a key of another namespace
+# into one of these, since every key starts with its namespace.
+_DIRECTORY_LOGIN = "ldap_login_fail:{provider_id}"
 _KEY = "{namespace}:{username}"
 
 
@@ -74,13 +88,31 @@ def _ttl_for(locked_until: int) -> int:
 
 
 def _key(username: str, namespace: str = LOGIN) -> str:
-    """The counter of a username, however it was typed.
+    """The counter of a username, exactly as given.
+
+    Local user names are matched exactly: "Admin" and "admin" are two accounts, and so two
+    counters. On one folded counter a sign-in as "Admin" cleared the failures of "admin". A
+    name that a directory matches loosely is folded by :func:`directory_login` instead.
+    """
+    return _KEY.format(namespace=namespace, username=str(username))
+
+
+def directory_login(provider_id: int, username: str) -> tuple[str, str]:
+    """The counter of a first step that a directory (LDAP) checks.
 
     Directories match user names regardless of case and surrounding spaces, so "Alice", "alice"
     and "alice " are one account at an LDAP server: one counter here too, or every spelling got
-    its own five attempts.
+    its own five attempts. Each directory has its own namespace: a name in it is another
+    credential than the local account of that name, or than the same name in another directory.
+
+    Args:
+        provider_id (int): The LDAP provider the name is checked against.
+        username (str): The name as typed.
+
+    Returns:
+        tuple: The name and the namespace to count under, for the functions of this module.
     """
-    return _KEY.format(namespace=namespace, username=str(username).strip().casefold())
+    return str(username).strip().casefold(), _DIRECTORY_LOGIN.format(provider_id=provider_id)
 
 
 def _read(username: str, namespace: str = LOGIN) -> tuple[int, int, int]:
@@ -140,7 +172,7 @@ def register_failure(username: str, *, namespace: str = LOGIN) -> None:
 
 
 def register_success(username: str, *, namespace: str = LOGIN) -> None:
-    """Forget the failure history of a username that has just signed in (or given a right code)."""
+    """Forget the failure history of a username in one namespace: the step it has just passed."""
     try:
         redis_client.delete(_key(username, namespace))
     except Exception as ex:  # Redis being down must not break login

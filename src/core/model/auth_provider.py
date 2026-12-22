@@ -33,9 +33,11 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from managers import crypto_manager
 from managers.db_manager import db
+from managers.log_manager import logger
 from managers.stored_secrets import changed_destination, refuse_moved_secret
 from marshmallow import fields, post_load
 from model.organization import Organization
@@ -44,6 +46,9 @@ from shared.common import TZ
 from shared.schema.auth_provider import AUTH_PROVIDER_KINDS, AuthProviderSchema
 from shared.schema.organization import OrganizationIdSchema
 from shared.schema.role import RoleIdSchema
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # A slug is a URL-safe, stable identifier used in the IdP-facing auth URLs
 # (metadata/ACS/discovery, OAuth redirect) instead of the database id, so those
@@ -647,6 +652,26 @@ class UserAuthIdentity(db.Model):
 
         return provider.kind == "saml" and is_federation_mode(provider.config)
 
+    @staticmethod
+    def id_normalizer(provider: AuthProvider) -> Callable[[str], str] | None:
+        """How the provider's external ids are brought to one spelling; None when they are taken as given.
+
+        Only a directory names its entries in a way that can be written differently and mean the
+        same (see :func:`auth.ldap_authenticator.normalize_dn`). An OIDC ``sub`` or a SAML
+        identifier is an opaque value and is compared exactly.
+
+        Args:
+            provider (AuthProvider): The provider.
+
+        Returns:
+            Callable | None: The normalizing function for an LDAP provider.
+        """
+        if provider.kind != "ldap":
+            return None
+        from auth.ldap_authenticator import normalize_dn  # noqa: PLC0415 - avoid an import cycle at module load
+
+        return normalize_dn
+
     @classmethod
     def find_by_external(
         cls,
@@ -657,6 +682,7 @@ class UserAuthIdentity(db.Model):
         *,
         bind_issuer: bool = False,
         scoped: bool = False,
+        normalize_id: Callable[[str], str] | None = None,
     ) -> UserAuthIdentity | None:
         """Find the identity matching an externally authenticated subject.
 
@@ -671,6 +697,10 @@ class UserAuthIdentity(db.Model):
         federation scopes - equals its external_username, and refused otherwise.
         Without ``bind_issuer`` the issuer is only recorded.
 
+        With ``normalize_id`` (see :meth:`id_normalizer`) the external id is matched in
+        its one spelling, and so is an id that was stored before ids were normalized:
+        such a link keeps matching, and its id is rewritten in that spelling.
+
         Args:
             provider_id (int): The authentication provider ID.
             external_id (str): Stable subject identifier from the provider.
@@ -678,6 +708,7 @@ class UserAuthIdentity(db.Model):
             issuer (str): The IdP that vouched for the subject.
             bind_issuer (bool): Refuse a link bound to another issuer.
             scoped (bool): ``external_username`` passed the issuer's scope check.
+            normalize_id (Callable): Brings an external id of this provider to one spelling.
 
         Returns:
             UserAuthIdentity: The matching identity or None.
@@ -686,7 +717,9 @@ class UserAuthIdentity(db.Model):
             IdentityIssuerMismatchError: When the matching link belongs to another IdP.
                 It is never a "no match": provisioning must not run either.
         """
-        identity = cls._match(provider_id, external_id, external_username)
+        if external_id and normalize_id:
+            external_id = normalize_id(external_id)
+        identity = cls._match(provider_id, external_id, external_username, normalize_id)
         if identity is None:
             return None
         if bind_issuer and not cls._issuer_accepted(identity, issuer, external_username, scoped=scoped):
@@ -694,6 +727,11 @@ class UserAuthIdentity(db.Model):
             raise IdentityIssuerMismatchError(msg)
         changed = False
         if external_id and not identity.external_id:
+            identity.external_id = external_id
+            changed = True
+        elif normalize_id and external_id and identity.external_id != external_id:
+            # Matched in another spelling: stored before ids were normalized. No other link of
+            # the provider holds the id in this spelling, or it would have been the match.
             identity.external_id = external_id
             changed = True
         if issuer and identity.issuer != issuer:
@@ -705,10 +743,18 @@ class UserAuthIdentity(db.Model):
         return identity
 
     @classmethod
-    def _match(cls, provider_id: int, external_id: str | None, external_username: str | None) -> UserAuthIdentity | None:
+    def _match(
+        cls,
+        provider_id: int,
+        external_id: str | None,
+        external_username: str | None,
+        normalize_id: Callable[[str], str] | None = None,
+    ) -> UserAuthIdentity | None:
         """The link matching the subject by external_id, else by a username without a conflicting id."""
         if external_id:
             identity = cls.query.filter_by(auth_provider_id=provider_id, external_id=external_id).first()
+            if identity is None and normalize_id:
+                identity = cls._match_other_spelling(provider_id, external_id, normalize_id)
             if identity:
                 return identity
         if external_username:
@@ -716,6 +762,40 @@ class UserAuthIdentity(db.Model):
             if identity and (not identity.external_id or identity.external_id == external_id):
                 return identity
         return None
+
+    @classmethod
+    def _match_other_spelling(cls, provider_id: int, external_id: str, normalize_id: Callable[[str], str]) -> UserAuthIdentity | None:
+        """The provider's link whose stored id is another spelling of ``external_id``.
+
+        Ids were stored as the login form or the server spelled them; such a link must keep
+        working once ids are normalized. Where that old behaviour gave one directory entry
+        several accounts - one for each spelling of the name typed at the form - the entry is
+        the oldest link's from now on, and the others are named in the log for an
+        administrator to look at.
+
+        Args:
+            provider_id (int): The authentication provider ID.
+            external_id (str): The normalized external id of the subject.
+            normalize_id (Callable): Brings an external id of this provider to one spelling.
+
+        Returns:
+            UserAuthIdentity: The link, or None when no stored id is a spelling of this one.
+        """
+        links = sorted(
+            (
+                link
+                for link in cls.query.filter_by(auth_provider_id=provider_id).all()
+                if link.external_id and normalize_id(link.external_id) == external_id
+            ),
+            key=lambda link: link.id,
+        )
+        if len(links) > 1:
+            others = ", ".join(str(link.id) for link in links[1:])
+            logger.warning(
+                f"Identity links {others} of login method {provider_id} name the same entry as link {links[0].id} ('{external_id}'); "
+                f"the entry now signs in through link {links[0].id} only",
+            )
+        return links[0] if links else None
 
     @staticmethod
     def _issuer_accepted(identity: UserAuthIdentity, issuer: str | None, external_username: str | None, *, scoped: bool) -> bool:

@@ -22,6 +22,7 @@ import re
 import time
 
 import requests
+from auth.url_guard import assert_no_redirect, assert_public_url
 from flask import g, has_app_context
 from managers.cache_manager import redis_client
 from managers.log_manager import logger
@@ -42,6 +43,9 @@ LOCK_KEY = "webauthn:authenticators:fetching"
 REFRESH_AFTER_SECONDS = 7 * 24 * 3600
 RETRY_AFTER_SECONDS = 3600
 FETCH_TIMEOUT = (3, 15)
+# The upstream list, icons included, is about 7.5 MB (December 2026) and grows with every
+# authenticator added; a document several times that size is not the list.
+MAX_LIST_BYTES = 32 * 1024 * 1024
 
 MAX_NAME_LENGTH = 200
 # Most icons are a few KB; the few large ones would be repeated for every user in the users list.
@@ -138,6 +142,40 @@ def _refresh_if_due(url: str) -> None:
     redis_client.delete(LOCK_KEY)
 
 
+def _fetch(url: str) -> bytes:
+    """Download the list: from a public host only, following no redirect, up to MAX_LIST_BYTES.
+
+    The URL is a setting, and what it names is fetched by core from inside the deployment. As
+    with the other documents core downloads for an administrator (SAML and federation
+    metadata), a host that resolves to a loopback, private or link-local address is refused,
+    and so is a redirect, whose target would skip that check.
+
+    Args:
+        url (str): Where the list comes from.
+
+    Returns:
+        bytes: The document.
+
+    Raises:
+        ValueError: When the host is not public, the answer is a redirect, or the document is
+            larger than MAX_LIST_BYTES.
+        requests.RequestException: When the download fails.
+    """
+    assert_public_url(url)
+    # allow_redirects=False: assert_public_url only vets the configured URL, so a
+    # followed redirect would reach an unchecked host (see assert_no_redirect).
+    with requests.get(url, timeout=FETCH_TIMEOUT, stream=True, allow_redirects=False) as response:
+        assert_no_redirect(response, "The passkey authenticator list")
+        response.raise_for_status()
+        body = bytearray()
+        for chunk in response.iter_content(chunk_size=65536):
+            body.extend(chunk)
+            if len(body) > MAX_LIST_BYTES:
+                msg = f"the list exceeds the {MAX_LIST_BYTES} byte limit"
+                raise ValueError(msg)
+    return bytes(body)
+
+
 def _download(url: str) -> dict[str, str] | None:
     """Fetch and validate the list.
 
@@ -145,9 +183,7 @@ def _download(url: str) -> dict[str, str] | None:
         dict | None: AAGUID to the entry as compact JSON, or None when nothing usable came back.
     """
     try:
-        response = requests.get(url, timeout=FETCH_TIMEOUT)
-        response.raise_for_status()
-        payload = response.json()
+        payload = json.loads(_fetch(url))
     except (requests.RequestException, ValueError) as error:
         logger.warning(f"Could not download the passkey authenticator list from {url}: {error}")
         return None

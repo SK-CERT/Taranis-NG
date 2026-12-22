@@ -3,7 +3,8 @@
 There is one JSON catalog per language the GUI offers (``i18n/<locale>.json``). A notification
 is written in the user's UI language (the ``UI_LANGUAGE`` setting) and a text missing from a
 catalog falls back to English. User-supplied values (a passkey's name, the user's name) only
-ever fill placeholders in the body: subjects are fixed texts, safe to put in a mail header.
+ever fill placeholders in the body, each on one line: subjects are fixed texts, safe to put in
+a mail header.
 """
 
 from __future__ import annotations
@@ -54,6 +55,17 @@ def fill(template: str, values: dict) -> str:
         return template.format_map(_KeepMissing(values))
     except (ValueError, IndexError, AttributeError):
         return template
+
+
+def one_line(value: object) -> str:
+    """A value as it may appear in a message: on one line.
+
+    A message lists the details of a change one per line. A passkey or an API key named with a
+    line break in it would add lines of its own to a security notification - a second "Changed
+    by", a made-up instruction - written by whoever named the key. Every run of white space,
+    line breaks of any kind included, becomes one space.
+    """
+    return " ".join(str(value).split())
 
 
 @cache
@@ -133,11 +145,11 @@ def render(locale: str, event: str, context: dict) -> tuple[str, str]:
     if values.get("factors"):
         values["factors"] = ", ".join(text(locale, f"factor_{factor}") for factor in values["factors"])
 
-    lines = [fill(text(locale, "greeting"), {"name": values.get("name") or ""}), "", text(locale, "events", event, "text")]
+    lines = [fill(text(locale, "greeting"), {"name": one_line(values.get("name") or "")}), "", text(locale, "events", event, "text")]
     details = [(text(locale, "labels", label), values.get(key)) for key, label in DETAIL_LABELS if values.get(key)]
     if details:
         lines.append("")
-        lines.extend(f"{label}: {value}" for label, value in details)
+        lines.extend(f"{label}: {one_line(value)}" for label, value in details)
     if event not in INFORMATIONAL_EVENTS:
         lines += ["", text(locale, "unexpected")]
     url = values.get("instance_url")

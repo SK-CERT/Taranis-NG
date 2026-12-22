@@ -532,7 +532,12 @@ class User(db.Model):
         Raises:
             IntegrityError: When the link could not be written for a reason other
                 than a concurrent login having already created it.
+            ValueError: When the account is disabled: adoption resets the status, and
+                must never switch an account back on that an administrator switched off.
         """
+        if user.status == "disabled":
+            msg = f"The disabled account '{user.username}' cannot be adopted by a login method"
+            raise ValueError(msg)
         # Set directly rather than through set_status: the last-active-admin guard
         # must not fire here, because an orphan cannot log in and so was never a
         # reachable administrator to be the last of.

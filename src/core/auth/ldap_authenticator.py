@@ -25,11 +25,39 @@ from typing import TYPE_CHECKING
 from auth.base_authenticator import BaseAuthenticator, ExternalIdentity
 from ldap3 import ALL, BASE, SUBTREE, Connection, Server, Tls
 from ldap3.utils.conv import escape_filter_chars
-from ldap3.utils.dn import escape_rdn
+from ldap3.utils.dn import escape_rdn, parse_dn
 from managers import log_manager
 
 if TYPE_CHECKING:
     from model.auth_provider import AuthProvider
+
+
+def normalize_dn(dn: str) -> str:
+    r"""Bring the name of a directory entry to one spelling, for use as its external id.
+
+    A directory compares names without regard to case or to spaces around the separators, so
+    one entry can be written many ways: "uid=Alice,ou=People,dc=example,dc=org" and
+    "UID=alice, OU=people, DC=example, DC=org" are the same person. Stored as written, each
+    spelling was an identity of its own - the second one refused, or given a second account.
+
+    The same function is applied to what is stored and to what is matched (see
+    ``UserAuthIdentity.id_normalizer``); normalizing twice changes nothing. Escapes are kept as
+    written. What a direct bind uses instead of a DN (an Active Directory ``name@domain`` or
+    ``DOMAIN\name``) is folded as a whole.
+
+    Args:
+        dn (str): The DN as the server returned it, or as it was sent for the bind.
+
+    Returns:
+        str: The DN with attribute types and values case-folded and no optional spaces.
+    """
+    # Folded before it is taken apart, so that a second pass sees what the first one produced.
+    text = str(dn).strip().casefold()
+    try:
+        parts = parse_dn(text, escape=False, strip=True)
+    except Exception:  # not a DN: there is nothing to take apart
+        return text
+    return "".join(f"{attribute}={value}{separator}" for attribute, value, separator in parts)
 
 
 class LDAPAuthenticator(BaseAuthenticator):
@@ -87,30 +115,31 @@ class LDAPAuthenticator(BaseAuthenticator):
                 raise ConnectionError(msg)
         return conn
 
-    def _fetch_entry(self, conn: Connection, dn: str) -> dict:
-        """Read the user's entry attributes after a successful bind.
+    def _fetch_entry(self, conn: Connection, dn: str) -> tuple[str | None, dict]:
+        """Read the user's entry after a successful bind: its DN as the server writes it, and its attributes.
 
         Args:
             conn (Connection): A bound connection able to read the entry.
-            dn (str): The user's DN.
+            dn (str): The user's DN, as it was sent for the bind.
 
         Returns:
-            dict: The entry attributes (possibly empty).
+            tuple: The entry's DN from the server (None when the entry could not be read) and
+                its attributes (possibly empty).
         """
         attributes = [self.config.get("username_attr") or "uid", self.config.get("name_attr") or "cn", "mail"]
         try:
             if conn.search(dn, "(objectClass=*)", search_scope=BASE, attributes=attributes) and conn.entries:
-                return conn.entries[0].entry_attributes_as_dict
+                return conn.entries[0].entry_dn or None, conn.entries[0].entry_attributes_as_dict
         except Exception as ex:
             log_manager.store_auth_error_activity(f"LDAP attribute lookup failed for {dn}", ex)
-        return {}
+        return None, {}
 
     def _identity_from_entry(self, login_username: str, dn: str, entry: dict) -> ExternalIdentity:
         """Build the external identity from an LDAP entry.
 
         Args:
             login_username (str): The username typed at login.
-            dn (str): The entry DN (used as the stable external id).
+            dn (str): The entry DN; in one spelling (see ``normalize_dn``) it is the stable external id.
             entry (dict): The entry attributes.
         """
 
@@ -121,7 +150,7 @@ class LDAPAuthenticator(BaseAuthenticator):
         username = first(self.config.get("username_attr") or "uid") or login_username
         return ExternalIdentity(
             username=username,
-            external_id=dn,
+            external_id=normalize_dn(dn),
             name=first(self.config.get("name_attr") or "cn"),
             email=first("mail"),
         )
@@ -189,20 +218,26 @@ class LDAPAuthenticator(BaseAuthenticator):
             to repeat the RDN attribute they already declared in
             ``username_attr``.
 
-        The username is escaped per RFC 4514 (ldap3 ``escape_rdn`` for the
-        auto-constructed RDN, ``escape_filter_chars`` for the explicit
-        ``{username}`` placeholder to preserve backward compatibility) so a
-        username containing ``,`` ``+`` ``\"`` etc. cannot inject DN
-        components.
+        The username is escaped per RFC 4514 (ldap3 ``escape_rdn``) in both
+        forms, so a username containing ``,`` ``+`` ``=`` ``\"`` etc. cannot
+        inject DN components. The explicit form used to escape it as a search
+        filter value, which leaves ``,`` and ``+`` alone: ``mallory,ou=contractors``
+        then bound as an entry of a branch below the one the template names.
         """
         template = self.config["user_dn_template"]
         if "{username}" in template:
-            return template.format(username=escape_filter_chars(username))
+            return template.format(username=escape_rdn(username))
         username_attr = self.config.get("username_attr") or "uid"
         return f"{username_attr}={escape_rdn(username)},{template}"
 
     def _verify_direct_bind(self, server: Server, username: str, password: str) -> ExternalIdentity | None:
-        """Authenticate by binding directly with a DN built from the template."""
+        """Authenticate by binding directly with a DN built from the template.
+
+        The identity is the entry the server bound, under the DN the server gives it: the DN
+        sent for the bind carries the name as it was typed ("Alice", "alice"), and each
+        spelling used to become an identity of its own. Where the entry cannot be read back,
+        the DN that was sent is all there is; ``normalize_dn`` makes its spellings one.
+        """
         dn = self._direct_bind_dn(username)
         conn = self._connection(server, dn, password)
         if not conn.bind():
@@ -211,9 +246,9 @@ class LDAPAuthenticator(BaseAuthenticator):
                 f"{self._bind_failure_reason(conn)}",
             )
             return None
-        entry = self._fetch_entry(conn, dn)
+        entry_dn, entry = self._fetch_entry(conn, dn)
         conn.unbind()
-        return self._identity_from_entry(username, dn, entry)
+        return self._identity_from_entry(username, entry_dn or dn, entry)
 
     def _verify_search_bind(self, server: Server, username: str, password: str) -> ExternalIdentity | None:
         """Authenticate by finding the user with a service account, then rebinding."""

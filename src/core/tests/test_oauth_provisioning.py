@@ -179,6 +179,45 @@ def test_account_with_only_a_passkey_is_still_a_collision(monkeypatch, provision
     assert response["code"] == "USERNAME_COLLISION"
 
 
+@pytest.mark.parametrize("provisioning_mode", ["automatic", "approval"])
+def test_a_disabled_account_is_never_adopted(monkeypatch, provisioning, provisioning_mode: str) -> None:  # noqa: ANN001, ARG001
+    """An administrator switched it off: adoption would switch it back on (active, or pending)."""
+    disabled = _orphan(status="disabled", roles=["Admin"])
+    monkeypatch.setattr(auth_manager.User, "find", classmethod(lambda _cls, _username: disabled))
+    monkeypatch.setattr(auth_manager.User, "adopt_external", classmethod(_never_adopt))
+    monkeypatch.setattr(auth_manager.User, "provision_external", classmethod(_never_adopt))
+
+    response, status = auth_manager.provision_and_issue_jwt(_provider(provisioning_mode=provisioning_mode), _identity())
+
+    assert status == HTTPStatus.FORBIDDEN
+    assert response["code"] == "USERNAME_COLLISION"
+    assert "access_token" not in response
+    assert (disabled.status, disabled.roles, disabled.auth_identities) == ("disabled", ["Admin"], [])
+
+
+def test_the_model_refuses_to_adopt_a_disabled_account() -> None:
+    """Whatever the caller checked: the row is left as it is, and nothing is written."""
+    disabled = _orphan(status="disabled", roles=["Admin"])
+
+    with pytest.raises(ValueError, match="disabled account 'alice'"):
+        User.adopt_external(_provider(), disabled, "alice", "Alice", "alice@example.test", "sub-1")  # ty: ignore[invalid-argument-type]
+
+    assert (disabled.status, disabled.roles, disabled.auth_identities) == ("disabled", ["Admin"], [])
+
+
+def test_a_refused_adoption_is_an_ordinary_failed_login(monkeypatch, provisioning) -> None:  # noqa: ANN001
+    """Should the model's refusal ever be reached, the login fails and its transaction is rolled back."""
+    disabled = _orphan(status="disabled")
+    monkeypatch.setattr(auth_manager.User, "find", classmethod(lambda _cls, _username: disabled))
+    monkeypatch.setattr(auth_manager, "_is_orphaned_account", lambda _user: True)
+
+    response, status = auth_manager.provision_and_issue_jwt(_provider(), _identity())
+
+    assert (response, status) == ({"error": "Authentication failed"}, HTTPStatus.UNAUTHORIZED)
+    assert disabled.status == "disabled"
+    assert provisioning.session.rollbacks == 1
+
+
 def test_manual_mode_rejects_before_it_could_adopt(monkeypatch, provisioning) -> None:  # noqa: ANN001, ARG001
     def _never_looked_up(*_args: object) -> None:
         pytest.fail("manual mode must not look for an account to adopt")

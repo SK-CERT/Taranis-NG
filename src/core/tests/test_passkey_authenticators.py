@@ -12,14 +12,19 @@ from __future__ import annotations
 import json
 import time
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, Self
 
 import pytest
 import requests
+from auth import url_guard
 from managers import db_manager, passkey_authenticator_manager, webauthn_manager
 from model.setting import Setting
 from model.user import User
 from model.webauthn_credential import WebauthnCredential
 from webauthn.helpers import bytes_to_base64url
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 URL = "https://example.test/combined_aaguid.json"
 YUBIKEY = "cb69481e-8ff7-4039-93ec-0a2729a154a8"
@@ -115,24 +120,50 @@ class Upstream:
         self.failure: Exception | None = None
         self.status = 200
         self.calls = 0
+        self.options: dict = {}
+        self.checked_urls: list[str] = []
+        self.bytes_served = 0
 
-    def get(self, url: str, timeout: tuple[int, int]) -> SimpleNamespace:  # noqa: ARG002
+    def get(self, url: str, **options: object) -> Response:  # noqa: ARG002
         """Answer one download."""
         self.calls += 1
+        self.options = options
         if self.failure:
             raise self.failure
+        return Response(self)
 
-        def raise_for_status() -> None:
-            if self.status >= 400:
-                msg = f"{self.status} Server Error"
-                raise requests.HTTPError(msg)
 
-        def payload() -> object:
-            if isinstance(self.payload, Exception):
-                raise self.payload
-            return self.payload
+class Response:
+    """One answer of the upstream, read as the manager reads it: as a stream, inside ``with``."""
 
-        return SimpleNamespace(raise_for_status=raise_for_status, json=payload)
+    def __init__(self, upstream: Upstream) -> None:
+        """Answer with what the upstream serves right now."""
+        self.upstream = upstream
+        self.status_code = upstream.status
+        self.is_redirect = upstream.status in (301, 302, 303, 307, 308)
+        self.is_permanent_redirect = upstream.status in (301, 308)
+
+    def __enter__(self) -> Self:
+        """Enter the ``with`` block the manager reads the answer in."""
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        """Leave it; there is no connection to close."""
+
+    def raise_for_status(self) -> None:
+        """Fail on an error status, as requests does."""
+        if self.status_code >= 400:
+            msg = f"{self.status_code} Server Error"
+            raise requests.HTTPError(msg)
+
+    def iter_content(self, chunk_size: int) -> Iterator[bytes]:
+        """Serve the body in chunks; an exception as payload stands for a body that is not JSON."""
+        payload = self.upstream.payload
+        body = b"<html>not json</html>" if isinstance(payload, Exception) else json.dumps(payload).encode()
+        for start in range(0, len(body), chunk_size):
+            chunk = body[start : start + chunk_size]
+            self.upstream.bytes_served += len(chunk)
+            yield chunk
 
 
 @pytest.fixture
@@ -156,9 +187,10 @@ def redis(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> FakeRedis:  # 
 
 @pytest.fixture
 def upstream(monkeypatch: pytest.MonkeyPatch) -> Upstream:
-    """Serve the list without a network."""
+    """Serve the list without a network; the test host names resolve nowhere, so they count as public."""
     fake = Upstream()
     monkeypatch.setattr(passkey_authenticator_manager.requests, "get", fake.get)
+    monkeypatch.setattr(passkey_authenticator_manager, "assert_public_url", fake.checked_urls.append)
     return fake
 
 
@@ -216,6 +248,7 @@ def test_a_due_refresh_replaces_the_cached_list(redis: FakeRedis, upstream: Upst
         pytest.param(lambda upstream: setattr(upstream, "payload", ValueError("not json")), id="invalid-json"),
         pytest.param(lambda upstream: setattr(upstream, "payload", ["not", "an", "object"]), id="not-an-object"),
         pytest.param(lambda upstream: setattr(upstream, "payload", {}), id="retired-list"),
+        pytest.param(lambda upstream: setattr(upstream, "status", 302), id="redirect"),
     ],
 )
 def test_a_failed_refresh_keeps_serving_the_last_good_list(redis: FakeRedis, upstream: Upstream, break_upstream) -> None:  # noqa: ANN001
@@ -229,6 +262,69 @@ def test_a_failed_refresh_keeps_serving_the_last_good_list(redis: FakeRedis, ups
     # The lock stays until it expires, so the next lookups do not try again straight away.
     passkey_authenticator_manager.describe(YUBIKEY)
     assert upstream.calls == 2
+
+
+@pytest.mark.usefixtures("redis")
+def test_the_list_is_fetched_from_a_checked_url_without_following_redirects(upstream: Upstream) -> None:
+    passkey_authenticator_manager.describe(YUBIKEY)
+
+    assert upstream.checked_urls == [URL]  # the guard saw the URL before anything was sent
+    assert upstream.options == {"timeout": passkey_authenticator_manager.FETCH_TIMEOUT, "stream": True, "allow_redirects": False}
+
+
+@pytest.mark.usefixtures("redis")
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:8080/combined_aaguid.json",
+        "http://169.254.169.254/latest/meta-data/",
+        "https://10.0.0.5/aaguids.json",
+        "http://[::1]/aaguids.json",
+        "http://[::ffff:192.168.1.10]/aaguids.json",
+        "https://user:secret@127.0.0.1/aaguids.json",
+        "file:///etc/passwd",
+        "ftp://198.51.100.7/aaguids.json",
+    ],
+)
+def test_a_list_url_that_is_not_public_is_never_fetched(
+    settings: Settings,
+    upstream: Upstream,
+    monkeypatch: pytest.MonkeyPatch,
+    url: str,
+) -> None:
+    """The setting must not turn core into a way to read what only the deployment can reach."""
+    monkeypatch.setattr(passkey_authenticator_manager, "assert_public_url", url_guard.assert_public_url)  # the real guard
+    settings.values[passkey_authenticator_manager.URL_SETTING] = url
+
+    assert passkey_authenticator_manager.describe(YUBIKEY) is None
+    assert upstream.calls == 0
+
+
+@pytest.mark.usefixtures("redis")
+def test_a_redirect_is_refused_and_not_followed(upstream: Upstream) -> None:
+    """Its target would be fetched without the check the configured URL went through."""
+    upstream.status = 302
+
+    assert passkey_authenticator_manager.describe(YUBIKEY) is None
+    assert upstream.calls == 1
+    assert upstream.bytes_served == 0
+
+
+@pytest.mark.usefixtures("redis")
+def test_a_document_over_the_size_limit_is_dropped_while_it_is_read(upstream: Upstream, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(passkey_authenticator_manager, "MAX_LIST_BYTES", 256 * 1024)
+    upstream.payload = {YUBIKEY: {"name": "x" * (4 * 1024 * 1024)}}
+
+    assert passkey_authenticator_manager.describe(YUBIKEY) is None
+    # not the whole document: reading stopped with the chunk that crossed the limit
+    assert upstream.bytes_served <= 256 * 1024 + 65536
+
+
+@pytest.mark.usefixtures("redis", "upstream")
+def test_a_document_up_to_the_size_limit_is_taken(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(passkey_authenticator_manager, "MAX_LIST_BYTES", len(json.dumps(UPSTREAM).encode()))
+
+    assert passkey_authenticator_manager.describe(YUBIKEY)["name"] == "YubiKey 5 Series"
 
 
 @pytest.mark.usefixtures("redis")

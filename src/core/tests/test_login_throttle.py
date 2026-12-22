@@ -140,15 +140,95 @@ def test_redis_outage_never_blocks_login(fake_redis: _FakeRedis, monkeypatch: py
     login_throttle.register_success("alice")  # must not raise
 
 
+def _directory(spelling: str, provider_id: int = 7) -> dict[str, str]:
+    """The counter of a name at an LDAP provider, as keyword arguments for the throttle."""
+    username, namespace = login_throttle.directory_login(provider_id, spelling)
+    return {"username": username, "namespace": namespace}
+
+
 @pytest.mark.usefixtures("fake_redis")
-def test_spellings_of_one_name_share_a_counter() -> None:
+def test_spellings_of_one_name_share_a_counter_at_a_directory() -> None:
     # An LDAP directory matches names regardless of case and surrounding spaces: each
     # spelling used to get its own five attempts.
     for spelling in ("Alice", "alice", " ALICE ", "alice\t", "AlIcE"):
-        login_throttle.register_failure(spelling)
+        login_throttle.register_failure(**_directory(spelling))
 
+    assert login_throttle.is_locked(**_directory("alice")) is True
+    assert login_throttle.check_lock(**_directory("Alice")) is False
+
+
+def test_local_names_that_differ_in_case_are_two_counters(fake_redis: _FakeRedis) -> None:
+    """Local user names are matched exactly: a sign-in as "Admin" used to clear the failures of "admin"."""
+    for _ in range(login_throttle.FAIL_THRESHOLD - 1):
+        login_throttle.register_failure("admin")
+
+    login_throttle.register_success("Admin")
+    login_throttle.register_success("  ADMIN ")
+
+    assert login_throttle._read("admin")[0] == login_throttle.FAIL_THRESHOLD - 1
+    login_throttle.register_failure("admin")
+    assert login_throttle.is_locked("admin") is True
+    assert login_throttle.check_lock("Admin") is True  # another account: its own five attempts
+    assert set(fake_redis.store) == {"login_fail:admin"}
+
+
+@pytest.mark.usefixtures("fake_redis")
+def test_a_directory_counter_is_apart_from_the_local_one_and_from_other_directories() -> None:
+    """A name at a directory is another credential than the local account of that name."""
+    for _ in range(login_throttle.FAIL_THRESHOLD):
+        login_throttle.register_failure(**_directory("Alice", provider_id=7))
+
+    assert login_throttle.is_locked(**_directory("alice", provider_id=7)) is True
+    assert login_throttle.is_locked("alice") is False
+    assert login_throttle.is_locked(**_directory("alice", provider_id=8)) is False
+
+    login_throttle.register_success("alice")  # a local sign-in, or one at another directory
+    login_throttle.register_success(**_directory("alice", provider_id=8))
+    assert login_throttle.is_locked(**_directory("alice", provider_id=7)) is True
+
+
+def test_no_local_name_reaches_the_counter_of_a_directory(fake_redis: _FakeRedis) -> None:
+    login_throttle.register_failure(**_directory("alice", provider_id=7))
+    directory_key = next(iter(fake_redis.store))
+
+    for name in ("ldap_login_fail:7:alice", "7:alice", ":7:alice", "alice"):
+        for namespace in (login_throttle.LOGIN, login_throttle.MFA, login_throttle.SIGNED_IN):
+            login_throttle.register_success(name, namespace=namespace)
+
+    assert directory_key in fake_redis.store
+
+
+@pytest.mark.usefixtures("fake_redis")
+def test_each_step_of_a_sign_in_has_a_counter_of_its_own() -> None:
+    """Failures at the password form lock the form only, wrong codes the second step only."""
+    for _ in range(login_throttle.FAIL_THRESHOLD):
+        login_throttle.register_failure("alice")
+
+    assert login_throttle.check_lock("alice") is False
+    assert login_throttle.check_lock("alice", namespace=login_throttle.MFA) is True
+
+    login_throttle.register_success("alice", namespace=login_throttle.MFA)  # clears its own counter only
     assert login_throttle.is_locked("alice") is True
-    assert login_throttle.check_lock("Alice") is False
+
+    login_throttle.register_success("alice")
+    for _ in range(login_throttle.FAIL_THRESHOLD):
+        login_throttle.register_failure("alice", namespace=login_throttle.MFA)
+
+    assert login_throttle.check_lock("alice") is True
+    assert login_throttle.check_lock("alice", namespace=login_throttle.MFA) is False
+    login_throttle.register_success("alice")
+    assert login_throttle.is_locked("alice", namespace=login_throttle.MFA) is True
+
+
+@pytest.mark.usefixtures("fake_redis")
+def test_account_names_that_differ_in_case_have_second_step_counters_of_their_own() -> None:
+    """The second step counts under the account's name: "Admin" completing it must not clear "admin"."""
+    for _ in range(login_throttle.FAIL_THRESHOLD - 1):
+        login_throttle.register_failure("admin", namespace=login_throttle.MFA)
+
+    login_throttle.register_success("Admin", namespace=login_throttle.MFA)
+
+    assert login_throttle._read("admin", login_throttle.MFA)[0] == login_throttle.FAIL_THRESHOLD - 1
 
 
 @pytest.mark.usefixtures("fake_redis")
