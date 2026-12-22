@@ -80,7 +80,7 @@
             class="mb-4"
         >
             <v-card-text>
-                <v-row dense>
+                <v-row density="compact">
                     <v-col
                         v-for="field in groupFields"
                         :key="field"
@@ -112,7 +112,7 @@
                 <v-row
                     v-for="(item, itemIndex) in group.attribute_group_items"
                     :key="`${item.id}-${itemIndex}`"
-                    dense
+                    density="compact"
                     class="ms-4"
                 >
                     <v-col

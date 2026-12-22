@@ -95,6 +95,10 @@
                 return
         }
         event.preventDefault()
+        // The key was the handle's. The list shortcuts listen for the same keys on window
+        // (ArrowRight opens the current item, ArrowLeft closes it, Home and End move through
+        // the list) and must not act on it as well.
+        event.stopPropagation()
     }
 </script>
 

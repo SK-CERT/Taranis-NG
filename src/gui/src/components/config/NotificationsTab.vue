@@ -11,7 +11,7 @@
             </v-card-title>
             <v-card-text>
                 <p class="text-body-2 text-medium-emphasis mb-2">{{ t('notification_channels.events_hint') }}</p>
-                <v-row dense>
+                <v-row density="compact">
                     <v-col
                         v-for="item in events"
                         :key="item.event"

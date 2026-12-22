@@ -275,6 +275,33 @@ describe('NewProductPreset', () => {
         ])
     })
 
+    it('says which channel each "Preselected" box is for', async () => {
+        const wrapper = await mountDialog()
+        wrapper.vm.openCreateDialog()
+        // One format to two channels, the second left out of publishing by default, and a channel
+        // that has been deleted since.
+        wrapper.vm.rows = [row(1, 1, ['mail-1', 'mail-2', 'gone'], OWN_LANGUAGE, { 'mail-2': false })]
+        await flushPromises()
+
+        const box = (id) => wrapper.find(`[data-test="delivery-default-${id}"]`)
+        const [first, second] = OPTIONS.channels
+        expect(box('mail-1').find('label').text()).toBe(first.name)
+        expect(box('mail-2').find('label').text()).toBe(second.name)
+        expect(box('gone').find('label').text()).toBe('gone')
+        // What a tick means is said once, above the boxes.
+        expect(
+            wrapper
+                .find('[data-test="delivery-defaults"]')
+                .text()
+                .match(/Preselected/g)
+        ).toHaveLength(1)
+        expect(box('mail-1').find('input').element.checked).toBe(true)
+        expect(box('mail-2').find('input').element.checked).toBe(false)
+
+        await box('mail-2').find('input').setValue(true)
+        expect(wrapper.vm.rows[0].default_checked).toEqual({ 'mail-1': true, 'mail-2': true, 'gone': true })
+    })
+
     it('asks for a format or the public web before saving', async () => {
         const wrapper = await mountDialog()
         wrapper.vm.openCreateDialog()
