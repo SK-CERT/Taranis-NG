@@ -177,6 +177,10 @@ def run_ansible(*, require: bool) -> bool | None:
         # --offline reads the cache that the syntax check just populated.
         "ANSIBLE_COLLECTIONS_PATH": str(REPO_ROOT / ".cache" / "ansible-collections"),
     }
+    if ansible_lint.is_file():
+        # ansible-lint runs ansible-playbook and friends from its own directory and warns
+        # ("PATH altered to include ...") when that directory is not on PATH yet.
+        env["PATH"] = os.pathsep.join([str(VENV_BIN), env.get("PATH", "")])
     lint_ok = (
         subprocess.run(
             [linter, "--offline", "playbooks/", "roles/"],
