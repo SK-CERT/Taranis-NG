@@ -797,7 +797,8 @@ class ReportItem(db.Model):
                 date_limit = date_limit.replace(hour=0, minute=0, second=0, microsecond=0)
 
             if filter["range"] == "WEEK":
-                date_limit = date_limit.replace(day=date_limit.day - date_limit.weekday(), hour=0, minute=0, second=0, microsecond=0)
+                # Monday of this week, which may lie in the month before: a day number below 1 is no date.
+                date_limit = (date_limit - timedelta(days=date_limit.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
 
             if filter["range"] == "MONTH":
                 date_limit = date_limit.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
