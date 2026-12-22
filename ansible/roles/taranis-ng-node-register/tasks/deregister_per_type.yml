@@ -19,7 +19,7 @@
     headers:
       Authorization: "Bearer {{ core_access_token }}"
     status_code: 200
-    validate_certs: "{{ register_validate_certs }}"
+    validate_certs: "{{ register_core_validate_certs }}"
   register: existing_nodes_result
   delegate_to: localhost
   become: false
@@ -45,7 +45,7 @@
     headers:
       Authorization: "Bearer {{ core_access_token }}"
     status_code: [200, 202, 204]
-    validate_certs: "{{ register_validate_certs }}"
+    validate_certs: "{{ register_core_validate_certs }}"
   register: node_delete_result
   delegate_to: localhost
   become: false

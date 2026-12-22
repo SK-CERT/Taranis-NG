@@ -29,7 +29,7 @@
     url: "{{ core_url }}/api/v1/isalive"
     method: GET
     status_code: [200]
-    validate_certs: "{{ register_validate_certs }}"
+    validate_certs: "{{ register_core_validate_certs }}"
     timeout: 10
   register: core_isalive
   delegate_to: localhost
@@ -46,6 +46,10 @@
       ({{ core_isalive.msg | default('HTTP ' ~ (core_isalive.status | default('?'))) }}).
       Start the stack on the Core host — `cd docker && docker compose up -d` —
       or correct core_url in group_vars/all.yml.
+      A certificate verification error means Core's certificate is not trusted
+      by this control host: give Core a real certificate or trust its own one
+      here; register_core_validate_certs: false turns the check off, and then
+      the admin password is sent to whoever answers.
       Running worker-remove.yml and Core is gone for good? Re-run with
       -e worker_deregister_node=false to skip Core and clean only the host.
   when: core_isalive.status | default(-1) != 200
@@ -59,7 +63,7 @@
       username: "{{ taranis_admin_user }}"
       password: "{{ taranis_admin_password }}"
     status_code: 200
-    validate_certs: "{{ register_validate_certs }}"
+    validate_certs: "{{ register_core_validate_certs }}"
   register: core_login_result
   delegate_to: localhost
   become: false

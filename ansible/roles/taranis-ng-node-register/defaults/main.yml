@@ -11,11 +11,22 @@ core_url: ""
 taranis_admin_user: ""
 taranis_admin_password: ""
 
-# Verify TLS on the registration + probe calls made from the control host.
+# Verify Core's TLS certificate on the calls this role makes to Core: the admin
+# login, which carries taranis_admin_password, and the node list/create/update/
+# delete calls, which carry the admin token and the node's api_key.
+#
+# Keep true. Without verification anyone on the path between the control host
+# and Core can pose as Core and read the admin password. Set false only for a
+# Core that still serves a self-signed certificate, on a network you trust —
+# better, add that certificate to the control host's trust store.
+register_core_validate_certs: true
+
+# Verify TLS on the probe of the worker made from the control host.
 # Leave false for worker_tls_mode: "selfsigned"; set true once the workers use
 # "acme" or "provided" certificates.
 #
-# This covers only the calls THIS role makes. Core's own probe runs inside the
-# core container against the requests trust store, so a self-signed worker
-# still needs its cert on the Core host — see docs/distributed-deployment.md.
+# This covers only the probe THIS role makes; the calls to Core follow
+# register_core_validate_certs above. Core's own probe runs inside the core
+# container against the requests trust store, so a self-signed worker still
+# needs its cert on the Core host — see docs/distributed-deployment.md.
 register_validate_certs: false

@@ -64,8 +64,10 @@ def saved(monkeypatch: pytest.MonkeyPatch) -> list:
         calls.append(("add", data))
         return HTTPStatus.OK
 
-    def update(node_id: str, data: dict) -> None:
+    def update(node_id: str, data: dict) -> HTTPStatus:
         calls.append(("update", node_id, data))
+        # As the manager does: the status the node answered with, which the endpoint now reads.
+        return HTTPStatus.OK
 
     monkeypatch.setattr(config_api.collectors_manager, "add_collectors_node", add)
     monkeypatch.setattr(config_api.collectors_manager, "update_collectors_node", update)

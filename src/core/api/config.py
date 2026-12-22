@@ -130,6 +130,27 @@ def _delete_failed(msg: str, ex: Exception) -> tuple[dict, HTTPStatus]:
     return {"error": msg}, status
 
 
+def _node_refused(status: int) -> tuple[dict, int] | None:
+    """The answer to an update of a node that was not saved; None when it was.
+
+    Before a node is stored it is asked what it offers (its collectors, presenters, publishers
+    or bots). Any answer but 200 - a wrong key, an error behind its proxy - leaves the stored
+    node as it was. The update endpoints answered 200 all the same, and the dialog closed as if
+    the change had been saved. The node's status is passed on, as the create endpoints do,
+    unless it is no error status at all.
+
+    Args:
+        status (int): What the node answered, as its manager returns it.
+
+    Returns:
+        (dict, int) | None: The error with its status, or None for a node that was saved.
+    """
+    if status == HTTPStatus.OK:
+        return None
+    answer = status if status >= HTTPStatus.BAD_REQUEST else HTTPStatus.BAD_GATEWAY
+    return {"error": f"The node answered HTTP {int(status)}, the change was not saved"}, answer
+
+
 class DictionariesReloadResource(Resource):
     """Dictionaries reload API endpoint."""
 
@@ -2163,13 +2184,14 @@ class CollectorsNodeResource(Resource):
         if reason is not None:
             return {"error": f"Allowed internal targets: {reason}"}, HTTPStatus.BAD_REQUEST
         try:
-            collectors_manager.update_collectors_node(node_id, request.json)
+            status = collectors_manager.update_collectors_node(node_id, request.json)
         except StoredSecretError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update collectors node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        return _node_refused(status)
 
     @auth_required("CONFIG_COLLECTORS_NODE_DELETE")
     def delete(self, node_id: int) -> tuple[dict, HTTPStatus]:
@@ -3218,13 +3240,14 @@ class PresentersNodeResource(Resource):
             (dict, HTTPStatus): The result of the update
         """
         try:
-            presenters_manager.update_presenters_node(node_id, request.json)
+            status = presenters_manager.update_presenters_node(node_id, request.json)
         except StoredSecretError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update presenters node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        return _node_refused(status)
 
     @auth_required("CONFIG_PRESENTERS_NODE_DELETE")
     def delete(self, node_id: int) -> tuple[dict, HTTPStatus] | None:
@@ -3282,13 +3305,14 @@ class PublishersNodeResource(Resource):
             (dict, HTTPStatus): The result of the update
         """
         try:
-            publishers_manager.update_publishers_node(node_id, request.json)
+            status = publishers_manager.update_publishers_node(node_id, request.json)
         except StoredSecretError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update publishers node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        return _node_refused(status)
 
     @auth_required("CONFIG_PUBLISHERS_NODE_DELETE")
     def delete(self, node_id: int) -> tuple[dict, HTTPStatus] | None:
@@ -3408,13 +3432,14 @@ class BotsNodeResource(Resource):
             (dict, HTTPStatus): The result of the update
         """
         try:
-            bots_manager.update_bots_node(node_id, request.json)
+            status = bots_manager.update_bots_node(node_id, request.json)
         except StoredSecretError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = "Could not update bots node"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        return _node_refused(status)
 
     @auth_required("CONFIG_BOTS_NODE_DELETE")
     def delete(self, node_id: str) -> tuple[dict, HTTPStatus] | None:
