@@ -15,7 +15,7 @@ dependencies = [
     "gunicorn==27.0.1",
     "marshmallow==4.4.0",
     "pysocks==1.7.1",
-    "pysequoia==0.1.36",
+    "pysequoia==0.1.37",
     "python-dateutil==4.0.0",
     "python-dotenv==1.2.4",
     "regex==2026.12.10",
