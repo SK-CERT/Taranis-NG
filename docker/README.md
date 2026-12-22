@@ -279,6 +279,16 @@ Check it worked in the GUI, under *Configuration → Application Settings → Ro
 | `DB_POOL_RECYCLE`    | Maximum pooled-connection age          | `300`                 |
 | `DB_POOL_TIMEOUT`    | Pool connection timeout                | `30`                  |
 | `GUNICORN_WORKERS`   | Gunicorn worker count                  | `AUTO`                |
+| `TARANIS_NG_MAX_CONTENT_LENGTH` | Largest request body Core reads, in bytes | `104857600` |
+
+`TARANIS_NG_MAX_CONTENT_LENGTH` is optional: without it the limit is 100 MB
+(`104857600`). A request with a larger body is answered with `413 Request Entity
+Too Large` before the body is read. Raise it if the attachments, imports or
+collector batches of your deployment are larger. The sign-in endpoints
+(`/api/v1/auth/`) read 64 KB at most, and the endpoint that takes a SAML
+response about 4 MB, however large this is set. The bundled
+`docker-compose.yml` does not pass the variable on; set it under
+`services.core.environment` in `docker-compose.override.yml`.
 
 | Secret file             | Description                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------- |
