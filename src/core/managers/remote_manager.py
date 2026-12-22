@@ -9,7 +9,6 @@ if TYPE_CHECKING:
 
 import json
 import threading
-import time
 from http import HTTPStatus
 
 import requests
@@ -23,6 +22,12 @@ from model.report_item import ReportItem
 from remote.remote_api import RemoteApi
 
 event_handlers = {}
+
+# A connection that fails is tried again after this many seconds, then after twice as long each
+# time, up to the cap: a peer restarting behind its proxy is back within seconds, and one that
+# stays away is asked every five minutes for as long as its node is enabled.
+RETRY_DELAY_SECONDS = 5
+MAX_RETRY_DELAY_SECONDS = 300
 
 
 class EventThread(threading.Thread):
@@ -39,14 +44,51 @@ class EventThread(threading.Thread):
         """
         threading.Thread.__init__(self)
         self.remote_node = remote_node
+        # Read here, where the node's session is open; the thread reads the node again itself.
+        self.node_id = remote_node.id
         self.event_handler = event_handler
 
+    def _enabled_node(self) -> RemoteNode | None:
+        """The node as it is stored now, or None when it was deleted, switched off or disconnected.
+
+        Read before every connection, in a session of this thread. The object the listener was
+        started with belongs to the session of whoever started it: once that session commits
+        again and closes, its values cannot be read any more, and every later connection would
+        fail on it. Reading it again also ends the listener with its node, and gives a listener
+        that lives for weeks the URL, key and event id as they are now.
+
+        Returns:
+            RemoteNode | None: The node, detached with its values loaded, or None.
+        """
+        with EventThread.app.app_context():
+            node = RemoteNode.find(self.node_id)
+            # Without an event id the node is not connected (the peer disconnected it, or the
+            # connection was never made): no event could be told to be meant for it.
+            if node is None or not node.enabled or not node.event_id:
+                return None
+            # Read by this thread long after this application context is gone.
+            db.session.expunge(node)
+            return node
+
     def run(self) -> None:
-        """Run the thread to listen for SSE events and handle them accordingly."""
-        attempt = 1
-        retries = 3
-        while not self.event_handler.is_set() and attempt <= retries:
+        """Run the thread to listen for SSE events and handle them accordingly.
+
+        The listener lasts as long as its node is enabled: a connection that cannot be made, an
+        answer other than 200 and a stream that drops are tried again, after a wait that grows up
+        to MAX_RETRY_DELAY_SECONDS. It ends when it is told to (``event_handler``), when the peer
+        disconnects the node, and when the node was deleted or switched off.
+        """
+        # The wait before the next connection; none before the first.
+        delay = 0
+        while not self.event_handler.wait(delay):
+            # What a failure of this connection will wait: twice the last wait, within the two bounds.
+            delay = min(max(delay * 2, RETRY_DELAY_SECONDS), MAX_RETRY_DELAY_SECONDS)
             try:
+                node = self._enabled_node()
+                if node is None:
+                    logger.info(f"SSE listener of remote node {self.node_id} ends: the node was deleted, disabled or disconnected.")
+                    return
+                self.remote_node = node
                 response = requests.get(
                     self.remote_node.events_url + "?channel=remote",
                     headers={
@@ -62,9 +104,14 @@ class EventThread(threading.Thread):
                     logger.error(
                         f"SSE connection to '{self.remote_node.events_url}' failed, Code: {response.status_code}, Response: {response_text}",
                     )
-                    return
+                    # Not the end of the listener: a peer restarting behind its proxy answers
+                    # 502 or 503 for a moment.
+                    continue
+                # Connected: whatever ends this stream is a new failure, tried again after the short wait.
+                delay = RETRY_DELAY_SECONDS
                 client = sseclient.SSEClient(response)
                 for event in client.events():
+                    # Told to stop while the stream was open (the peer sends a heartbeat every few seconds).
                     if self.event_handler.is_set():
                         return
                     try:
@@ -73,7 +120,10 @@ class EventThread(threading.Thread):
                         if event.event == "remote_access_disconnect":
                             if self.remote_node.event_id in data:
                                 with EventThread.app.app_context():
-                                    self.remote_node.disconnect()
+                                    # The stored node: this thread's copy belongs to no session.
+                                    stored_node = RemoteNode.find(self.node_id)
+                                    if stored_node is not None:
+                                        stored_node.disconnect()
                                 return
 
                         elif (
@@ -124,12 +174,9 @@ class EventThread(threading.Thread):
                         logger.exception(f"SSE processing failed: {ex}")
 
             except Exception as ex:
-                logger.warning(f"Waiting for connection to SSE: {ex}. Attempt {attempt} of {retries}.")
+                logger.warning(f"Waiting for connection to SSE: {ex}. Next attempt in {delay} seconds.")
 
-            time.sleep(5)
-            attempt += 1
-
-        logger.error("Could not connect to SSE.")
+        logger.info(f"SSE listener of remote node {self.node_id} was stopped.")
 
 
 def connect_to_events(remote_node: RemoteNode) -> None:
@@ -140,6 +187,9 @@ def connect_to_events(remote_node: RemoteNode) -> None:
     """
     event_handler = threading.Event()
     event_thread = EventThread(remote_node, event_handler)
+    # One listener a node: connecting again replaces the listener, which no longer ends by itself
+    # and would handle every event a second time.
+    disconnect_from_events(remote_node)
     event_handlers[remote_node.id] = event_handler
     event_thread.start()
 
@@ -164,6 +214,8 @@ def connect_to_node(node_id: int) -> tuple[dict, HTTPStatus]:
         tuple: A tuple containing the access information and status code.
     """
     remote_node = RemoteNode.find(node_id)
+    if remote_node is None:
+        return {"error": "Remote node not found"}, HTTPStatus.NOT_FOUND
     access_info, status_code = RemoteApi(remote_node.remote_url, remote_node.api_key).connect()
     if status_code == HTTPStatus.OK:
         remote_node.connect(access_info)
@@ -205,6 +257,8 @@ def disconnect_from_node(node_id: int) -> None:
     remote_node = RemoteNode.find(node_id)
     if remote_node is None:
         return
+    # The node is switched off or deleted: its listener in this process ends now, not when its
+    # stream next drops.
     disconnect_from_events(remote_node)
     if remote_node.remote_url and remote_node.api_key:
         RemoteApi(remote_node.remote_url, remote_node.api_key).disconnect()
