@@ -35,6 +35,10 @@ if TYPE_CHECKING:
     from flask_restful import Api
 
 MAX_FIELD = 255
+# The column of the CNA short name is shorter (CveServicesAccount.short_name); a longer one failed in the database.
+MAX_SHORT_NAME = 64
+# The digits of the longest number read from a request (what a 64-bit integer holds).
+MAX_NUMBER_DIGITS = 18
 
 
 def _json() -> dict:
@@ -52,8 +56,10 @@ def _cve_form(data: object) -> tuple[dict, str | None]:
     }
     if form["environment"] not in CVE_ENVIRONMENTS:
         return form, f"The environment is one of: {', '.join(CVE_ENVIRONMENTS)}"
-    if len(form["short_name"]) > MAX_FIELD or len(form["username"]) > MAX_FIELD:
-        return form, "The CNA short name and the user are at most 255 characters"
+    if len(form["short_name"]) > MAX_SHORT_NAME:
+        return form, f"The CNA short name is at most {MAX_SHORT_NAME} characters"
+    if len(form["username"]) > MAX_FIELD:
+        return form, f"The user is at most {MAX_FIELD} characters"
     return form, None
 
 
@@ -64,7 +70,9 @@ def _gna_form(data: object) -> tuple[dict, str | None]:
     number = None
     if raw_number not in (None, ""):
         text = str(raw_number).strip()
-        if not text.isdigit():
+        # ASCII digits, and no more than a number has: isdigit() alone is also true for characters
+        # such as "²", and int() refuses those as it refuses thousands of digits.
+        if not (text.isascii() and text.isdigit() and len(text) <= MAX_NUMBER_DIGITS):
             return {}, "The GNA number is a whole number"
         number = int(text)
     conformance = data.get("conformance")

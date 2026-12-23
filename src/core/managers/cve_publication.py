@@ -30,8 +30,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
+from uuid import uuid4
 
 from managers import cve_services, gcve_publication
+from managers.cache_manager import redis_client
 from managers.cve_services import Credentials, CveServicesError
 from managers.db_manager import db
 from managers.log_manager import logger
@@ -47,6 +49,11 @@ CVE_FIELD = "cve"
 CONTAINER_POINTER = "definitions/cnaPublishedContainer"
 # A placeholder for checking a container before the CNA's UUID is known: only its form matters.
 _CHECK_ORG_UUID = "00000000-0000-4000-8000-000000000000"
+# One request at a time reserves a CVE ID for a report (the key ends with the report's id). The
+# lock outlives the call to CVE Services (see cve_services.TIMEOUT) and goes by itself if the
+# request dies.
+RESERVE_LOCK_KEY = "cve:reserve:lock:"
+RESERVE_LOCK_TTL_SECONDS = 120
 
 
 class CvePublicationError(ValueError):
@@ -201,19 +208,35 @@ def can_get_cve(report_item: ReportItem) -> str | None:
 def reserve(report_item: ReportItem, credentials: Credentials, now: datetime | None = None) -> CveAssignment:
     """Reserve a CVE ID for the report and write it into its CVE field (committed).
 
+    One request at a time: whether the report has a CVE ID is asked before CVE Services is, and
+    the answer is stored after. Two requests at once would both find it without one and each get
+    an ID; a report holds one live ID, so the second could not be stored and would stay reserved
+    at CVE Services, on the CNA's quota, for nothing.
+
     Raises:
-        CvePublicationError: When the report cannot get one.
+        CvePublicationError: When the report cannot get one, or another request is reserving one for it.
         CveServicesError: When CVE Services refuses.
     """
-    reason = can_get_cve(report_item)
-    if reason is not None:
-        raise CvePublicationError(reason)
-    now = now or datetime.now(UTC)
-    cve_id = cve_services.reserve(credentials, now.year)
-    assignment = CveAssignment.reserve(report_item, cve_id, now)
-    _set_cve_field(report_item, cve_id)
-    _touch_gcve_record(report_item)
-    db.session.commit()
+    lock_key = f"{RESERVE_LOCK_KEY}{report_item.id}"
+    token = uuid4().hex
+    if not redis_client.set(lock_key, token, nx=True, ex=RESERVE_LOCK_TTL_SECONDS):
+        msg = "a CVE ID is being reserved for it right now"
+        raise CvePublicationError(msg)
+    try:
+        # What a request before this one reserved, and committed after this one read the report.
+        db.session.expire(report_item, ["cve_assignments"])
+        reason = can_get_cve(report_item)
+        if reason is not None:
+            raise CvePublicationError(reason)
+        now = now or datetime.now(UTC)
+        cve_id = cve_services.reserve(credentials, now.year)
+        assignment = CveAssignment.reserve(report_item, cve_id, now)
+        _set_cve_field(report_item, cve_id)
+        _touch_gcve_record(report_item)
+        db.session.commit()
+    finally:
+        if redis_client.get(lock_key) == token.encode():
+            redis_client.delete(lock_key)
     logger.info(f"CVE ID {cve_id} reserved for report item {report_item.id}")
     return assignment
 
@@ -356,11 +379,14 @@ def problems(report_item: ReportItem, org_uuid: str | None = None) -> list[str]:
     return [f"record: {message}" for message in gcve_publication.schema_errors(container, pointer=CONTAINER_POINTER)]
 
 
-def _send_record(credentials: Credentials, report_item: ReportItem, assignment: CveAssignment, org_uuid: str) -> None:
+def _send_record(credentials: Credentials, report_item: ReportItem, assignment: CveAssignment, org_uuid: str) -> dict:
     """Send a report's record: published for a reserved ID, updated for a published one.
 
     A reserved ID whose record CVE Services has already (an earlier publication went through, its
     answer lost) is updated instead.
+
+    Returns:
+        dict: The CNA container that was sent.
 
     Raises:
         CveServicesError: When CVE Services refuses the record.
@@ -384,6 +410,21 @@ def _send_record(credentials: Credentials, report_item: ReportItem, assignment: 
             raise
         logger.info(f"CVE record {assignment.cve_id} is published at CVE Services already: it is updated instead")
         cve_services.update(credentials, assignment.cve_id, container)
+    return container
+
+
+def _edited_since(report_item: ReportItem, assignment: CveAssignment, org_uuid: str, sent: dict) -> bool:
+    """Whether the report says something else by now than the record that was sent.
+
+    Asked after the commit that follows a send, when the session reads the report again: an edit
+    saved while CVE Services was answering is in the report but not in the record. Its own note
+    (``CveAssignment.changed``) does not tell: it is older than the moment the record counts as
+    sent, and an edit during the first publication leaves none at all.
+    """
+    try:
+        return cna_container(report_item, assignment, org_uuid) != sent
+    except gcve_publication.RecordProblemError:
+        return True
 
 
 def _label(report_item: ReportItem) -> str:
@@ -430,7 +471,7 @@ def publish(report_items: list[ReportItem]) -> list[str]:
                 assignment = reserve(item, account_credentials)
             if assignment.state != RESERVED and not (assignment.out_of_date or assignment.date_submitted is None):
                 continue
-            _send_record(account_credentials, item, assignment, uuid)
+            container = _send_record(account_credentials, item, assignment, uuid)
         except (CveServicesError, CvePublicationError) as error:
             if assignment is not None:
                 assignment.failed(str(error))
@@ -441,6 +482,11 @@ def publish(report_items: list[ReportItem]) -> list[str]:
         db.session.commit()
         sent.append(assignment.cve_id)
         logger.info(f"CVE record {assignment.cve_id} sent to CVE Services")
+        if _edited_since(item, assignment, uuid, container):
+            # Edited during the send: the record is out of date already, and the next publication sends it again.
+            assignment.changed()
+            db.session.commit()
+            logger.info(f"CVE record {assignment.cve_id} is out of date: its report was edited while it was sent")
 
     if failed:
         done = f" Sent: {', '.join(sent)}." if sent else ""

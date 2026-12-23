@@ -314,17 +314,45 @@ def test_the_reserved_cve_field_stays_until_the_id_is_rejected() -> None:
 # -- reserving, publishing, rejecting ------------------------------------------------------
 
 
+class _Locks:
+    """The Redis commands the reservation lock uses, over a dict."""
+
+    def __init__(self) -> None:
+        self.held: dict[str, bytes] = {}
+        self.lifetimes: dict[str, int | None] = {}
+
+    def set(self, key: str, value: str, *, nx: bool = False, ex: int | None = None) -> bool | None:
+        if nx and key in self.held:
+            return None
+        self.held[key] = value.encode()
+        self.lifetimes[key] = ex
+        return True
+
+    def get(self, key: str) -> bytes | None:
+        return self.held.get(key)
+
+    def delete(self, key: str) -> None:
+        self.held.pop(key, None)
+
+
 @pytest.fixture
 def service(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     """A fake CVE Services behind the client functions, the account, and a stubbed session.
 
     ``refuse`` holds the IDs whose every call is refused, or ``(call, ID)`` pairs for one call;
-    ``upstream`` where an ID stands at CVE Services when asked (RESERVED unless set).
+    ``upstream`` where an ID stands at CVE Services when asked (RESERVED unless set). ``during``
+    runs while CVE Services answers a call (given the call's name): what other requests do meanwhile.
+    ``locks`` are the reservation locks held, ``read_again`` what the session was told to read again.
     """
-    state = SimpleNamespace(calls=[], refuse=set(), upstream={}, next_id=1234, commits=0)
+    state = SimpleNamespace(calls=[], refuse=set(), upstream={}, next_id=1234, commits=0, during=None, locks=_Locks(), read_again=[])
+
+    def meanwhile(name: str) -> None:
+        if state.during is not None:
+            state.during(name)
 
     def reserve(_credentials: Credentials, year: int) -> str:
         state.calls.append(("reserve", year))
+        meanwhile("reserve")
         cve_id = f"CVE-{year}-{state.next_id}"
         state.next_id += 1
         return cve_id
@@ -335,6 +363,7 @@ def service(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
             if cve_id in state.refuse or (name, cve_id) in state.refuse:
                 msg = f"{cve_id} refused"
                 raise CveServicesError(msg, 400)
+            meanwhile(name)
 
         return run
 
@@ -373,7 +402,12 @@ def service(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     def commit() -> None:
         state.commits += 1
 
+    def expire(instance: object, attribute_names: list[str] | None = None) -> None:
+        state.read_again.append((instance, attribute_names))
+
     monkeypatch.setattr(db.session, "commit", commit)
+    monkeypatch.setattr(db.session, "expire", expire)
+    monkeypatch.setattr(cve_publication, "redis_client", state.locks)
     return state
 
 
@@ -411,6 +445,127 @@ def test_reserving_writes_the_id_into_the_cve_field(service: SimpleNamespace) ->
     assert report.gcve_touched == [True]
     with pytest.raises(CvePublicationError, match="it has the CVE ID CVE-2026-1234"):
         cve_publication.reserve(report, cve_publication.credentials(ORGANIZATION))
+
+
+def test_two_requests_at_once_reserve_one_id(service: SimpleNamespace) -> None:
+    """Both found the report without a CVE ID; the second ID could not be stored and stayed on the CNA's quota."""
+    report = _cvd()
+    second: list[str] = []
+
+    def second_request(_call: str) -> None:
+        # While CVE Services answers the first request, a second one asks for the same report.
+        service.during = None
+        with pytest.raises(CvePublicationError) as refusal:
+            cve_publication.reserve(report, cve_publication.credentials(ORGANIZATION), MOMENT)
+        second.append(str(refusal.value))
+
+    service.during = second_request
+
+    assignment = cve_publication.reserve(report, cve_publication.credentials(ORGANIZATION), MOMENT)
+
+    assert second == ["a CVE ID is being reserved for it right now"]
+    assert service.calls == [("reserve", 2026)]
+    assert (assignment.cve_id, service.commits) == ("CVE-2026-1234", 1)
+    # The lock is the report's, outlives CVE Services' timeout, and is given back.
+    assert service.locks.lifetimes == {"cve:reserve:lock:7": cve_publication.RESERVE_LOCK_TTL_SECONDS}
+    assert sum(cve_services.TIMEOUT) < cve_publication.RESERVE_LOCK_TTL_SECONDS
+    assert service.locks.held == {}
+
+
+def test_a_request_that_read_the_report_before_the_other_reserved_reserves_nothing(
+    service: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report = _cvd()
+    other = CveAssignment(cve_id="CVE-2026-1111", state=RESERVED, date_reserved=MOMENT)
+
+    def read_again(instance: SimpleNamespace, attribute_names: list[str]) -> None:
+        # The session reads the report's CVE IDs again: the other request has committed one since.
+        assert (instance, attribute_names) == (report, ["cve_assignments"])
+        instance.cve_assignment = other
+
+    monkeypatch.setattr(db.session, "expire", read_again)
+
+    with pytest.raises(CvePublicationError, match="it has the CVE ID CVE-2026-1111"):
+        cve_publication.reserve(report, cve_publication.credentials(ORGANIZATION), MOMENT)
+
+    assert service.calls == []
+    assert service.locks.held == {}
+
+
+def test_a_refused_reservation_gives_the_lock_back(service: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
+    report = _cvd()
+
+    def refuse(_credentials: Credentials, _year: int) -> str:
+        message = "quota exceeded"
+        raise CveServicesError(message, 403)
+
+    reserve = cve_services.reserve
+    monkeypatch.setattr(cve_services, "reserve", refuse)
+    with pytest.raises(CveServicesError, match="quota exceeded"):
+        cve_publication.reserve(report, cve_publication.credentials(ORGANIZATION), MOMENT)
+    assert service.locks.held == {}
+
+    monkeypatch.setattr(cve_services, "reserve", reserve)
+    assert cve_publication.reserve(report, cve_publication.credentials(ORGANIZATION), MOMENT).cve_id == "CVE-2026-1234"
+
+
+def test_a_lock_another_request_holds_by_now_is_left_alone(service: SimpleNamespace) -> None:
+    report = _cvd()
+
+    def taken_over(_call: str) -> None:
+        # CVE Services took longer than the lock lives: it expired, and another request holds it now.
+        service.locks.held["cve:reserve:lock:7"] = b"another-request"
+
+    service.during = taken_over
+
+    cve_publication.reserve(report, cve_publication.credentials(ORGANIZATION), MOMENT)
+
+    assert service.locks.held == {"cve:reserve:lock:7": b"another-request"}
+
+
+def test_publishing_a_report_another_request_reserves_for_fails_only_that_report(service: SimpleNamespace) -> None:
+    held, free = _cvd(), _cvd(id=8, title="Second")
+    service.locks.held["cve:reserve:lock:7"] = b"another-request"
+
+    with pytest.raises(CvePublicationError) as refused:
+        cve_publication.publish([held, free])
+
+    assert "Login bypass: a CVE ID is being reserved for it right now" in str(refused.value)
+    assert "Sent: CVE-2026-1234." in str(refused.value)
+    assert [call[0] for call in service.calls] == ["reserve", "publish"]
+    assert (held.cve_assignment, free.cve_assignment.state) == (None, PUBLISHED)
+
+
+@pytest.mark.parametrize("call", ["publish", "update"])
+def test_a_report_edited_while_its_record_is_sent_stays_out_of_date(service: SimpleNamespace, call: str) -> None:
+    """The record sent says what the report said before the call; stamped after it, it passed for up to date."""
+    report = _cvd()
+    if call == "update":
+        cve_publication.publish([report])
+        report.cve_assignment.changed(report.cve_assignment.date_submitted + timedelta(microseconds=1))
+
+    def edited(name: str) -> None:
+        if name == call:
+            # Another request saves an edit while CVE Services answers. During a first publication
+            # the edit leaves no note: the ID is not published yet.
+            report.title = "Login bypass in the portal"
+            report.cve_assignment.changed()
+
+    service.during = edited
+
+    assert cve_publication.publish([report]) == ["CVE-2026-1234"]
+
+    sent = service.calls[-1]
+    assert (sent[0], sent[2]["title"]) == (call, "Login bypass")
+    assignment = report.cve_assignment
+    assert assignment.state == PUBLISHED
+    assert assignment.out_of_date
+    # So the next publication sends the edit.
+    service.during = None
+    assert cve_publication.publish([report]) == ["CVE-2026-1234"]
+    assert (service.calls[-1][0], service.calls[-1][2]["title"]) == ("update", "Login bypass in the portal")
+    assert not assignment.out_of_date
 
 
 def test_publishing_reserves_publishes_and_later_sends_only_changes(service: SimpleNamespace) -> None:

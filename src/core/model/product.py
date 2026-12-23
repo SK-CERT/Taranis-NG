@@ -708,6 +708,36 @@ class Product(db.Model):
             page = page.options(orm.selectinload(cls.report_items), orm.selectinload(cls.user))
         return page.all(), total
 
+    @staticmethod
+    def _complete_report(report_item_id: int, final_state_id: int, user: User) -> None:
+        """Put a report into its FINAL state for the cascades below, with all that follows a change of state.
+
+        What follows is what the Analyze API does after any update of a report (see api.analyze,
+        ``ReportItemResource.put``): a completed report is matched with the assets, the public webs
+        showing it load it again, and the clients that have it open and the remote nodes are told.
+
+        Args:
+            report_item_id: The report.
+            final_state_id: The FINAL state of reports.
+            user: The user whose change of the product completes it.
+        """
+        from managers import asset_manager, public_web_manager  # noqa: PLC0415 - the managers import the models
+        from managers.sse_manager import sse_manager  # noqa: PLC0415
+
+        modified, data = ReportItem.update_report_item(report_item_id, {"update": True, "state_id": final_state_id}, user)
+        if modified is not True:
+            return
+        try:
+            updated_report_item = ReportItem.find(report_item_id)
+            asset_manager.report_item_changed(updated_report_item)
+            public_web_manager.report_item_changed(report_item_id)
+            sse_manager.report_item_updated(data)
+            sse_manager.remote_access_report_items_updated(updated_report_item.report_item_type_id)
+        except Exception as error:
+            # The report is completed; the cascade goes on to the product's other reports.
+            db.session.rollback()
+            logger.exception(f"Report item {report_item_id} was completed with its product, but not followed up: {error}")
+
     @classmethod
     def _auto_complete_reports_on_publish(cls, product_id: int, new_state_id: int, user: User) -> None:
         """Auto-complete non-FINAL reports when product is published.
@@ -748,8 +778,7 @@ class Product(db.Model):
                 # Check if this report is in a non-FINAL state
                 if not StateManager.is_final_state(report_item.state_id, StateEntityTypeEnum.REPORT_ITEM.value):
                     # Update the report to FINAL state
-                    update_data = {"update": True, "state_id": final_state.id}
-                    ReportItem.update_report_item(report_item.id, update_data, user)
+                    cls._complete_report(report_item.id, final_state.id, user)
 
         except Exception as error:
             logger.exception(f"Failed to auto-complete reports on product publish: {error}")
@@ -802,8 +831,7 @@ class Product(db.Model):
                 if not report_item:
                     continue
                 if not StateManager.is_final_state(report_item.state_id, StateEntityTypeEnum.REPORT_ITEM.value):
-                    update_data = {"update": True, "state_id": final_state.id}
-                    ReportItem.update_report_item(report_item.id, update_data, user)
+                    cls._complete_report(report_item.id, final_state.id, user)
 
         except Exception as error:
             logger.exception(f"Failed to auto-complete newly-added reports on product update: {error}")
@@ -895,12 +923,15 @@ class Product(db.Model):
             ValueError: If ``tag_ids`` names a tag that cannot be put on products, or the
                 language is one the product is already translated into.
         """
-        # Left out, the tags stay as they are.
-        tag_ids = Tag.assignable(StateEntityTypeEnum.PRODUCT.value, product_data["tag_ids"]) if "tag_ids" in product_data else None
+        original_product = Product.find(product_id)
+        # Left out, the tags stay as they are. Those the product carries are kept without being
+        # asked about: one switched off since must not stand in the way of every save.
+        tag_ids = None
+        if "tag_ids" in product_data:
+            tag_ids = Tag.assignable(StateEntityTypeEnum.PRODUCT.value, product_data["tag_ids"], kept=original_product.tag_ids)
         product_schema = NewProductSchema()
         product = product_schema.load(product_data)
 
-        original_product = Product.find(product_id)
         # Before anything with side effects (GCVE/CVE publication below): no report the user may not read.
         # Reports kept are not asked about only while the product stays in its product preset:
         # moved to another, they would be rendered by its templates and sent to its channels.
@@ -913,7 +944,15 @@ class Product(db.Model):
         # Before anything changes: published GCVE records must stay in the feed, and the reports
         # of a GCVE Advisory being published must make valid records. A CVE Record being published,
         # or saved while published, sends its new and changed records to CVE Services.
-        cls.check_gcve_records_kept(original_product, product.state_id, product.product_preset_id, list(product.report_items))
+        cls.check_gcve_records_kept(
+            original_product,
+            product.state_id,
+            product.product_preset_id,
+            list(product.report_items),
+            # Left out of the edit, they stay as stored (see below).
+            product.public_web_enabled if product.public_web_enabled_given else None,
+            product.public_web_ids if product.public_webs_given else None,
+        )
         cls.publish_gcve_records(product.state_id, product.product_preset_id, list(product.report_items))
         cls.publish_cve_records(product.state_id, product.product_preset_id, list(product.report_items))
         old_state_id = original_product.state_id
@@ -980,18 +1019,70 @@ class Product(db.Model):
             query = query.filter(cls.id != product_id)
         return {report_item_id for (report_item_id,) in query.all()}
 
+    @staticmethod
+    def _gcve_web_ids(public_web_enabled: bool, public_web_ids: Collection[int], organization_ids: Collection[int | None]) -> set[int]:
+        """The webs whose feed has the records of a published GCVE Advisory, as far as the advisory decides.
+
+        Args:
+            public_web_enabled: Whether the advisory is on the public web at all.
+            public_web_ids: The webs it is limited to (empty: every one).
+            organization_ids: The organizations of its reports; a web publishes the records of one.
+
+        Returns:
+            set[int]: Of the webs that publish these organizations' GCVE records, the ones the advisory is shown on.
+        """
+        if not public_web_enabled:
+            return set()
+        publishing = {web.id for web in PublicWeb.query.all() if web.gcve_enabled and web.gcve_organization_id in organization_ids}
+        return publishing & set(public_web_ids) if public_web_ids else publishing
+
     @classmethod
-    def check_gcve_records_kept(cls, product: Product, state_id: int | None, product_preset_id: int | None, report_items: list) -> None:
+    def _served_elsewhere(cls, product_id: int | None, report_item_ids: Collection[int]) -> dict[int, set[int]]:
+        """Per report, the webs whose feed has its record through other published GCVE Advisories."""
+        published_id = cls._published_state_id()
+        served: dict[int, set[int]] = {}
+        if published_id is None or not report_item_ids:
+            return served
+        holds_one = exists().where(ProductReportItem.product_id == cls.id, ProductReportItem.report_item_id.in_(list(report_item_ids)))
+        query = (
+            cls.query.join(ProductPreset, ProductPreset.id == cls.product_preset_id)
+            .filter(cls.state_id == published_id, ProductPreset.system_key == GCVE_PRESET_KEY)
+            .filter(holds_one)
+        )
+        if product_id is not None:
+            query = query.filter(cls.id != product_id)
+        for other in query.all():
+            organization_ids = {getattr(item, "organization_id", None) for item in other.report_items}
+            webs = cls._gcve_web_ids(other.public_web_enabled, other.public_web_ids, organization_ids)
+            for item in other.report_items:
+                if item.id in report_item_ids:
+                    served.setdefault(item.id, set()).update(webs)
+        return served
+
+    @classmethod
+    def check_gcve_records_kept(
+        cls,
+        product: Product,
+        state_id: int | None,
+        product_preset_id: int | None,
+        report_items: list,
+        public_web_enabled: bool | None = None,
+        public_web_ids: Collection[int] | None = None,
+    ) -> None:
         """Refuse a change that would take a published GCVE record out of the feed.
 
         A published GCVE Advisory keeps the published records it holds, unless another published
-        GCVE Advisory holds them too; withdrawing a record is done with its record type.
+        GCVE Advisory holds them too; withdrawing a record is done with its record type. Nor does
+        it leave a web whose feed has its records - taken off the public web, or limited to other
+        webs - unless another published GCVE Advisory has them in that web's feed.
 
         Args:
             product: The product as it is stored.
             state_id: Its state after the change (None: deleted).
             product_preset_id: Its product preset after the change.
             report_items: Its reports after the change.
+            public_web_enabled: Whether it is on the public web after the change (None: as stored).
+            public_web_ids: The webs it is limited to after the change (None: as stored).
 
         Raises:
             GcveRecordsHeldError: Naming the records that would be left out.
@@ -1006,6 +1097,25 @@ class Product(db.Model):
         still_published = state_id == published_id and preset is not None and preset.is_gcve
         kept = {item.id for item in report_items} if still_published else set()
         dropped = set(held) - kept - cls._held_elsewhere(product.id)
+
+        # Held by a published GCVE Advisory, a record is in the feed of the webs that advisory is
+        # shown on: the webs this one leaves must still get its records through another. (No web
+        # has any while GCVE Advisories as a whole are kept off the public web.)
+        on_the_web = bool(product.product_preset.public_web_enabled)
+        organization_ids = {getattr(item, "organization_id", None) for item in product.report_items}
+        before = cls._gcve_web_ids(on_the_web and product.public_web_enabled, product.public_web_ids, organization_ids)
+        after: set[int] = set()
+        if still_published:
+            after = cls._gcve_web_ids(
+                on_the_web and (product.public_web_enabled if public_web_enabled is None else public_web_enabled),
+                product.public_web_ids if public_web_ids is None else public_web_ids,
+                organization_ids,
+            )
+        left = {item_id: before - (after if item_id in kept else set()) for item_id in held if item_id not in dropped}
+        left = {item_id: webs for item_id, webs in left.items() if webs}
+        if left:
+            served = cls._served_elsewhere(product.id, set(left))
+            dropped |= {item_id for item_id, webs in left.items() if webs - served.get(item_id, set())}
         if dropped:
             raise GcveRecordsHeldError(sorted(held[item_id] for item_id in dropped))
 

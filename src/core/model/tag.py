@@ -15,10 +15,14 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from http import HTTPStatus
+from typing import TYPE_CHECKING
 
 from managers.db_manager import db
 from model.state import StateEntityTypeEnum
 from shared.common import TZ
+
+if TYPE_CHECKING:
+    from collections.abc import Collection
 
 # The translation status of an item in one language, and an item whose language is not set.
 TRANSLATION_MISSING = "translation_missing"
@@ -217,12 +221,17 @@ class Tag(db.Model):
         return [{**tag.to_dict(), "sort_order": link.sort_order} for tag, link in rows]
 
     @classmethod
-    def assignable(cls, entity_type: str, tag_ids: object) -> list[int]:
+    def assignable(cls, entity_type: str, tag_ids: object, kept: Collection[int] = ()) -> list[int]:
         """Check the tags a person puts on an item: admin tags active for its entity type.
+
+        A tag the item carries already is not asked about. It may have been switched off or
+        unlinked since, and the forms send every tag of the item with each save: refusing it
+        refused every save of the item until somebody took the tag off.
 
         Args:
             entity_type (str): ``report_item`` or ``product``.
             tag_ids (object): The submitted tag ids.
+            kept (Collection[int]): The ids of the tags the item carries already.
 
         Returns:
             list[int]: The ids, without repeats.
@@ -237,7 +246,7 @@ class Tag(db.Model):
             raise ValueError(msg)
         wanted = list(dict.fromkeys(tag_ids))
         offered = {tag["id"] for tag in cls.offered(entity_type) if tag["system_key"] is None}
-        refused = [tag_id for tag_id in wanted if tag_id not in offered]
+        refused = [tag_id for tag_id in wanted if tag_id not in offered and tag_id not in kept]
         if refused:
             msg = f"These tags cannot be put on this item: {', '.join(map(str, refused))}"
             raise ValueError(msg)

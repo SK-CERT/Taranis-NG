@@ -93,6 +93,20 @@ def test_people_put_only_offered_admin_tags_on_items() -> None:
         Tag.assignable("report_item", [True])
 
 
+@pytest.mark.usefixtures("offered")
+def test_a_tag_the_item_carries_is_kept_though_it_is_no_longer_offered() -> None:
+    """Tag 4 was switched off or unlinked: an item carrying it sent it with every save, and every save was refused."""
+    assert Tag.assignable("product", [1, 4], kept=[4]) == [1, 4]
+    assert Tag.assignable("product", [4], kept={4, 2}) == [4]
+    # It can still be taken off, and nothing else gets on with it.
+    assert Tag.assignable("product", [1], kept=[4]) == [1]
+    with pytest.raises(ValueError, match=r"cannot be put on this item: 5$"):
+        Tag.assignable("product", [4, 5, 1], kept=[4])
+    # Nobody else gets the switched-off tag.
+    with pytest.raises(ValueError, match=r"cannot be put on this item: 4$"):
+        Tag.assignable("product", [1, 4], kept=[2])
+
+
 def test_built_in_tags_and_tags_in_use_are_not_deleted(monkeypatch: pytest.MonkeyPatch) -> None:
     built_in = Tag(display_name="translation_ai", system_key="translation_ai")
     assert built_in.delete()[1] == HTTPStatus.FORBIDDEN
@@ -136,7 +150,12 @@ def app(monkeypatch: pytest.MonkeyPatch) -> Flask:
     monkeypatch.setattr(analyze_api.auth_manager, "get_user_from_jwt", lambda: USER)
     monkeypatch.setattr(analyze_api.sse_manager, "report_item_updated", lambda data: events.append(("report-item-updated", data)))
     monkeypatch.setattr(analyze_api.sse_manager, "report_items_updated", lambda: events.append(("report-items-updated", None)))
-    monkeypatch.setattr(analyze_api.ReportItem, "find", classmethod(lambda _cls, report_item_id: SimpleNamespace(id=report_item_id)))
+    # The report carries tag 4, which was switched off (or unlinked) after it was put on.
+    monkeypatch.setattr(
+        analyze_api.ReportItem,
+        "find",
+        classmethod(lambda _cls, report_item_id: SimpleNamespace(id=report_item_id, tag_ids=[4])),
+    )
     monkeypatch.setattr(analyze_api.db.session, "commit", lambda: None)
     monkeypatch.setattr(analyze_api.db.session, "rollback", lambda: None)
     app = Flask(__name__)
@@ -163,6 +182,20 @@ def test_tags_put_on_a_report_are_stored_and_announced(app: Flask, monkeypatch: 
         ("report-item-updated", {"report_item_id": 7, "user_id": USER.id, "tags": [2, 1]}),
         ("report-items-updated", None),
     ]
+
+
+@pytest.mark.usefixtures("offered")
+def test_a_report_keeps_a_switched_off_tag_when_its_tags_change(app: Flask, monkeypatch: pytest.MonkeyPatch) -> None:
+    stored: list = []
+    monkeypatch.setattr("model.report_item.set_item_tags", lambda *args: stored.append(args))
+
+    assert _put_tags(app, {"tag_ids": [4, 1]}) == ({"tags": [4, 1]}, HTTPStatus.OK)
+    assert stored == [("report_item", 7, [4, 1], USER.id)]
+
+    # One it does not carry is refused as before.
+    payload, status = _put_tags(app, {"tag_ids": [4, 5]})
+    assert status == HTTPStatus.BAD_REQUEST
+    assert payload["error"].endswith("cannot be put on this item: 5")
 
 
 @pytest.mark.usefixtures("offered")
