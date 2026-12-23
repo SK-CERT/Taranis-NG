@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from managers.db_manager import db
+from managers.gcve.settings import API_TYPE as GCVE_API_TYPE
+from managers.gcve.settings import clean_config as clean_gcve_config
 from managers.stored_secrets import keep_stored_api_key
 from marshmallow import post_load
 from shared.common import TZ
@@ -17,10 +19,11 @@ class DataProvider(db.Model):
     Attributes:
         id (int): Data Provider ID.
         name (str): Data Provider name.
-        api_type (enum): Data Provider type - CVE, CWE, CPE, EUVD, CVE_SERVICES (where published CVE records are read).
+        api_type (enum): Data Provider type - CVE, CWE, CPE, EUVD, EPSS, GCVE, CVE_SERVICES (where published CVE records are read).
         api_url (str): Data Provider API url.
         api_key (str): Data Provider API key.
         user_agent (str): Data Provider user agent.
+        config (dict): Type-specific settings (the GCVE feed: sources, intervals, retention).
         updated_by (str): User who last updated the record.
         updated_at (datetime): Timestamp of the last update.
     """
@@ -32,10 +35,20 @@ class DataProvider(db.Model):
     api_key = db.Column(db.String())
     user_agent = db.Column(db.String())
     web_url = db.Column(db.String())
+    config = db.Column(db.JSON)
     updated_by = db.Column(db.String())
     updated_at = db.Column(db.DateTime)
 
-    def __init__(self, name: str, api_type: str, api_url: str, api_key: str, user_agent: str, web_url: str) -> None:
+    def __init__(
+        self,
+        name: str,
+        api_type: str,
+        api_url: str,
+        api_key: str | None = None,
+        user_agent: str | None = None,
+        web_url: str | None = None,
+        config: dict | None = None,
+    ) -> None:
         """Create a new Data Provider."""
         self.name = name
         self.api_type = api_type
@@ -43,6 +56,21 @@ class DataProvider(db.Model):
         self.api_key = api_key
         self.user_agent = user_agent
         self.web_url = web_url
+        self.config = clean_config(api_type, config)
+
+    @property
+    def sync_status(self) -> dict | None:
+        """How the feed this provider drives is doing (GCVE only)."""
+        if self.api_type != GCVE_API_TYPE:
+            return None
+        from model.gcve import GcveSyncState  # noqa: PLC0415 - the GCVE model is only needed for that type
+
+        return GcveSyncState.summary()
+
+    @classmethod
+    def find_by_type(cls, api_type: str) -> DataProvider | None:
+        """The (first) Data Provider of a type."""
+        return cls.query.filter_by(api_type=api_type).order_by(cls.id).first()
 
     @classmethod
     def find(cls, data_provider_id: int) -> DataProvider:
@@ -133,6 +161,8 @@ class DataProvider(db.Model):
         old.api_key = new.api_key
         old.user_agent = new.user_agent
         old.web_url = new.web_url
+        if new.config is not None or old.api_type != new.api_type:
+            old.config = clean_config(new.api_type, new.config if new.config is not None else old.config)
         old.updated_by = user_name
         old.updated_at = datetime.now(TZ)
         db.session.commit()
@@ -148,6 +178,13 @@ class DataProvider(db.Model):
         record = db.session.get(cls, data_provider_id)
         db.session.delete(record)
         db.session.commit()
+
+
+def clean_config(api_type: str, config: dict | None) -> dict | None:
+    """The type-specific settings, validated; types without settings keep none."""
+    if api_type == GCVE_API_TYPE:
+        return clean_gcve_config(config)
+    return config if isinstance(config, dict) and config else None
 
 
 class NewDataProviderSchema(DataProviderSchema):
