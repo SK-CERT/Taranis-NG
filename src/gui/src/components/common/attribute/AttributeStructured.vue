@@ -45,7 +45,7 @@
                         >
                             <!-- Affected product -->
                             <template v-if="type === 'AFFECTED'">
-                                <v-row dense>
+                                <v-row density="compact">
                                     <v-col
                                         cols="12"
                                         md="4"
@@ -91,7 +91,7 @@
                                     :key="versionIndex"
                                 >
                                     <v-row
-                                        dense
+                                        density="compact"
                                         align="center"
                                         data-test="affected-version"
                                     >
@@ -246,7 +246,7 @@
                                 >
                                     <v-expansion-panel :title="t('gna.field.more')">
                                         <v-expansion-panel-text>
-                                            <v-row dense>
+                                            <v-row density="compact">
                                                 <v-col
                                                     v-for="name in AFFECTED_TEXTS"
                                                     :key="name"
@@ -285,7 +285,7 @@
                             <!-- Credit -->
                             <v-row
                                 v-else-if="type === 'CREDIT'"
-                                dense
+                                density="compact"
                             >
                                 <v-col
                                     cols="12"
@@ -329,7 +329,7 @@
                             <!-- Timeline event -->
                             <v-row
                                 v-else-if="type === 'TIMELINE'"
-                                dense
+                                density="compact"
                             >
                                 <v-col
                                     cols="12"
@@ -361,7 +361,7 @@
                             <!-- Relationship to another record -->
                             <v-row
                                 v-else-if="type === 'RELATIONSHIP'"
-                                dense
+                                density="compact"
                             >
                                 <v-col
                                     cols="12"
@@ -404,7 +404,7 @@
                             <!-- Reference -->
                             <v-row
                                 v-else-if="type === 'REFERENCE'"
-                                dense
+                                density="compact"
                             >
                                 <v-col
                                     cols="12"

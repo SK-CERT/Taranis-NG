@@ -133,6 +133,10 @@
                                 v-if="row.channel_ids.length > 0"
                                 data-test="delivery-defaults"
                             >
+                                <!-- One box per channel of the row: what a tick means is said once,
+                                     and each box is named after its channel, or a row with two
+                                     channels shows two boxes nobody can tell apart. -->
+                                <div class="text-body-small text-medium-emphasis">{{ t('product_presets.default_checked') }}</div>
                                 <v-checkbox
                                     v-for="channelId in row.channel_ids"
                                     :key="channelId"
@@ -145,7 +149,7 @@
                                     @update:model-value="(value: boolean | null) => setDefault(row, channelId, value)"
                                 >
                                     <template #label>
-                                        <bdi dir="auto">{{ t('product_presets.default_checked') }}</bdi>
+                                        <bdi dir="auto">{{ channelName(channelId) }}</bdi>
                                     </template>
                                 </v-checkbox>
                             </div>
@@ -405,6 +409,9 @@
             }
         }
     }
+
+    // A channel the options no longer offer keeps its id as its name.
+    const channelName = (channelId: string): string => options.value.channels.find((channel) => channel.id === channelId)?.name ?? channelId
 
     // The checkbox is bound one-way, as a stored value is never undefined; VCheckbox can hand back
     // null, which means the same as unticked.

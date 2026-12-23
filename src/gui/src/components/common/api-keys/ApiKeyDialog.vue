@@ -71,7 +71,7 @@
                     <!-- Expiry: chosen once; a key that should last longer is replaced by a new one. -->
                     <v-row
                         v-if="!editing"
-                        dense
+                        density="compact"
                     >
                         <v-col
                             cols="12"
