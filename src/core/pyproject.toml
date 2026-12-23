@@ -2,7 +2,7 @@
 name = "taranis-ng-core"
 version = "26.10.1"
 description = "Taranis-NG Core service."
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 dependencies = [
     "alembic==1.20.1",
     "authlib==1.9.12",

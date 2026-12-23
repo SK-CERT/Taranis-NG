@@ -2,7 +2,7 @@
 name = "TARANIS-NG-public-web"
 version = "26.10.1"
 description = "Taranis-NG Public Web service."
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 dependencies = [
     "bleach[css]==6.4.0",
     "cachelib==0.17.2",
