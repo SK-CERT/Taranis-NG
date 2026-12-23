@@ -38,7 +38,7 @@ dependencies = [
     "schedule==1.2.2",
     "sseclient-py==2.1.2",
     "sqlalchemy==2.1.10",
-    "tqdm==4.70.1",
+    "tqdm==4.70.2",
     "werkzeug==3.1.9",
     "langchain==1.6.0",
     "langchain-openai==1.8.9",
