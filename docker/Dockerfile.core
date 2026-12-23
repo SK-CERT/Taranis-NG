@@ -8,13 +8,6 @@ RUN apk add --no-cache uv
 COPY ./src/shared/. .
 RUN uv build
 
-RUN apk add --no-cache \
-    build-base
-
-COPY ./src/core/sse/forward.c .
-
-RUN gcc -o forward forward.c
-
 
 FROM python:3.14-alpine3.24 AS production
 
@@ -49,8 +42,6 @@ RUN uv export --frozen --no-dev --no-emit-project --no-emit-package taranis-ng-s
     && uv pip install --system --no-cache-dir -r /tmp/requirements.txt \
     && apk del .build-deps \
     && rm -f /tmp/requirements.txt
-
-COPY --from=build_shared /build_shared/forward /usr/local/bin/forward
 
 COPY --chmod=755 ./docker/start.sh /start.sh
 COPY --chmod=755 ./docker/prestart_core.sh /app/prestart.sh

@@ -1,4 +1,4 @@
-"""Encryption of secrets stored in the database (Fernet, key derived from config)."""
+"""Encryption of secrets stored in the database and of messages between core's processes (Fernet, key derived from config)."""
 
 import base64
 import hashlib
@@ -42,4 +42,20 @@ def decrypt(token: str) -> str | None:
         return _fernet.decrypt(token.encode()).decode()
     except (InvalidToken, ValueError):
         logger.error("Failed to decrypt a stored secret - was the secrets encryption key changed? Re-enter the affected secret.")
+        return None
+
+
+def decrypt_recent(token: bytes, max_age: int) -> str | None:
+    """Decrypt a message another process of core has just sent, from where others can write too.
+
+    Args:
+        token (bytes): What was received.
+        max_age (int): The most seconds ago it may have been encrypted.
+
+    Returns:
+        str | None: The plaintext, or None when core did not encrypt it or did so too long ago.
+    """
+    try:
+        return _fernet.decrypt(token, ttl=max_age).decode()
+    except (InvalidToken, ValueError):
         return None

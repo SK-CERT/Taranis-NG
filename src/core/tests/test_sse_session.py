@@ -114,6 +114,7 @@ def test_the_session_stores_claims_and_never_the_token(redis: FakeRedis, monkeyp
 @pytest.mark.usefixtures("account")
 def test_an_active_user_with_a_valid_session_gets_the_stream(redis: FakeRedis, monkeypatch: pytest.MonkeyPatch) -> None:
     _init(redis, monkeypatch)
+    monkeypatch.setattr(sse, "Subscription", lambda: types.SimpleNamespace(close=lambda: None))
 
     response, status = _open()
 
