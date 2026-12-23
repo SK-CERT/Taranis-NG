@@ -99,6 +99,17 @@ class Config:
 
     SECRET_KEY = ""
 
+    # The largest request body core reads, in bytes (TARANIS_NG_MAX_CONTENT_LENGTH). Without a
+    # limit a client could send a body of any size and have it held in memory, also at endpoints
+    # that need no sign-in. A longer body is answered with 413 (Request Entity Too Large). The
+    # default is generous because attachments and imports are large, and so can be a single news
+    # item of a collector; the sign-in endpoints, open to anyone, read far less (see api/auth.py).
+    MAX_CONTENT_LENGTH = int(os.getenv("TARANIS_NG_MAX_CONTENT_LENGTH") or 100 * 1024 * 1024)
+    if MAX_CONTENT_LENGTH <= 0:
+        # Flask would read 0 as "no body at all", and a login would fail with it.
+        msg = "TARANIS_NG_MAX_CONTENT_LENGTH must be a positive number of bytes"
+        raise ValueError(msg)
+
     # Where core calls MITRE's CVE Services, instead of the production or test URL the CVE Services
     # account names. Only for development and end-to-end tests against a stand-in service.
     CVE_SERVICES_URL = (os.getenv("TARANIS_CVE_SERVICES_URL") or "").strip().rstrip("/")

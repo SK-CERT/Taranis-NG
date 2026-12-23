@@ -1,7 +1,10 @@
 """This module contains the main application factory function."""
 
 import os
+from http import HTTPStatus
+from typing import IO
 
+from api.auth import sign_in_body_limit
 from flask import Flask, Response, request
 from flask_cors import CORS
 from managers import (
@@ -14,7 +17,11 @@ from managers import (
     sse_manager,
     tagcloud_manager,
 )
+from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
+
+# What a request with a body over the limit is answered with (413).
+BODY_TOO_LARGE = {"error": "Request body is too large"}
 
 
 def create_app() -> Flask:
@@ -41,6 +48,9 @@ def create_app() -> Flask:
     # spoofable and poison every request-derived URL.
     proxy_hops = int(os.getenv("TRUSTED_PROXY_HOPS", "1"))
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_hops, x_proto=proxy_hops, x_host=proxy_hops, x_prefix=proxy_hops)
+
+    # Before api_manager registers its own request hook, which reads a JSON body.
+    _install_body_limits(app)
 
     with app.app_context():
         # credentials-capable CORS must never reflect arbitrary origins (that
@@ -72,6 +82,97 @@ def create_app() -> Flask:
         _install_security_headers(app)
 
     return app
+
+
+def _install_body_limits(app: Flask) -> None:
+    """Refuse a request body over the limit before anything reads it.
+
+    ``MAX_CONTENT_LENGTH`` (see ``config.Config``) makes Werkzeug refuse an oversized body when
+    it is first read, wherever that happens: inside a handler that catches its own errors, the
+    refusal would come out as that handler's error instead of a 413. So the length a request
+    declares is checked here, ahead of every other hook and handler, and answered in the API's
+    own error shape with nothing read. A body sent without a declared length (chunked) is
+    refused while it is read, as soon as it proves longer (see ``_UndeclaredBody``).
+
+    The sign-in endpoints, which anyone can call, get a much smaller limit of their own
+    (``api.auth.sign_in_body_limit``), never a larger one than the application's.
+    """
+
+    @app.before_request
+    def limit_request_body() -> tuple[dict, HTTPStatus] | None:
+        limit = request.max_content_length
+        sign_in_limit = sign_in_body_limit(request.path)
+        if sign_in_limit is not None:
+            limit = sign_in_limit if limit is None else min(limit, sign_in_limit)
+            request.max_content_length = limit
+        if limit is None:
+            return None
+        declared = request.content_length
+        if declared is None:
+            # Only a server that ends the body itself (gunicorn does) lets Werkzeug read one
+            # without a declared length; otherwise there is nothing to read.
+            if "wsgi.input_terminated" in request.environ:
+                request.environ["wsgi.input"] = _UndeclaredBody(request.environ["wsgi.input"], limit)
+            return None
+        if declared > limit:
+            return dict(BODY_TOO_LARGE), HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+        return None
+
+    @app.errorhandler(RequestEntityTooLarge)
+    def body_too_large(_error: RequestEntityTooLarge) -> tuple[dict, HTTPStatus]:
+        return dict(BODY_TOO_LARGE), HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+
+
+class _UndeclaredBody:
+    """The body of a request that declares no length (chunked), refused once it proves too long.
+
+    Werkzeug stops reading such a body at ``max_content_length`` and hands on what it has: a
+    handler would take the first part of an oversized upload for all of it, and a cut-off JSON
+    body would be answered as malformed. This reader looks one byte past the limit instead and
+    answers 413 when there is one.
+    """
+
+    def __init__(self, stream: IO[bytes], limit: int) -> None:
+        """Wrap the server's input stream.
+
+        Args:
+            stream (IO[bytes]): The ``wsgi.input`` of the request.
+            limit (int): The most bytes the body may have.
+        """
+        self._stream = stream
+        self._left = limit
+        self._too_long = False
+
+    def read(self, size: int | None = -1) -> bytes:
+        """Read up to ``size`` bytes of the body, never past the limit.
+
+        Args:
+            size (int | None): The most bytes to return; all that the limit allows when negative or None.
+
+        Returns:
+            bytes: The bytes read; empty at the end of the body.
+
+        Raises:
+            RequestEntityTooLarge: When the body goes on after the limit.
+        """
+        if size is None or size < 0 or size > self._left:
+            size = self._left
+        data = self._stream.read(size) if size else b""
+        self._left -= len(data)
+        if self._left <= 0 and not self._too_long:
+            self._too_long = bool(self._stream.read(1))
+        if self._too_long:
+            raise _BodyTooLarge
+        return data
+
+
+class _BodyTooLarge(RequestEntityTooLarge):
+    """The 413 of a body that proved too long while it was read, in the API's own error shape."""
+
+    @property
+    def data(self) -> dict:
+        """What flask-restful answers with, for an error raised in one of its resources: an exception's ``data``."""
+        return dict(BODY_TOO_LARGE)
 
 
 def _install_security_headers(app: Flask) -> None:

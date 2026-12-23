@@ -1268,12 +1268,19 @@ def auth_required(
             # allow - pass the parsed body through request_data so
             # generate_escaped_data redacts known-sensitive keys (passwords,
             # tokens, api keys) before it reaches the activity log.
+            request_data = request.get_json(force=True, silent=True)
             log_manager.store_user_activity(
                 user,
                 str(required_permissions_set),
                 activity_detail,
-                request_data=request.get_json(force=True, silent=True),
+                request_data=request_data,
             )
+            # A bare string, number or boolean where every endpoint wants an object or a list.
+            # Short bodies were refused before authentication already; a long one is parsed only
+            # here, now that its sender is known (see api_manager._reject_scalar_json_body).
+            scalar_body = request_data is not None and not isinstance(request_data, dict | list)
+            if scalar_body and request.is_json and request.method in ("POST", "PUT", "PATCH"):
+                return {"error": "The request body must be a JSON object"}, HTTPStatus.BAD_REQUEST
             # The endpoint asks for its user again (get_user_from_jwt): it is the one just checked.
             g.authenticated_user = user
             # What this request may do: a restricted API key holds only part of its owner's

@@ -122,12 +122,24 @@ def _field_names(messages: object, prefix: str = "") -> list[str]:
     return names
 
 
+# The longest JSON body that is parsed before its sender is known. The check below runs ahead of
+# authentication, on every endpoint: parsing whatever arrives there let anyone have core build a
+# body of the full application limit in memory, where a parsed body takes many times its size.
+# A longer one is looked at once the request is authenticated (auth_manager.auth_required).
+PRE_AUTH_JSON_BYTES = 64 * 1024
+
+
 def _reject_scalar_json_body() -> tuple[dict, int] | None:
     """Refuse a JSON body that is a bare string, number or boolean: every endpoint wants an object or a list.
 
     Handlers call ``request.json.get(...)``, which failed with AttributeError (a 500) on such a body.
+
+    Only a body that declares a length within PRE_AUTH_JSON_BYTES is parsed here.
     """
     if request.method in ("POST", "PUT", "PATCH") and request.is_json:
+        declared = request.content_length
+        if declared is None or declared > PRE_AUTH_JSON_BYTES:
+            return None
         body = request.get_json(silent=True)
         if body is not None and not isinstance(body, dict | list):
             return {"error": "The request body must be a JSON object"}, 400

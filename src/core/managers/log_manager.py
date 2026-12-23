@@ -120,6 +120,10 @@ def decrypt(enc_dict: str, password: str) -> str:
 # Request bodies we are willing to log verbatim. Anything else - an upload, an
 # octet-stream - is summarised by _request_body_for_log instead of dumped.
 _TEXTUAL_MIMETYPES = frozenset({"", "application/json", "application/x-www-form-urlencoded", "text/plain"})
+# The longest body read for the log. The record keeps 4 kB of it; this also runs for requests
+# that were refused (a failed sign-in, a bad token), and reading a body of the full application
+# limit there would let anyone have core hold that much in memory.
+_LOGGED_BODY_BYTES = 64 * 1024
 
 
 def _request_body_for_log() -> bytes | str:
@@ -138,7 +142,14 @@ def _request_body_for_log() -> bytes | str:
         bytes | str: The raw body for textual requests, or a short summary.
     """
     if request.mimetype in _TEXTUAL_MIMETYPES:
-        return request.data
+        declared = request.content_length
+        # A body sent in chunks declares no length: it may be as long as the application allows.
+        chunked = declared is None and "chunked" in request.headers.get("Transfer-Encoding", "").lower()
+        if not chunked and (declared or 0) <= _LOGGED_BODY_BYTES:
+            return request.data
+        # Long, or of unknown length: described, not read.
+        size = "sent in chunks" if chunked else f"{declared} bytes"
+        return f"<{request.mimetype or 'untyped'} body, {size}>"
 
     described = ""
     try:

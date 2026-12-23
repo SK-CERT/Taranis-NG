@@ -19,6 +19,33 @@ from managers.log_manager import logger
 REDIRECT_REDEMPTION_COOKIE = "auth_redemption"
 REDIRECT_REDEMPTION_SECONDS = 60
 
+# Anyone can call the sign-in endpoints, so they read far less than the application-wide limit
+# (MAX_CONTENT_LENGTH): a login is a few fields of JSON, and the largest honest body, a passkey
+# registration with its attestation certificates, stays within a few kilobytes.
+SIGN_IN_PATH_PREFIX = "/api/v1/auth/"
+MAX_SIGN_IN_BODY_BYTES = 64 * 1024
+
+
+def sign_in_body_limit(path: str) -> int | None:
+    """The most body bytes a sign-in endpoint reads.
+
+    The SAML assertion consumer keeps the allowance it gives itself: an identity provider's
+    signed response is a form far larger than a login. It has to be known before the request
+    is dispatched, because the access log of a public endpoint reads the body before
+    ``SamlAcs.post`` runs.
+
+    Args:
+        path (str): The request path.
+
+    Returns:
+        int | None: The limit in bytes, or None for a path that is not a sign-in endpoint.
+    """
+    if not path.startswith(SIGN_IN_PATH_PREFIX):
+        return None
+    if path.startswith(f"{SIGN_IN_PATH_PREFIX}saml/") and path.endswith("/acs"):
+        return saml_authenticator.MAX_SAML_FORM_BYTES
+    return MAX_SIGN_IN_BODY_BYTES
+
 
 class Login(Resource):
     """A resource for handling user login."""
