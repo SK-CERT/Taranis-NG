@@ -90,6 +90,11 @@ worker_acme_dns_env: {}                   # e.g. { CF_DNS_API_TOKEN: "your-token
 taranis_admin_user: "CHANGEME_ADMIN_USER"
 taranis_admin_password: "CHANGEME_ADMIN_PASSWORD"
 
+# Core's TLS certificate is verified on these calls (they carry the password
+# above). Uncomment only for a Core that still serves a self-signed certificate,
+# on a network you trust.
+# register_core_validate_certs: false
+
 # Override the image-build toggle globally. Defaults to false (assume image
 # already built/pulled on the Core host). Set true to build from source.
 worker_image_build: false

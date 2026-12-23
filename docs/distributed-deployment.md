@@ -625,6 +625,14 @@ be fixed.
 - **Node registration returns 401/403**: `taranis_admin_user` /
   `taranis_admin_password` in `group_vars/all.yml` are wrong, or the user
   lacks `CONFIG_*_NODE_CREATE` permission.
+- **"Core is not answering" with a certificate verification error**: the
+  registration calls carry the admin password, so the control host verifies
+  Core's certificate (`register_core_validate_certs`, default `true`). Give
+  Core a certificate the control host trusts, or add Core's own certificate to
+  the control host's trust store. `register_core_validate_certs: false` in
+  `group_vars/all.yml` turns the check off; use it only on a network you trust.
+  The probe of the worker has its own switch, `register_validate_certs`
+  (default `false`, for self-signed workers).
 - **The connectivity probe returns 401**: every worker endpoint is
   authenticated, `isalive` included — it used to be the one open endpoint, which
   in a distributed deployment meant an unauthenticated probe published on the

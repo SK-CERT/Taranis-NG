@@ -41,7 +41,7 @@
     headers:
       Authorization: "Bearer {{ core_access_token }}"
     status_code: 200
-    validate_certs: "{{ register_validate_certs }}"
+    validate_certs: "{{ register_core_validate_certs }}"
   register: existing_nodes_result
   delegate_to: localhost
   become: false
@@ -92,7 +92,7 @@
     headers:
       Authorization: "Bearer {{ core_access_token }}"
     status_code: [200, 201]
-    validate_certs: "{{ register_validate_certs }}"
+    validate_certs: "{{ register_core_validate_certs }}"
   register: node_add_result
   delegate_to: localhost
   become: false
@@ -132,7 +132,8 @@
       "self-signed certificate" specifically means Traefik answered with its own
       default certificate, which it does while an ACME certificate has not landed
       yet - re-run once issuance completes.
-  when: not worker_already_registered | bool
+  # In check mode nothing was sent, so there is no answer to judge.
+  when: not worker_already_registered | bool and not ansible_check_mode
 
 - name: "Update the existing node in Core (refreshes the api_key) for {{ worker_type }}"
   ansible.builtin.uri:
@@ -154,18 +155,45 @@
     headers:
       Authorization: "Bearer {{ core_access_token }}"
     status_code: [200, 201, 204]
-    validate_certs: "{{ register_validate_certs }}"
+    validate_certs: "{{ register_core_validate_certs }}"
   register: node_update_result
   delegate_to: localhost
   become: false
   when: worker_already_registered | bool
   no_log: true
+  failed_when: false
+
+# Same reasoning as for the POST above: the PUT is no_log'd for the api_key, so a
+# refusal would show as a censored failure. Core asks the worker what it offers
+# before it stores the change, and answers with an error when the worker does not
+# answer 200 - it used to answer 200 with nothing saved, and this role then
+# reported a refreshed api_key that Core never stored.
+- name: "Explain a rejected update for {{ worker_type }}"
+  ansible.builtin.assert:
+    that: node_update_result.status | int in [200, 201, 204]
+    fail_msg: |
+      Core did not save the {{ worker_type }} node: HTTP {{ node_update_result.status | default('(no status)') }}.
+
+      Core contacts the worker with the new api_url and api_key before it stores
+      them, and verifies its certificate while doing so. Ask Core directly - the
+      probe runs from inside its container, so its trust store is the one that counts:
+
+        docker compose exec -T core python -c "import requests; \
+          print(requests.get('{{ current_worker_api_url }}/api/v1/isalive', timeout=8).status_code)"
+
+      401 there means TLS verified and the worker is reachable; then the key the
+      worker runs with is not the one staged for it. A TLS error means the
+      certificate for {{ worker_type }}.{{ worker_base_hostname }} is not verifiable
+      from Core - while an ACME certificate has not landed yet Traefik answers with
+      its own default certificate; re-run once issuance completes.
+  when: worker_already_registered | bool and not ansible_check_mode
 
 - name: "Report the node registration result for {{ worker_type }}"
   ansible.builtin.debug:
     msg: >-
       {{ worker_node_name }} ({{ current_worker_api_url }})
       {{ 'updated in Core (api_key refreshed)' if worker_already_registered | bool else 'registered with Core' }}.
+  when: not ansible_check_mode
 
 # 2e — Core→worker connectivity probe.
 #
@@ -196,3 +224,5 @@
 - name: "Report Core → worker connectivity for {{ worker_type }}"
   ansible.builtin.debug:
     msg: "Core → {{ worker_type }} probe ({{ current_worker_api_url }}/api/v1/isalive): HTTP {{ worker_probe_result.status }}"
+  # A dry run skips the probe, so there is no status to report.
+  when: not ansible_check_mode
