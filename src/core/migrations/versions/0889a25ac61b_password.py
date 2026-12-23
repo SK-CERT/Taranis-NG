@@ -1,4 +1,4 @@
-"""Add password field to users
+"""Add password field to users.
 
 Revision ID: 0889a25ac61b
 Revises: 9d3527341ddf
@@ -22,13 +22,16 @@ Base = declarative_base()
 
 
 class User0889a25ac61b(Base):
+    """The user table as this revision sees it."""
+
     __tablename__ = "user"
     id = sa.Column(sa.INTEGER(), primary_key=True)
     username = sa.Column(sa.VARCHAR())
     password = sa.Column(sa.VARCHAR())
 
 
-def upgrade():
+def upgrade() -> None:
+    """Add user.password and set the passwords of the default accounts."""
     op.add_column(
         "user",
         sa.Column("password", sa.VARCHAR(), server_default=sa.text("'empty-hash'::character varying"), autoincrement=False, nullable=False),
@@ -55,5 +58,6 @@ def upgrade():
     session.commit()
 
 
-def downgrade():
+def downgrade() -> None:
+    """Drop the user.password column."""
     op.drop_column("user", "password")

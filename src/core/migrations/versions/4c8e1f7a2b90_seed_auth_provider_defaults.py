@@ -141,8 +141,12 @@ def _assert_safe_downgrade(
     admin_role_id: int | None,
     local_provider_row: dict[str, object] | None,
     security_settings_row: dict[str, object] | None,
-) -> None:
-    """Refuse to remove migration-owned rows after authentication use or reassignment."""
+) -> object:
+    """Refuse to remove migration-owned rows after authentication use or reassignment.
+
+    Returns:
+        The id of the migration-owned local provider.
+    """
     permission_ids = tuple(item["id"] for item in PERMISSIONS)
 
     for permission_id in permission_ids:
@@ -203,6 +207,7 @@ def _assert_safe_downgrade(
     if another_settings_row:
         message = "Refusing to remove authentication defaults because additional security settings rows exist"
         raise RuntimeError(message)
+    return local_provider_id
 
 
 def downgrade() -> None:
@@ -251,8 +256,7 @@ def downgrade() -> None:
     )
     security_settings_row = dict(security_settings_row) if security_settings_row is not None else None
 
-    _assert_safe_downgrade(connection, admin_role_id, local_provider_row, security_settings_row)
-    local_provider_id = local_provider_row["id"]
+    local_provider_id = _assert_safe_downgrade(connection, admin_role_id, local_provider_row, security_settings_row)
 
     permission_ids = tuple(item["id"] for item in PERMISSIONS)
     connection.execute(

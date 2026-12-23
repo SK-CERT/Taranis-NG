@@ -1,4 +1,4 @@
-"""cascade_delete: User, User_profile, Word_list, Organization
+"""cascade_delete: User, User_profile, Word_list, Organization.
 
 Revision ID: f52e62aa1e84
 Revises: 28cccb4efc5f
@@ -15,7 +15,12 @@ branch_labels = None
 depends_on = None
 
 
-def cascade_delete(enable):
+def cascade_delete(enable: bool) -> None:
+    """Recreate the user, user profile, word list and organization foreign keys.
+
+    Args:
+        enable: True for ON DELETE CASCADE / SET NULL, False for no ON DELETE action.
+    """
     cascade_str = "CASCADE" if enable else None
     setnull_str = "SET NULL" if enable else None
     # organization
@@ -119,8 +124,8 @@ def create_constraint(
     referent_table: str,
     local_cols: list[str],
     remote_cols: list[str],
-    ondelete: str,
-):
+    ondelete: str | None,
+) -> None:
     """Create a foreign key constraint.
 
     Args:
@@ -129,15 +134,17 @@ def create_constraint(
         referent_table (str): The name of the referent table.
         local_cols (List[str]): The local columns.
         remote_cols (List[str]): The remote columns.
-        ondelete (str): The ondelete action.
+        ondelete (str | None): The ondelete action.
     """
     op.drop_constraint(constraint_name, source_table, type_="foreignkey")
     op.create_foreign_key(constraint_name, source_table, referent_table, local_cols, remote_cols, ondelete=ondelete)
 
 
-def upgrade():
-    cascade_delete(True)
+def upgrade() -> None:
+    """Make the foreign keys cascade (or set null) on delete."""
+    cascade_delete(enable=True)
 
 
-def downgrade():
-    cascade_delete(False)
+def downgrade() -> None:
+    """Remove the ON DELETE action from the foreign keys."""
+    cascade_delete(enable=False)

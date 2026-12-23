@@ -1,4 +1,4 @@
-"""remove Atom collector
+"""remove Atom collector.
 
 Revision ID: 4cd4c4758a81
 Revises: 9de844252cd5
@@ -17,7 +17,8 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade():
+def upgrade() -> None:
+    """Move every Atom Collector source and parameter value to the RSS Collector, then delete the Atom Collector."""
     conn = op.get_bind()
     inspector = inspect(conn)
 
@@ -57,13 +58,7 @@ def upgrade():
             rss_collector_parameter_ids = [row[0] for row in results]
 
             # Map parameters
-            parameter_mapping = {}
-            for atom_collector_parameter_id, rss_collector_parameter_id in zip(
-                atom_collector_parameter_ids,
-                rss_collector_parameter_ids,
-                strict=False,
-            ):
-                parameter_mapping[atom_collector_parameter_id] = rss_collector_parameter_id
+            parameter_mapping = dict(zip(atom_collector_parameter_ids, rss_collector_parameter_ids, strict=False))
 
             # change parameter_id in parameter_value table
             parameter_value_table = table("parameter_value", column("parameter_id", sa.Integer))
@@ -81,7 +76,7 @@ def upgrade():
             rss_collector_parameter_ids = [row[0] for row in results]
 
             if not rss_collector_parameter_ids:
-                for atom_collector_parameter_id, rss_collector_parameter_id in parameter_mapping.items():
+                for rss_collector_parameter_id in parameter_mapping.values():
                     stmt = collector_parameter_table.insert().values(collector_id=rss_collector_id, parameter_id=rss_collector_parameter_id)
                     conn.execute(stmt)
 
@@ -107,5 +102,5 @@ def upgrade():
             conn.execute(stmt)
 
 
-def downgrade():
-    pass
+def downgrade() -> None:
+    """Nothing to undo: the Atom Collector is not restored."""

@@ -1,4 +1,4 @@
-"""TLP WHITE to CLEAR
+"""TLP WHITE to CLEAR.
 
 Revision ID: 9d3527341ddf
 Revises: c2c78cb93a3e
@@ -21,12 +21,15 @@ depends_on = None
 
 
 class ReportItemAttribute9d3527341ddf(Base):
+    """The report_item_attribute table as this revision sees it."""
+
     __tablename__ = "report_item_attribute"
     id = sa.Column(sa.String(64), primary_key=True)
     value = sa.Column(sa.String())
 
 
-def upgrade():
+def upgrade() -> None:
+    """Rename the TLP value WHITE to CLEAR in report item attributes."""
     bind = op.get_bind()
     session = orm.Session(bind=bind)
     to_update = session.query(ReportItemAttribute9d3527341ddf).filter_by(value="WHITE").all()
@@ -36,7 +39,8 @@ def upgrade():
     session.commit()
 
 
-def downgrade():
+def downgrade() -> None:
+    """Rename the TLP value CLEAR back to WHITE in report item attributes."""
     bind = op.get_bind()
     session = orm.Session(bind=bind)
     to_update = session.query(ReportItemAttribute9d3527341ddf).filter_by(value="CLEAR").all()

@@ -1,4 +1,4 @@
-"""add language setting to user profile
+"""add language setting to user profile.
 
 Revision ID: e87b34c74db0
 Revises: d776f47ce040
@@ -16,9 +16,11 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade():
+def upgrade() -> None:
+    """Add the user_profile.language column."""
     op.add_column("user_profile", sa.Column("language", sa.VARCHAR(length=2)))
 
 
-def downgrade():
+def downgrade() -> None:
+    """Drop the user_profile.language column."""
     op.drop_column("user_profile", "language")

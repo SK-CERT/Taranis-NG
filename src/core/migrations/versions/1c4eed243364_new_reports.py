@@ -1,4 +1,4 @@
-"""Add cascade delete, Add new reports
+"""Add cascade delete, Add new reports.
 
 Revision ID: 1c4eed243364
 Revises: 4f24c634cd22
@@ -6,6 +6,7 @@ Create Date: 2023-08-30 08:53:19.704085
 
 """
 
+import logging
 from datetime import datetime
 from enum import Enum as PythonEnum
 from enum import auto
@@ -22,8 +23,10 @@ down_revision = "4f24c634cd22"
 branch_labels = None
 depends_on = None
 
+logger = logging.getLogger(f"alembic.{revision}")
 
-class AttributeType_1c4eed243364(PythonEnum):
+
+class AttributeType_1c4eed243364(PythonEnum):  # noqa: N801  - Enum(cls) takes its type name from the class name; renaming changes the column type
     """Attribute enum as it existed when this revision was created."""
 
     STRING = auto()
@@ -44,7 +47,7 @@ class AttributeType_1c4eed243364(PythonEnum):
     CVSS = auto()
 
 
-class AttributeValidator_1c4eed243364(PythonEnum):
+class AttributeValidator_1c4eed243364(PythonEnum):  # noqa: N801  - Enum(cls) takes its type name from the class name; renaming changes the column type
     """Attribute-validator enum as it existed for this revision."""
 
     NONE = auto()
@@ -54,19 +57,24 @@ class AttributeValidator_1c4eed243364(PythonEnum):
     REGEXP = auto()
 
 
-class ReportItemType_1c4eed243364(Base):
+class ReportItemTypeRev1c4eed243364(Base):
+    """The report_item_type table as this revision sees it."""
+
     __tablename__ = "report_item_type"
     id = Column(Integer, primary_key=True, server_default=text("nextval('report_item_type_id_seq'::regclass)"))
     title = Column(String)
     description = Column(String)
 
-    def __init__(self, title, description):
+    def __init__(self, title: str, description: str) -> None:
+        """Create a report item type row."""
         self.id = None
         self.title = title
         self.description = description
 
 
-class ProductType_1c4eed243364(Base):
+class ProductTypeRev1c4eed243364(Base):
+    """The product_type table as this revision sees it."""
+
     __tablename__ = "product_type"
 
     id = Column(Integer, primary_key=True, server_default=text("nextval('product_type_id_seq'::regclass)"))
@@ -75,7 +83,8 @@ class ProductType_1c4eed243364(Base):
     created = Column(DateTime)
     presenter_id = Column(ForeignKey("presenter.id"))
 
-    def __init__(self, title, description, created, presenter_id):
+    def __init__(self, title: str, description: str, created: datetime, presenter_id: str) -> None:
+        """Create a product type row."""
         self.id = None
         self.title = title
         self.description = description
@@ -83,7 +92,9 @@ class ProductType_1c4eed243364(Base):
         self.presenter_id = presenter_id
 
 
-class Parameter_1c4eed243364(Base):
+class ParameterRev1c4eed243364(Base):
+    """The parameter table as this revision sees it."""
+
     __tablename__ = "parameter"
 
     id = Column(Integer, primary_key=True, server_default=text("nextval('parameter_id_seq'::regclass)"))
@@ -93,31 +104,39 @@ class Parameter_1c4eed243364(Base):
     type = Column(Enum("STRING", "NUMBER", "BOOLEAN", name="parametertype"))
 
 
-class ProductTypeParameterValue_1c4eed243364(Base):
+class ProductTypeParameterValueRev1c4eed243364(Base):
+    """The product_type_parameter_value table as this revision sees it."""
+
     __tablename__ = "product_type_parameter_value"
     product_type_id = Column(Integer, ForeignKey("product_type.id"), primary_key=True, nullable=False)
     parameter_value_id = Column(Integer, ForeignKey("parameter_value.id"), primary_key=True, nullable=False)
 
-    def __init__(self, product_type_id, parameter_value_id):
+    def __init__(self, product_type_id: int, parameter_value_id: int) -> None:
+        """Link a product type to a parameter value."""
         self.id = None
         self.product_type_id = product_type_id
         self.parameter_value_id = parameter_value_id
 
 
-class ParameterValue_1c4eed243364(Base):
+class ParameterValueRev1c4eed243364(Base):
+    """The parameter_value table as this revision sees it."""
+
     __tablename__ = "parameter_value"
 
     id = Column(Integer, primary_key=True, server_default=text("nextval('parameter_value_id_seq'::regclass)"))
     value = Column(String, nullable=False)
     parameter_id = Column(ForeignKey("parameter.id"))
 
-    def __init__(self, value, parameter_id):
+    def __init__(self, value: str, parameter_id: int) -> None:
+        """Create a parameter value row."""
         self.id = None
         self.value = value
         self.parameter_id = parameter_id
 
 
-class AttributeGroup_1c4eed243364(Base):
+class AttributeGroupRev1c4eed243364(Base):
+    """The attribute_group table as this revision sees it."""
+
     __tablename__ = "attribute_group"
     id = Column(Integer, primary_key=True, server_default=text("nextval('attribute_group_id_seq'::regclass)"))
     title = Column(String)
@@ -127,7 +146,8 @@ class AttributeGroup_1c4eed243364(Base):
     index = Column(Integer)
     report_item_type_id = Column(ForeignKey("report_item_type.id"))
 
-    def __init__(self, title, description, section, section_title, index, report_item_type_id):
+    def __init__(self, title: str, description: str, section: int, section_title: str, index: str, report_item_type_id: int) -> None:
+        """Create an attribute group row."""
         self.id = None
         self.title = title
         self.description = description
@@ -137,7 +157,9 @@ class AttributeGroup_1c4eed243364(Base):
         self.report_item_type_id = report_item_type_id
 
 
-class AttributeGroupItem_1c4eed243364(Base):
+class AttributeGroupItemRev1c4eed243364(Base):
+    """The attribute_group_item table as this revision sees it."""
+
     __tablename__ = "attribute_group_item"
     id = Column(Integer, primary_key=True, server_default=text("nextval('attribute_group_item_id_seq'::regclass)"))
     title = Column(String)
@@ -148,7 +170,17 @@ class AttributeGroupItem_1c4eed243364(Base):
     attribute_group_id = Column(ForeignKey("attribute_group.id"))
     attribute_id = Column(ForeignKey("attribute.id"))
 
-    def __init__(self, title, description, index, min_occurrence, max_occurrence, attribute_group_id, attribute_id):
+    def __init__(
+        self,
+        title: str,
+        description: str,
+        index: int | str,
+        min_occurrence: int,
+        max_occurrence: int,
+        attribute_group_id: int,
+        attribute_id: int,
+    ) -> None:
+        """Create an attribute group item row."""
         self.id = None
         self.title = title
         self.description = description
@@ -159,7 +191,9 @@ class AttributeGroupItem_1c4eed243364(Base):
         self.attribute_id = attribute_id
 
 
-class Presenter_1c4eed243364(Base):
+class PresenterRev1c4eed243364(Base):
+    """The presenter table as this revision sees it."""
+
     __tablename__ = "presenter"
     id = Column(String(64), primary_key=True)
     name = Column(String, nullable=False)
@@ -168,7 +202,9 @@ class Presenter_1c4eed243364(Base):
     node_id = Column(ForeignKey("presenters_node.id"))
 
 
-class Attribute_1c4eed243364(Base):
+class AttributeRev1c4eed243364(Base):
+    """The attribute table as this revision sees it."""
+
     __tablename__ = "attribute"
     id = Column(Integer, primary_key=True, server_default=text("nextval('attribute_id_seq'::regclass)"))
     name = Column(String, nullable=False)
@@ -178,17 +214,28 @@ class Attribute_1c4eed243364(Base):
     validator = Column(Enum(AttributeValidator_1c4eed243364))
     validator_parameter = Column(String)
 
-    def __init__(self, name, description, type, default_value, validator, validator_parameter):
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        attribute_type: str,
+        default_value: str,
+        validator: str,
+        validator_parameter: str,
+    ) -> None:
+        """Create an attribute row."""
         self.id = None
         self.name = name
         self.description = description
-        self.type = type
+        self.type = attribute_type
         self.default_value = default_value
         self.validator = validator
         self.validator_parameter = validator_parameter
 
 
-class AttributeEnum_1c4eed243364(Base):
+class AttributeEnumRev1c4eed243364(Base):
+    """The attribute_enum table as this revision sees it."""
+
     __tablename__ = "attribute_enum"
     id = Column(Integer, primary_key=True, server_default=text("nextval('attribute_enum_id_seq'::regclass)"))
     index = Column(Integer)
@@ -197,7 +244,8 @@ class AttributeEnum_1c4eed243364(Base):
     imported = Column(Boolean)
     attribute_id = Column(ForeignKey("attribute.id"))
 
-    def __init__(self, index, value, description, imported, attribute_id):
+    def __init__(self, index: str, value: str, description: str, imported: bool, attribute_id: int) -> None:
+        """Create an attribute enum row."""
         self.id = None
         self.index = index
         self.value = value
@@ -206,7 +254,8 @@ class AttributeEnum_1c4eed243364(Base):
         self.attribute_id = attribute_id
 
 
-def upgrade():
+def upgrade() -> None:
+    """Make the report, product type and attribute foreign keys cascade, update the old Vulnerability Report and add the new reports."""
     bind = op.get_bind()
     session = orm.Session(bind=bind)
 
@@ -263,68 +312,73 @@ def upgrade():
 
     # ======= Init repeating id's (1/2 - existing) =======
 
-    atr_text_id = session.query(Attribute_1c4eed243364).filter_by(name="Text").first().id
-    atr_text_area_id = session.query(Attribute_1c4eed243364).filter_by(name="Text Area").first().id
-    atr_tlp_id = session.query(Attribute_1c4eed243364).filter_by(name="TLP").first().id
-    atr_date_id = session.query(Attribute_1c4eed243364).filter_by(name="Date").first().id
-    atr_num_id = session.query(Attribute_1c4eed243364).filter_by(name="Number").first().id
-    atr_sev_id = session.query(Attribute_1c4eed243364).filter_by(name="MISP Event Threat Level").first().id
+    # Only atr_text_id is used here; the other lookups stay because they fail the migration when an attribute is missing.
+    atr_text_id = session.query(AttributeRev1c4eed243364).filter_by(name="Text").first().id
+    _atr_text_area_id = session.query(AttributeRev1c4eed243364).filter_by(name="Text Area").first().id
+    _atr_tlp_id = session.query(AttributeRev1c4eed243364).filter_by(name="TLP").first().id
+    _atr_date_id = session.query(AttributeRev1c4eed243364).filter_by(name="Date").first().id
+    _atr_num_id = session.query(AttributeRev1c4eed243364).filter_by(name="Number").first().id
+    _atr_sev_id = session.query(AttributeRev1c4eed243364).filter_by(name="MISP Event Threat Level").first().id
 
     # ======= Update existing old report =======
 
-    rit = session.query(ReportItemType_1c4eed243364).filter_by(title="Vulnerability Report").first()
+    rit = session.query(ReportItemTypeRev1c4eed243364).filter_by(title="Vulnerability Report").first()
     if rit:
-        ag = session.query(AttributeGroup_1c4eed243364).filter_by(title="Identify and Act", report_item_type_id=rit.id).first()
+        ag = session.query(AttributeGroupRev1c4eed243364).filter_by(title="Identify and Act", report_item_type_id=rit.id).first()
         if ag:
             agi = (
-                session.query(AttributeGroupItem_1c4eed243364).filter_by(title="Affected systems CPE Codes", attribute_group_id=ag.id).first()
+                session.query(AttributeGroupItemRev1c4eed243364)
+                .filter_by(title="Affected systems CPE Codes", attribute_group_id=ag.id)
+                .first()
             )
             # check if we already run this
             if not agi:
-                agi = session.query(AttributeGroupItem_1c4eed243364).filter_by(title="Affected systems", attribute_group_id=ag.id).first()
+                agi = session.query(AttributeGroupItemRev1c4eed243364).filter_by(title="Affected systems", attribute_group_id=ag.id).first()
                 if agi:
                     agi.title = "Affected systems CPE Codes"
                     session.add(agi)
 
-                    session.add(AttributeGroupItem_1c4eed243364("Affected systems", "", 1, 1, 1, ag.id, atr_text_id))
+                    session.add(AttributeGroupItemRev1c4eed243364("Affected systems", "", 1, 1, 1, ag.id, atr_text_id))
 
-                    agi = session.query(AttributeGroupItem_1c4eed243364).filter_by(title="IOC", attribute_group_id=ag.id).first()
+                    agi = session.query(AttributeGroupItemRev1c4eed243364).filter_by(title="IOC", attribute_group_id=ag.id).first()
                     if agi:
                         agi.index = 2
                         session.add(agi)
-                    agi = session.query(AttributeGroupItem_1c4eed243364).filter_by(title="Recommendations", attribute_group_id=ag.id).first()
+                    agi = (
+                        session.query(AttributeGroupItemRev1c4eed243364).filter_by(title="Recommendations", attribute_group_id=ag.id).first()
+                    )
                     if agi:
                         agi.index = 3
                         session.add(agi)
                     session.commit()
                 else:
-                    print("No report attribute group item to upgrade...", flush=True)
+                    logger.info("No report attribute group item to upgrade...")
             else:
-                print("Old report already updated...", flush=True)
+                logger.info("Old report already updated...")
         else:
-            print("No report attribute group to upgrade...", flush=True)
+            logger.info("No report attribute group to upgrade...")
     else:
-        print("No report to upgrade...", flush=True)
+        logger.info("No report to upgrade...")
 
     install_distribution_bundle(session)
 
 
-def install_distribution_bundle(session, presenter_id=None, parameter_html_id=None):
+def install_distribution_bundle(session: orm.Session, presenter_id: str | None = None, parameter_html_id: int | None = None) -> None:
     """Install the distribution data owned by this historical revision."""
     # ======= Product Types =======
 
-    presenter = session.get(Presenter_1c4eed243364, presenter_id) if presenter_id else None
+    presenter = session.get(PresenterRev1c4eed243364, presenter_id) if presenter_id else None
     if presenter is None:
-        presenter = session.query(Presenter_1c4eed243364).filter_by(type="HTML_PRESENTER").first()
+        presenter = session.query(PresenterRev1c4eed243364).filter_by(type="HTML_PRESENTER").first()
     if not presenter:
-        print("HTML_PRESENTER id not found!", flush=True)
+        logger.warning("HTML_PRESENTER id not found!")
         return
 
-    parameter_html = session.get(Parameter_1c4eed243364, parameter_html_id) if parameter_html_id else None
+    parameter_html = session.get(ParameterRev1c4eed243364, parameter_html_id) if parameter_html_id else None
     if parameter_html is None:
-        parameter_html = session.query(Parameter_1c4eed243364).filter_by(key="HTML_TEMPLATE_PATH").first()
+        parameter_html = session.query(ParameterRev1c4eed243364).filter_by(key="HTML_TEMPLATE_PATH").first()
     if not parameter_html:
-        print("HTML_TEMPLATE_PATH id not found!", flush=True)
+        logger.warning("HTML_TEMPLATE_PATH id not found!")
         return
 
     official_product_titles = ("Weekly Bulletin", "OSINT Weekly Report", "Disinformation", "Offensive Content")
@@ -349,27 +403,27 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
         "Information Credibility",
     )
     existing_official_configuration = (
-        session.query(ProductType_1c4eed243364).filter(ProductType_1c4eed243364.title.in_(official_product_titles)).first()
-        or session.query(ReportItemType_1c4eed243364).filter(ReportItemType_1c4eed243364.title.in_(official_report_titles)).first()
-        or session.query(Attribute_1c4eed243364).filter(Attribute_1c4eed243364.name.in_(official_attribute_names)).first()
+        session.query(ProductTypeRev1c4eed243364).filter(ProductTypeRev1c4eed243364.title.in_(official_product_titles)).first()
+        or session.query(ReportItemTypeRev1c4eed243364).filter(ReportItemTypeRev1c4eed243364.title.in_(official_report_titles)).first()
+        or session.query(AttributeRev1c4eed243364).filter(AttributeRev1c4eed243364.name.in_(official_attribute_names)).first()
     )
     if existing_official_configuration:
-        print("Existing distribution configuration found; preserving it unchanged.", flush=True)
+        logger.info("Existing distribution configuration found; preserving it unchanged.")
         return
 
-    atr_text_id = session.query(Attribute_1c4eed243364).filter_by(name="Text").first().id
-    atr_text_area_id = session.query(Attribute_1c4eed243364).filter_by(name="Text Area").first().id
-    atr_tlp_id = session.query(Attribute_1c4eed243364).filter_by(name="TLP").first().id
-    atr_date_id = session.query(Attribute_1c4eed243364).filter_by(name="Date").first().id
-    atr_num_id = session.query(Attribute_1c4eed243364).filter_by(name="Number").first().id
-    atr_sev_id = session.query(Attribute_1c4eed243364).filter_by(name="MISP Event Threat Level").first().id
+    atr_text_id = session.query(AttributeRev1c4eed243364).filter_by(name="Text").first().id
+    atr_text_area_id = session.query(AttributeRev1c4eed243364).filter_by(name="Text Area").first().id
+    atr_tlp_id = session.query(AttributeRev1c4eed243364).filter_by(name="TLP").first().id
+    atr_date_id = session.query(AttributeRev1c4eed243364).filter_by(name="Date").first().id
+    atr_num_id = session.query(AttributeRev1c4eed243364).filter_by(name="Number").first().id
+    atr_sev_id = session.query(AttributeRev1c4eed243364).filter_by(name="MISP Event Threat Level").first().id
 
     # ======= ProductType, ParameterValue, ProductTypeParameterValue =======
 
-    pt = session.query(ProductType_1c4eed243364).filter_by(title="OSINT Weekly Report").first()
+    pt = session.query(ProductTypeRev1c4eed243364).filter_by(title="OSINT Weekly Report").first()
     # check if we already run this
     if not pt:
-        print("Adding reports to the system...", flush=True)
+        logger.info("Adding reports to the system...")
 
         data = {
             "1": {
@@ -394,13 +448,18 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
             },
         }
 
-        for key, value in data.items():
-            new_pt = ProductType_1c4eed243364(value["title"], value["desc"], datetime.now(), presenter.id)
+        for value in data.values():
+            new_pt = ProductTypeRev1c4eed243364(
+                value["title"],
+                value["desc"],
+                datetime.now(),  # noqa: DTZ005  - product_type.created is naive local time; tz-aware would change the stored value
+                presenter.id,
+            )
             session.add(new_pt)
-            new_pv = ParameterValue_1c4eed243364(value["path"], parameter_html.id)
+            new_pv = ParameterValueRev1c4eed243364(value["path"], parameter_html.id)
             session.add(new_pv)
             session.commit()  # to get ID
-            session.add(ProductTypeParameterValue_1c4eed243364(new_pt.id, new_pv.id))
+            session.add(ProductTypeParameterValueRev1c4eed243364(new_pt.id, new_pv.id))
             session.commit()
 
         # ======= Attributes, AttributeEnum =======
@@ -456,11 +515,17 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                     },
                     "2": {
                         "val": "Misleading content",
-                        "des": "Misleading use of information to frame an issue or individual, when facts/information are misrepresented or skewed",
+                        "des": (
+                            "Misleading use of information to frame an issue or individual, when facts/information are misrepresented or "
+                            "skewed"
+                        ),
                     },
                     "3": {
                         "val": "False context",
-                        "des": "Genuine content is shared with false contextual information, e.g. real images which have been taken out of context",
+                        "des": (
+                            "Genuine content is shared with false contextual information, e.g. real images which have been taken out of "
+                            "context"
+                        ),
                     },
                     "4": {
                         "val": "Imposter content",
@@ -472,7 +537,10 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                     },
                     "6": {
                         "val": "Manipulated content",
-                        "des": "Genuine information or imagery is manipulated to deceive, e.g. deepfakes or other kinds of manipulation of audio and/or visuals",
+                        "des": (
+                            "Genuine information or imagery is manipulated to deceive, e.g. deepfakes or other kinds of manipulation of "
+                            "audio and/or visuals"
+                        ),
                     },
                     "7": {
                         "val": "Ukraine",
@@ -515,23 +583,38 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                 "enum": {
                     "0": {
                         "val": "SEVERE",
-                        "des": "It is almost certain that organizations are being targeted by threat actors. High severity vulnerabilities with no known remediation are being exploited and significant damage and outages are being observed across sectors.",
+                        "des": (
+                            "It is almost certain that organizations are being targeted by threat actors. High severity vulnerabilities with "
+                            "no known remediation are being exploited and significant damage and outages are being observed across sectors."
+                        ),
                     },
                     "1": {
                         "val": "HIGH",
-                        "des": "It is highly likely that entities will be directly targeted by threat actors. Multiple entities will be, or are being, affected. Sector disruption is expected to be widespread, across multiple organizations.",
+                        "des": (
+                            "It is highly likely that entities will be directly targeted by threat actors. Multiple entities will be, or are "
+                            "being, affected. Sector disruption is expected to be widespread, across multiple organizations."
+                        ),
                     },
                     "2": {
                         "val": "ELEVATED",
-                        "des": "It is likely that entities are being directly targeted by threat actors or could be exposed to breaches using recent vulnerabilities. Sector disruption is considered a realistic possibility.",
+                        "des": (
+                            "It is likely that entities are being directly targeted by threat actors or could be exposed to breaches using "
+                            "recent vulnerabilities. Sector disruption is considered a realistic possibility."
+                        ),
                     },
                     "3": {
                         "val": "GUARDED",
-                        "des": "There is potential for some direct targeted threat actor activity but it is generally considered Unlikely. This activity could lead to some minor disruption.",
+                        "des": (
+                            "There is potential for some direct targeted threat actor activity but it is generally considered Unlikely. This "
+                            "activity could lead to some minor disruption."
+                        ),
                     },
                     "4": {
                         "val": "LOW",
-                        "des": "A low likelihood of threat actor targeting activity that could affect organizations/entities. Disruption is considered highly unlikely.",
+                        "des": (
+                            "A low likelihood of threat actor targeting activity that could affect organizations/entities. Disruption is "
+                            "considered highly unlikely."
+                        ),
                     },
                 },
             },
@@ -543,11 +626,17 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                 "enum": {
                     "0": {
                         "val": "High Increase",
-                        "des": "The number of incidents related to this sector/threat, shows a sustained and significant upward movement over time",
+                        "des": (
+                            "The number of incidents related to this sector/threat, shows a sustained and significant upward movement over "
+                            "time"
+                        ),
                     },
                     "1": {
                         "val": "Increase",
-                        "des": "The number of incidents related to this sector/threat, shows a sustained upward movement over time, but at a slower pace than a high increase",
+                        "des": (
+                            "The number of incidents related to this sector/threat, shows a sustained upward movement over time, but at a "
+                            "slower pace than a high increase"
+                        ),
                     },
                     "2": {
                         "val": "Stable",
@@ -555,11 +644,17 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                     },
                     "3": {
                         "val": "Low Decrease",
-                        "des": "The number of incidents related to this sector/threat, shows a sustained downward movement over time, but at a slower pace than a decrease",
+                        "des": (
+                            "The number of incidents related to this sector/threat, shows a sustained downward movement over time, but at a "
+                            "slower pace than a decrease"
+                        ),
                     },
                     "4": {
                         "val": "Decrease",
-                        "des": "The number of incidents related to this sector/threat, shows a sustained and significant downward movement over time",
+                        "des": (
+                            "The number of incidents related to this sector/threat, shows a sustained and significant downward movement over "
+                            "time"
+                        ),
                     },
                 },
             },
@@ -593,24 +688,24 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
             },
         }
 
-        for key, value in data.items():
-            new_atr = Attribute_1c4eed243364(value["name"], value["desc"], value["type"], value["def"], "NONE", "")
+        for value in data.values():
+            new_atr = AttributeRev1c4eed243364(value["name"], value["desc"], value["type"], value["def"], "NONE", "")
             session.add(new_atr)
             session.commit()
             for key2, value2 in value["enum"].items():
-                session.add(AttributeEnum_1c4eed243364(key2, value2["val"], value2["des"], False, new_atr.id))
+                session.add(AttributeEnumRev1c4eed243364(key2, value2["val"], value2["des"], imported=False, attribute_id=new_atr.id))
                 session.commit()
 
         # ======= Init repeating id's (2/2 - add new) =======
 
-        atr_nis_id = session.query(Attribute_1c4eed243364).filter_by(name="NIS Sector").first().id
-        atr_att_id = session.query(Attribute_1c4eed243364).filter_by(name="Attachment").first().id
-        atr_dis_id = session.query(Attribute_1c4eed243364).filter_by(name="Disinfo type").first().id
-        atr_bool_id = session.query(Attribute_1c4eed243364).filter_by(name="Boolean").first().id
-        atr_threat_id = session.query(Attribute_1c4eed243364).filter_by(name="Threat level").first().id
-        atr_trend_id = session.query(Attribute_1c4eed243364).filter_by(name="Trend").first().id
-        atr_src_id = session.query(Attribute_1c4eed243364).filter_by(name="Source Reliability").first().id
-        atr_inf_id = session.query(Attribute_1c4eed243364).filter_by(name="Information Credibility").first().id
+        atr_nis_id = session.query(AttributeRev1c4eed243364).filter_by(name="NIS Sector").first().id
+        atr_att_id = session.query(AttributeRev1c4eed243364).filter_by(name="Attachment").first().id
+        atr_dis_id = session.query(AttributeRev1c4eed243364).filter_by(name="Disinfo type").first().id
+        atr_bool_id = session.query(AttributeRev1c4eed243364).filter_by(name="Boolean").first().id
+        atr_threat_id = session.query(AttributeRev1c4eed243364).filter_by(name="Threat level").first().id
+        atr_trend_id = session.query(AttributeRev1c4eed243364).filter_by(name="Trend").first().id
+        atr_src_id = session.query(AttributeRev1c4eed243364).filter_by(name="Source Reliability").first().id
+        atr_inf_id = session.query(AttributeRev1c4eed243364).filter_by(name="Information Credibility").first().id
 
         # ======= ReportItemType, AttributeGroup, AttributeGroupItem =======
 
@@ -1262,7 +1357,12 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                 "ag": {
                     "0": {
                         "tit": "Source",
-                        "des": "This section of the analytic document contains objective data obtained from external sources. The purpose of this section is to provide a comprehensive and reliable source of information that can be used to support the analysis and evaluation in the second part of the report. It is important to ensure that the data included in this section is accurate, relevant, and up-to-date.",
+                        "des": (
+                            "This section of the analytic document contains objective data obtained from external sources. The purpose of "
+                            "this section is to provide a comprehensive and reliable source of information that can be used to support the "
+                            "analysis and evaluation in the second part of the report. It is important to ensure that the data included in "
+                            "this section is accurate, relevant, and up-to-date."
+                        ),
                         "agi": {
                             "0": {
                                 "tit": "Source (link)",
@@ -1310,7 +1410,12 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                     },
                     "1": {
                         "tit": "Analysis",
-                        "des": "This section should be based on logical reasoning and supported by the data presented in the source section. The purpose of this section is to provide an interpretation and evaluation of the data and to draw conclusions based on the analysis. It is important to ensure that the analysis is objective, unbiased, and grounded in the data presented in the source section.",
+                        "des": (
+                            "This section should be based on logical reasoning and supported by the data presented in the source section. "
+                            "The purpose of this section is to provide an interpretation and evaluation of the data and to draw conclusions "
+                            "based on the analysis. It is important to ensure that the analysis is objective, unbiased, and grounded in the "
+                            "data presented in the source section."
+                        ),
                         "agi": {
                             "0": {
                                 "tit": "Category",
@@ -1459,17 +1564,17 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                 },
             },
         }
-        for key, value in data.items():
-            rit = ReportItemType_1c4eed243364(value["tit"], value["desc"])
+        for value in data.values():
+            rit = ReportItemTypeRev1c4eed243364(value["tit"], value["desc"])
             session.add(rit)
             session.commit()
             for key2, value2 in value["ag"].items():
-                ag = AttributeGroup_1c4eed243364(value2["tit"], value2["des"], -1, "", key2, rit.id)
+                ag = AttributeGroupRev1c4eed243364(value2["tit"], value2["des"], -1, "", key2, rit.id)
                 session.add(ag)
                 session.commit()
                 for key3, value3 in value2["agi"].items():
                     session.add(
-                        AttributeGroupItem_1c4eed243364(
+                        AttributeGroupItemRev1c4eed243364(
                             value3["tit"],
                             value3["des"],
                             key3,
@@ -1481,10 +1586,11 @@ def install_distribution_bundle(session, presenter_id=None, parameter_html_id=No
                     )
                     session.commit()
     else:
-        print("Reports already exist in the system...", flush=True)
+        logger.info("Reports already exist in the system...")
 
 
-def downgrade():
+def downgrade() -> None:
+    """Recreate the report, product type and attribute foreign keys without ON DELETE CASCADE; the added data is kept."""
     delete_previous()
     # product_type -> product_type_parameter_value
     op.create_foreign_key(
@@ -1520,8 +1626,9 @@ def downgrade():
     # other things can be complicated when already exists data joined with these records
 
 
-def delete_previous():
-    print("Deleting previous constraints...", flush=True)
+def delete_previous() -> None:
+    """Drop the foreign keys that upgrade and downgrade recreate."""
+    logger.info("Deleting previous constraints...")
     op.drop_constraint("product_type_parameter_value_product_type_id_fkey", "product_type_parameter_value", type_="foreignkey")
     op.drop_constraint("parameter_value_parameter_id_fkey", "parameter_value", type_="foreignkey")
     op.drop_constraint("product_type_parameter_value_parameter_value_id_fkey", "product_type_parameter_value", type_="foreignkey")
@@ -1529,4 +1636,4 @@ def delete_previous():
     op.drop_constraint("attribute_group_item_attribute_id_fkey", "attribute_group_item", type_="foreignkey")
     op.drop_constraint("attribute_group_report_item_type_id_fkey", "attribute_group", type_="foreignkey")
     op.drop_constraint("attribute_group_item_attribute_group_id_fkey", "attribute_group_item", type_="foreignkey")
-    print("Adding new constraints...", flush=True)
+    logger.info("Adding new constraints...")

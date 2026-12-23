@@ -1,10 +1,12 @@
-"""add cascade delete to report_item releated tables
+"""add cascade delete to report_item releated tables.
 
 Revision ID: 4f24c634cd22
 Revises: aaf3d8b31972
 Create Date: 2023-05-11 08:50:57.791722
 
 """
+
+import logging
 
 from alembic import op
 
@@ -14,8 +16,11 @@ down_revision = "aaf3d8b31972"
 branch_labels = None
 depends_on = None
 
+logger = logging.getLogger(f"alembic.{revision}")
 
-def upgrade():
+
+def upgrade() -> None:
+    """Recreate the foreign keys pointing at report_item with ON DELETE CASCADE."""
     delete_previous()
     # report_item_attribute
     op.create_foreign_key(
@@ -81,7 +86,8 @@ def upgrade():
     )
 
 
-def downgrade():
+def downgrade() -> None:
+    """Recreate the foreign keys pointing at report_item without ON DELETE CASCADE."""
     delete_previous()
     # report_item_attribute
     op.create_foreign_key("report_item_attribute_report_item_id_fkey", "report_item_attribute", "report_item", ["report_item_id"], ["id"])
@@ -116,8 +122,9 @@ def downgrade():
     )
 
 
-def delete_previous():
-    print("deleting previous objects...", flush=True)
+def delete_previous() -> None:
+    """Drop the foreign keys pointing at report_item."""
+    logger.info("deleting previous objects...")
     # report_item_attribute
     op.drop_constraint("report_item_attribute_report_item_id_fkey", "report_item_attribute", type_="foreignkey")
     # report_item_remote_report_item

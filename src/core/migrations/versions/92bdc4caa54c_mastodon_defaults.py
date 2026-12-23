@@ -1,4 +1,4 @@
-"""regenerate parameters of bots, collectors, presenters, publishers
+"""regenerate parameters of bots, collectors, presenters, publishers.
 
 Revision ID: 92bdc4caa54c
 Revises: 7a45ba122177
@@ -13,11 +13,12 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade():
-    """This has been removed because it caused issues with the migration.
+def upgrade() -> None:
+    """Do nothing: the regeneration done here was removed because it caused issues with the migration.
+
     Now the regeneration is done automatically after the migration.
     """
 
 
-def downgrade():
-    pass
+def downgrade() -> None:
+    """Nothing to undo."""

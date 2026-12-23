@@ -1,4 +1,4 @@
-"""drop hotkey.key_code column
+"""drop hotkey.key_code column.
 
 Revision ID: 98fea09779b8
 Revises: eac704e8dea8
@@ -16,9 +16,11 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade():
+def upgrade() -> None:
+    """Drop the hotkey.key_code column."""
     op.drop_column("hotkey", "key_code")
 
 
-def downgrade():
+def downgrade() -> None:
+    """Re-add the hotkey.key_code column (empty)."""
     op.add_column("hotkey", sa.Column("key_code", sa.Integer(), nullable=True))

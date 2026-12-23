@@ -11,9 +11,8 @@ from datetime import datetime
 
 import sqlalchemy as sa
 from alembic import op
-from sqlalchemy import inspect, orm
-
 from shared.common import TZ
+from sqlalchemy import inspect, orm
 
 logger = logging.getLogger(__name__)
 

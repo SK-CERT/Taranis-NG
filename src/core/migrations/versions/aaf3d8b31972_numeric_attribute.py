@@ -1,4 +1,4 @@
-"""Add number attribute
+"""Add number attribute.
 
 Revision ID: aaf3d8b31972
 Revises: 0889a25ac61b
@@ -22,6 +22,8 @@ depends_on = None
 
 
 class Attributeaaf3d8b31972(Base):
+    """The attribute table as this revision sees it."""
+
     __tablename__ = "attribute"
     id = sa.Column(sa.Integer, primary_key=True)
     name = sa.Column(sa.String())
@@ -29,26 +31,28 @@ class Attributeaaf3d8b31972(Base):
     type = sa.Column(sa.String())
     validator = sa.Column(sa.String())
 
-    def __init__(self, name, description, type, validator):
+    def __init__(self, name: str, description: str, attribute_type: str, validator: str) -> None:
+        """Create an attribute row."""
         self.id = None
         self.name = name
         self.description = description
-        self.type = type
+        self.type = attribute_type
         self.validator = validator
 
 
-def upgrade():
+def upgrade() -> None:
+    """Insert the Number attribute."""
     bind = op.get_bind()
     session = orm.Session(bind=bind)
     session.execute(
         text(
-            "INSERT INTO attribute (name, description, type, validator) VALUES (:name, :description, CAST(:type AS attributetype), :validator)",
+            "INSERT INTO attribute (name, description, type, validator) "
+            "VALUES (:name, :description, CAST(:type AS attributetype), :validator)",
         ),
         {"name": "Number", "description": "Numeric value", "type": "NUMBER", "validator": "NONE"},
     )
     session.commit()
 
 
-def downgrade():
-    # can be complicated when already exists data joined with this record
-    pass
+def downgrade() -> None:
+    """Keep the Number attribute: removing it is complicated once data is joined with this record."""

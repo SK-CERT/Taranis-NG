@@ -1,4 +1,4 @@
-"""fix last_seen being null
+"""fix last_seen being null.
 
 Revision ID: 74e214f93e88
 Revises: a131dbce9c3c
@@ -6,9 +6,12 @@ Create Date: 2021-11-18 10:48:53.156339
 
 """
 
+from datetime import datetime
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import orm
+from sqlalchemy.orm import declarative_base
 
 # revision identifiers, used by Alembic.
 revision = "74e214f93e88"
@@ -16,14 +19,12 @@ down_revision = "a131dbce9c3c"
 branch_labels = None
 depends_on = None
 
-from datetime import datetime
-
-from sqlalchemy.orm import declarative_base
-
 Base = declarative_base()
 
 
 class CollectorsNodeRev74e214f93e88(Base):
+    """The collectors_node table as this revision sees it."""
+
     __tablename__ = "collectors_node"
     id = sa.Column(sa.String(64), primary_key=True)
     name = sa.Column(sa.String(), unique=True, nullable=False)
@@ -34,7 +35,8 @@ class CollectorsNodeRev74e214f93e88(Base):
     last_seen = sa.Column(sa.DateTime, default=datetime.now)
 
 
-def upgrade():
+def upgrade() -> None:
+    """Fill a missing collectors_node.last_seen from created and default both columns to the current time."""
     bind = op.get_bind()
     session = orm.Session(bind=bind)
 
@@ -48,5 +50,5 @@ def upgrade():
     op.alter_column("collectors_node", "last_seen", server_default=sa.func.current_timestamp())
 
 
-def downgrade():
-    pass
+def downgrade() -> None:
+    """Nothing to undo."""

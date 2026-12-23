@@ -1,4 +1,4 @@
-"""added crawling status
+"""added crawling status.
 
 Revision ID: 84f982ce4200
 Revises: 6f087820c021
@@ -16,7 +16,8 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade():
+def upgrade() -> None:
+    """Add the collection status columns to osint_source."""
     op.add_column("osint_source", sa.Column("modified", sa.DateTime()))
     op.add_column("osint_source", sa.Column("last_collected", sa.DateTime()))
     op.add_column("osint_source", sa.Column("last_attempted", sa.DateTime()))
@@ -25,7 +26,8 @@ def upgrade():
     op.add_column("osint_source", sa.Column("screenshot", sa.LargeBinary()))
 
 
-def downgrade():
+def downgrade() -> None:
+    """Drop the collection status columns from osint_source."""
     op.drop_column("osint_source", "modified")
     op.drop_column("osint_source", "last_collected")
     op.drop_column("osint_source", "last_attempted")
