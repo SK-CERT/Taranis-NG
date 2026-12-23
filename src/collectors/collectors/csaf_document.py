@@ -13,7 +13,7 @@ Identity comes from inside the document, never from its file name:
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import hashlib
 import json
 import re
@@ -100,7 +100,7 @@ def category(data: dict) -> str:
     return _text(_as_dict(data.get("document")).get("category"))
 
 
-def release_date(data: dict) -> datetime.datetime | None:
+def release_date(data: dict) -> dt.datetime | None:
     """When the revision held in the document was released."""
     return parse_datetime(_as_dict(_as_dict(data.get("document")).get("tracking")).get("current_release_date"))
 
@@ -266,7 +266,9 @@ def _item(label: str, value: str) -> str:
 
 
 def _products(ids: Iterable[str], names: dict[str, str]) -> str:
-    unique = list(dict.fromkeys(ids))
+    # Strings only. A product id that is a number, an object or a list is not one the product
+    # tree can name, and it raised here: the document, and its source after it, was never collected.
+    unique = list(dict.fromkeys(product_id for product_id in ids if isinstance(product_id, str)))
     shown = ", ".join(escape(names.get(product_id, product_id)) for product_id in unique[:MAX_PRODUCTS])
     more = len(unique) - MAX_PRODUCTS
     return f"{shown} (+{more} more)" if more > 0 else shown
@@ -392,7 +394,7 @@ def render_content(data: dict, document_url: str) -> str:
 
     revisions = sorted(
         (_as_dict(revision) for revision in _as_list(_as_dict(document.get("tracking")).get("revision_history"))),
-        key=lambda revision: parse_datetime(revision.get("date")) or datetime.datetime.min.replace(tzinfo=datetime.UTC),
+        key=lambda revision: parse_datetime(revision.get("date")) or dt.datetime.min.replace(tzinfo=dt.UTC),
         reverse=True,
     )
     if revisions:
@@ -490,7 +492,7 @@ def build_news_item(
         _link_of(data, page_url or document_url),
         released.astimezone(TZ).strftime("%d.%m.%Y - %H:%M") if released else "",
         _text(_as_dict(document.get("publisher")).get("name")),
-        datetime.datetime.now(TZ),
+        dt.datetime.now(TZ),
         render_content(data, document_url),
         getattr(source, "id", None),
         attributes(data, integrity),

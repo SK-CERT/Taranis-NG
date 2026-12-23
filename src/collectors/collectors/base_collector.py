@@ -663,7 +663,9 @@ def not_modified(source: object) -> bool:
     """Check if the content has been modified since the given date using the If-Modified-Since and Last-Modified headers."""
     if source.last_collected.tzinfo is None:
         source.last_collected = source.last_collected.replace(tzinfo=TZ)
-    last_collected_str = source.last_collected.strftime("%a, %d %b %Y %H:%M:%S GMT")
+    # The header is in GMT. Local time written out and labelled GMT is an hour or two ahead where
+    # local time is ahead of UTC, and what a server changed in that time was never collected.
+    last_collected_str = source.last_collected.astimezone(dt.UTC).strftime("%a, %d %b %Y %H:%M:%S GMT")
     headers = {"If-Modified-Since": last_collected_str}
     if source.user_agent:
         headers["User-Agent"] = source.user_agent

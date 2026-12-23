@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from email.message import EmailMessage
 
 import datetime as dt
@@ -27,6 +28,13 @@ from .base_collector import BaseCollector
 # Seconds to wait for the mail server to connect and to answer each command. Without it, a
 # server that stops answering held the source's run forever.
 MAIL_SERVER_TIMEOUT = 60
+
+# An attached email becomes a news item of its own, and so does an email attached to that one.
+# Both limits count per email from the mailbox, so that a few kB of emails nested in each other
+# cannot keep the node busy and one email cannot flood Assess. Past a limit the rest of the
+# email is still collected.
+MAX_ATTACHED_EMAIL_DEPTH = 10
+MAX_ITEMS_PER_EMAIL = 100
 
 
 class EmailCollector(BaseCollector):
@@ -57,6 +65,7 @@ class EmailCollector(BaseCollector):
         con = f"CONNECT {server}:{port} HTTP/1.0\r\nConnection: close\r\n\r\n"
 
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(MAIL_SERVER_TIMEOUT)
             s.connect(proxy)
             s.send(str.encode(con))
             s.recv(4096)
@@ -123,10 +132,7 @@ class EmailCollector(BaseCollector):
             for uid in email_uids_to_process:
                 typ, email_data = connection.fetch(uid, "(RFC822)")
                 raw_email = email_data[0][1]
-                # Parsed from bytes, so each part is decoded with the charset it declares.
-                # Decoding the whole message as UTF-8 first threw away everything else.
-                email_message = email.message_from_bytes(raw_email, policy=policy.default)
-                self.__process_email_safely(email_message)
+                self.__process_raw_email_safely(raw_email)
 
             connection.close()
             connection.logout()
@@ -161,7 +167,9 @@ class EmailCollector(BaseCollector):
                     # retr() numbers messages from 1, so retr(i + 1) asked for one past the
                     # end on the first pass and every POP3 collection died there.
                     raw_email = b"\r\n".join(connection.retr(i)[1])
-                    email_message = email.message_from_bytes(raw_email, policy=policy.default)
+                    email_message = self.__parse_email(raw_email)
+                    if email_message is None:
+                        continue
                     if self.email_sender_address not in ["", None]:
                         sender_from_email = email.utils.parseaddr(email_message.get("From", ""))
                         if self.email_sender_address in sender_from_email:
@@ -169,6 +177,9 @@ class EmailCollector(BaseCollector):
                             self.source.logger.debug(f"Sender email address matches: {self.email_sender_address} = {sender_from_email}")
                             self.__process_email_safely(email_message)
                     else:
+                        # Counted here too: without a sender filter the limit was never
+                        # reached and the whole mailbox was collected on every run.
+                        processed_emails += 1
                         self.__process_email_safely(email_message)
 
             connection.quit()
@@ -177,7 +188,40 @@ class EmailCollector(BaseCollector):
         except Exception as error:
             self.source.logger.exception(f"Failed to fetch emails using POP3: {error}")
 
-    def __process_email_safely(self, email_message: EmailMessage) -> None:
+    def __parse_email(self, raw_email: bytes) -> EmailMessage | None:
+        """Parse one email as the server sent it, keeping a failure from ending the run.
+
+        The parser calls itself for every part inside a part, so an email nested about a
+        thousand deep ends in a RecursionError. Raised in the fetcher's single ``try``, that
+        cost every email after it, on every run for as long as the email stayed in the mailbox.
+
+        Args:
+            raw_email (bytes): The email as fetched.
+
+        Returns:
+            (EmailMessage | None): The parsed email, None when it cannot be parsed.
+        """
+        try:
+            # Parsed from bytes, so each part is decoded with the charset it declares.
+            # Decoding the whole message as UTF-8 first threw away everything else.
+            return email.message_from_bytes(raw_email, policy=policy.default)
+        except Exception as error:
+            problem = f"{type(error).__name__}: {error}"
+        # Logged without the traceback: for an email nested too deep it is thousands of lines.
+        self.source.logger.error(f"Parsing an email failed, skipping it: {problem}")
+        return None
+
+    def __process_raw_email_safely(self, raw_email: bytes) -> None:
+        """Parse and process one email, keeping a failure from ending the run.
+
+        Args:
+            raw_email (bytes): The email as fetched.
+        """
+        email_message = self.__parse_email(raw_email)
+        if email_message is not None:
+            self.__process_email_safely(email_message)
+
+    def __process_email_safely(self, email_message: EmailMessage, depth: int = 0) -> None:
         """Process one email, keeping a failure from ending the run.
 
         Both fetchers hold the whole mailbox in a single ``try``, so anything raised over
@@ -185,9 +229,10 @@ class EmailCollector(BaseCollector):
 
         Args:
             email_message (EmailMessage): The email to process.
+            depth (int): How many emails this one is attached inside; 0 for an email from the mailbox.
         """
         try:
-            self.__process_email(email_message)
+            self.__process_email(email_message, depth)
         except Exception as error:
             self.source.logger.exception(f"Processing an email failed, skipping it: {error}")
 
@@ -309,24 +354,89 @@ class EmailCollector(BaseCollector):
         self.source.logger.debug(f"Using the plain text body of email '{title}'")
         return text_to_simple_html(body, preformatted_text=True)
 
-    def __collect_attachments(self, email_message: EmailMessage, news_item: NewsItemData) -> None:
+    @staticmethod
+    def __walk_parts(email_message: EmailMessage) -> Iterator[tuple[EmailMessage, bool]]:
+        """Go through every part of an email, in the order ``walk()`` gives them.
+
+        Like ``walk()`` it goes down into attached emails, so the files they carry are found.
+        Unlike it, it tells which parts sit inside an attached email, and it keeps its own
+        stack, so the depth of the nesting is not limited by Python's recursion limit.
+
+        Args:
+            email_message (EmailMessage): The email to go through.
+
+        Yields:
+            (tuple[EmailMessage, bool]): A part, and whether it sits inside an attached email.
+        """
+        stack = [(email_message, False)]
+        while stack:
+            part, inside_attached_email = stack.pop()
+            yield part, inside_attached_email
+            if part.is_multipart():
+                inside = inside_attached_email or part.get_content_type() == "message/rfc822"
+                stack.extend((subpart, inside) for subpart in reversed(part.get_payload()))
+
+    def __report_limit_once(self, limit: str, message: str) -> None:
+        """Log that the email from the mailbox ran into a limit, once for each limit.
+
+        Args:
+            limit (str): Name of the limit.
+            message (str): What to log.
+        """
+        if limit not in self.__limits_reported:
+            self.__limits_reported.add(limit)
+            self.source.logger.warning(message)
+
+    def __may_collect_attached_email(self, depth: int) -> bool:
+        """Tell whether one more attached email may become a news item.
+
+        Args:
+            depth (int): How many emails the email carrying it is attached inside.
+
+        Returns:
+            (bool): False when the email from the mailbox has used up one of its limits.
+        """
+        if depth >= MAX_ATTACHED_EMAIL_DEPTH:
+            self.__report_limit_once(
+                "depth",
+                f"Email '{self.__mailbox_email_title}' has emails attached more than {MAX_ATTACHED_EMAIL_DEPTH} levels deep, "
+                "the deeper ones are not collected",
+            )
+            return False
+        if self.__attached_emails_left <= 0:
+            self.__report_limit_once(
+                "items",
+                f"Email '{self.__mailbox_email_title}' carries more than {MAX_ITEMS_PER_EMAIL - 1} attached emails, "
+                "the rest are not collected",
+            )
+            return False
+        self.__attached_emails_left -= 1
+        return True
+
+    def __collect_attachments(self, email_message: EmailMessage, news_item: NewsItemData, depth: int) -> None:
         """Attach the email's files to the news item and collect any attached email.
 
         Args:
             email_message (EmailMessage): The email to read the attachments from.
             news_item (NewsItemData): The news item to attach them to.
+            depth (int): How many emails this one is attached inside; 0 for an email from the mailbox.
         """
-        for part in email_message.walk():
+        for part, inside_attached_email in self.__walk_parts(email_message):
             file_name = part.get_filename()
             binary_mime_type = part.get_content_type()
             match binary_mime_type:
                 case "message/rfc822":
+                    # An email attached to an attached email is collected by the one carrying
+                    # it. Collected from here as well, every level of nesting doubled the work:
+                    # 2^depth news items from an email of a few kB.
+                    if inside_attached_email or not self.__may_collect_attached_email(depth):
+                        continue
                     self.source.logger.debug("Found an attached email")
                     attached = part.get_payload()
                     attached_email = attached[0] if isinstance(attached, list) else attached
                     # Process .eml file as an email. Guarded, so a broken attachment does
                     # not cost the email carrying it.
-                    self.__process_email_safely(attached_email)
+                    self.__process_email_safely(attached_email, depth + 1)
 
                 case "application/pkcs7-signature" | "application/x-pkcs7-signature":
                     self.source.logger.debug("Found a X.509 signature attachment")
@@ -351,16 +461,26 @@ class EmailCollector(BaseCollector):
                         else:
                             self.source.logger.error(f"Attachment is empty or could not be decoded: {file_name}")
 
-    def __process_email(self, email_message: EmailMessage) -> None:
+    def __process_email(self, email_message: EmailMessage, depth: int = 0) -> None:
         preview_size = 3000
 
-        email_string = email_message.as_string()
+        try:
+            email_string = email_message.as_string()
+        except RecursionError:
+            # Writing out an email nested more than a hundred deep runs into the recursion
+            # limit. The preview is only for the debug log, the email is collected without it.
+            email_string = "(too deeply nested to show)"
         if len(email_string) > preview_size:
             email_string = f"{email_string[:preview_size]}\n..."
         self.source.logger.debug(f"Processing email: {email_string}")
 
         title = self.__decode_header(email_message, "Subject")
         self.source.logger.debug(f"Processing email: {title}")
+        if depth == 0:
+            # One allowance for the email from the mailbox and everything attached inside it.
+            self.__mailbox_email_title = title
+            self.__attached_emails_left = MAX_ITEMS_PER_EMAIL - 1
+            self.__limits_reported = set()
         author, address = self.__get_author(email_message)
         message_id = self.__decode_header(email_message, "Message-ID")
         published = self.__get_published(email_message, title)
@@ -385,7 +505,7 @@ class EmailCollector(BaseCollector):
             [],
         )
 
-        self.__collect_attachments(email_message, news_item)
+        self.__collect_attachments(email_message, news_item, depth)
         self.sanitize_news_item(news_item, self.source)
         news_item.print_news_item(self.source.logger)
         self.news_items.append(news_item)

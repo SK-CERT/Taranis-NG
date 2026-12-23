@@ -42,6 +42,11 @@ ALLOWED_TARGETS_WHERE = "the collectors node's allowed internal targets"
 HOST_NAME = re.compile(r"(?=.{1,253}$)[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?)*")
 ALLOWED_SCHEMES = frozenset({"http", "https"})
 DEFAULT_PORTS = {"http": 80, "https": 443}
+# Characters no URL is fetched with. HTTP clients and browsers do not agree with ``urlsplit``
+# about where the host of such a URL ends: for ``http://10.0.0.1\@example.org/`` it is
+# example.org here, and 10.0.0.1 to requests, urllib3 and every browser. White space and
+# control characters are dropped by some parsers and kept by others.
+UNSAFE_URL_CHARACTERS = re.compile(r"[\\\s\x00-\x1f\x7f-\x9f]")
 
 
 class BlockedUrlError(ValueError):
@@ -147,9 +152,14 @@ def assert_collector_url(url: str, *, via_proxy: bool = False, allowed: str | No
             docstring); nothing internal when left out.
 
     Raises:
-        BlockedUrlError: When the URL is not http(s), has no host, does not resolve, or reaches
-            a non-public address that ``allowed`` does not name.
+        BlockedUrlError: When the URL is not http(s), has no host, does not resolve, reaches
+            a non-public address that ``allowed`` does not name, contains a backslash, white
+            space or a control character, or has a percent-encoded host.
     """
+    if isinstance(url, str) and UNSAFE_URL_CHARACTERS.search(url):
+        # The host judged below must be the host that is connected to, whatever fetches the URL.
+        msg = f"Refusing to fetch {url!r}: a URL must not contain a backslash, white space or control characters"
+        raise BlockedUrlError(msg)
     try:
         parsed = urlsplit(url)
         host = (parsed.hostname or "").lower().rstrip(".")
@@ -162,6 +172,14 @@ def assert_collector_url(url: str, *, via_proxy: bool = False, allowed: str | No
         raise BlockedUrlError(msg)
     if not host:
         msg = f"Refusing to fetch '{url}': the URL has no host"
+        raise BlockedUrlError(msg)
+    if "%" in host and _literal_address(host) is None:
+        # urllib and browsers decode a percent-encoded host before they connect, requests decodes
+        # its letters, digits and dots: ``l%6Fcalhost`` and ``127%2E0%2E0%2E1`` are this machine
+        # to them. Judged as spelled it is only a name that does not resolve, which is let through
+        # when the request leaves through a proxy. (An IPv6 zone, ``[fe80::1%25eth0]``, is read
+        # as the address it is.)
+        msg = f"Refusing to fetch '{url}': the host '{host}' is percent-encoded"
         raise BlockedUrlError(msg)
 
     allowed_hosts, allowed_suffixes, allowed_networks = _allowed_private_targets(allowed)

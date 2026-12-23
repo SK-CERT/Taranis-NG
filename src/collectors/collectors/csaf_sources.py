@@ -21,11 +21,15 @@ import urllib.parse
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from http import HTTPStatus
+from typing import TYPE_CHECKING
 
 import feedparser
 import requests
 from dateutil.parser import parse as date_parse
 from shared.url_guard import BlockedUrlError, assert_collector_url
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 TIMEOUT = 30
 MAX_DOCUMENT_BYTES = 32 * 1024 * 1024
@@ -69,7 +73,41 @@ class Response:
 
 
 class BlockedRedirectError(requests.RequestException):
-    """A redirect to a URL the collector must not fetch."""
+    """A redirect to a URL the collector must not fetch, or a request requests rewrote into one."""
+
+
+class GuardedAdapter(requests.adapters.HTTPAdapter):
+    """Sends a request only when its URL, as it is about to be requested, may be fetched.
+
+    requests does not request the URL it is given letter for letter: percent-encoded letters
+    are decoded, dot segments removed, an international host name is encoded, and the host ends
+    at a backslash where `urlsplit` reads on to the `@` after it. The target of a redirect it
+    builds on its own. Only here is the string known that is really requested, for the first
+    request and for every redirect - and it is this string requests reads the host from.
+    """
+
+    def __init__(self, check: Callable[[str], None]) -> None:
+        """Set up the adapter.
+
+        Args:
+            check (Callable): Called with the URL of every request; raises to stop it.
+        """
+        super().__init__()
+        self._check = check
+
+    def send(self, request: requests.PreparedRequest, *args: object, **kwargs: object) -> requests.Response:
+        """Check the URL about to be requested, then send the request as usual.
+
+        Args:
+            request (requests.PreparedRequest): The request, as requests prepared it.
+            *args (object): Passed on to requests.
+            **kwargs (object): Passed on to requests.
+
+        Returns:
+            (requests.Response): The response.
+        """
+        self._check(request.url)
+        return super().send(request, *args, **kwargs)
 
 
 class Fetcher:
@@ -78,7 +116,7 @@ class Fetcher:
     Built on a requests session: one host usually serves a document, its hash and its
     signature, so the connection is reused, and large listings come compressed. Only http and
     https are fetched, and only from addresses `shared.url_guard` lets a collector reach - the
-    URL asked for and every redirect on the way.
+    URL asked for, the URL requests makes of it, and every redirect on the way.
     """
 
     def __init__(
@@ -95,10 +133,18 @@ class Fetcher:
                 every provider tried accepts - unlike urllib's (SUSE), unknown values (Cisco)
                 or browser-like ones (Schneider Electric).
             proxies (dict | None): requests proxy mapping, from the source's proxy setting.
-            session (requests.Session | None): A session to use instead of a new one.
+            session (requests.Session | None): A session to use instead of a new one. It keeps
+                its own transport: only a new session checks each request as it is sent.
             allowed (str | None): Internal targets the source's collectors node may fetch.
         """
-        self.session = session or requests.Session()
+        if session is None:
+            session = requests.Session()
+            adapter = GuardedAdapter(self._check_request)
+            session.mount("http://", adapter)
+            session.mount("https://", adapter)
+        self.session = session
+        # The URL checked last: the same string is not looked up a second time when it is sent.
+        self._checked_url: str | None = None
         if user_agent:
             self.session.headers["User-Agent"] = user_agent
         if proxies:
@@ -118,6 +164,23 @@ class Fetcher:
                 assert_collector_url(target, via_proxy=self.via_proxy, allowed=self.allowed)
             except BlockedUrlError as blocked:
                 raise BlockedRedirectError(str(blocked)) from blocked
+            self._checked_url = target
+
+    def _check_request(self, url: str) -> None:
+        """Stop a request to a URL that must not be fetched, right before it is sent.
+
+        Args:
+            url (str): The URL as requests is about to request it.
+
+        Raises:
+            BlockedRedirectError: When the URL must not be fetched.
+        """
+        if url == self._checked_url:
+            return
+        try:
+            assert_collector_url(url, via_proxy=self.via_proxy, allowed=self.allowed)
+        except BlockedUrlError as blocked:
+            raise BlockedRedirectError(str(blocked)) from blocked
 
     def get(self, url: str, *, headers: dict[str, str] | None = None, max_bytes: int = MAX_DOCUMENT_BYTES) -> Response:
         """Fetch a URL.
@@ -136,6 +199,7 @@ class Fetcher:
             assert_collector_url(url, via_proxy=self.via_proxy, allowed=self.allowed)
         except BlockedUrlError as blocked:
             return Response(0, url=url, error=str(blocked))
+        self._checked_url = url
         try:
             with self.session.get(url, headers=headers or {}, timeout=TIMEOUT, stream=True) as response:
                 response_headers = {name.lower(): value for name, value in response.headers.items()}
