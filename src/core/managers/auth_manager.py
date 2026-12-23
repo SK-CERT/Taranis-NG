@@ -8,8 +8,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import Any
 
-    import Flask
     from auth.base_authenticator import ExternalIdentity
+    from flask import Flask
     from shared.time_manager import SchedulerManager
 
 import hmac
@@ -1174,14 +1174,17 @@ def get_user_from_api_key() -> User | None:
             return None
         g.api_key = record
         record.touch(ip)
-        return record.user
+        # touch() commits, so the owner may be loaded again: still inside the try.
+        owner = record.user
 
     except Exception as ex:
         log_manager.store_auth_error_activity("API key check presence error", ex)
         return None
+    else:
+        return owner
 
 
-def get_perm_from_user(user: User) -> set:
+def get_perm_from_user(user: User) -> set | None:
     """Get user permissions.
 
     Args:
@@ -1197,10 +1200,11 @@ def get_perm_from_user(user: User) -> set:
         for role in user.roles:
             role_perms = {perm.id for perm in role.permissions}
             all_users_perms = all_users_perms.union(role_perms)
-        return all_users_perms
     except Exception as ex:
         log_manager.store_auth_error_activity("Get permission from user error", ex)
         return None
+    else:
+        return all_users_perms
 
 
 def get_user_from_jwt_token() -> User | None:
@@ -1380,14 +1384,6 @@ def api_key_required(key_type: str | None) -> Callable[[Callable[..., Any]], Cal
                 log_manager.store_auth_error_activity(f"Incorrect validation type: {key_type}")
                 return error
 
-            # keep for debugging
-            # import inspect
-            # for frame in inspect.stack():
-            #     if 'self' in frame.frame.f_locals:
-            #         class_name = frame.frame.f_locals['self'].__class__.__name__
-            #         break
-            # print(f"api_key_required: {key_type},  {class_name}.{fn.__name__}", flush=True)
-
             # in case the same api_key is used for different nodes, we also need to check the node ID (if available)
             # otherwise return first node with valid api_key
             validated_object = master_class.get_by_api_key_id(api_key, master_id) if master_id else master_class.get_by_api_key(api_key)
@@ -1488,14 +1484,14 @@ def get_user_from_jwt() -> User:
     return get_user_from_jwt_token()
 
 
-def decode_user_from_jwt(jwt_token: str) -> User:
+def decode_user_from_jwt(jwt_token: str) -> User | None:
     """Decode the user from a JWT token.
 
     Args:
         jwt_token (str): The JWT token to decode.
 
     Returns:
-        User: The user object decoded from the JWT token.
+        User | None: The user object decoded from the JWT token, or None when the token is not valid.
     """
     decoded = None
     try:
@@ -1557,7 +1553,7 @@ def get_external_permissions_ids() -> list[str]:
     return ["MY_ASSETS_ACCESS", "MY_ASSETS_CREATE", "MY_ASSETS_CONFIG", "CONFIG_ACCESS"]
 
 
-def get_external_permissions() -> list[Permission]:
+def get_external_permissions() -> list[Permission | None]:
     """Get the external permissions.
 
     This function retrieves a list of external permissions by calling the `get_external_permissions_ids` function

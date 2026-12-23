@@ -134,7 +134,7 @@ def _refresh_if_due(url: str) -> None:
         return
     temporary_key = f"{LIST_KEY}:new"
     redis_client.delete(temporary_key)
-    redis_client.hset(temporary_key, mapping=entries)
+    redis_client.hset(temporary_key, mapping=entries)  # ty: ignore[no-matching-overload]  # redis types mapping keys invariantly; str keys are valid
     # Readers see either the old list or the new one, never half of it.
     redis_client.rename(temporary_key, LIST_KEY)
     redis_client.set(FETCHED_AT_KEY, str(time.time()))

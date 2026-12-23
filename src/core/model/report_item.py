@@ -924,16 +924,16 @@ class ReportItem(db.Model):
         return db.session.query(db.exists().where(ReportItem.uuid == uuid)).scalar()
 
     @classmethod
-    def get_by_cpe(cls, cpes: list[str]) -> list[str]:
+    def get_by_cpe(cls, cpes: list[str]) -> list[int]:
         """Retrieve report items by Common Platform Enumeration (CPE).
 
         This method queries the database to retrieve report items that match the provided CPEs.
 
         Args:
-            cpes (list): A list of CPEs to search for.
+            cpes (list[str]): A list of CPEs to search for.
 
         Returns:
-            list: A list of report item IDs that match the provided CPEs.
+            list[int]: A list of report item IDs that match the provided CPEs.
         """
         if len(cpes) > 0:
             query_string = "SELECT DISTINCT report_item_id FROM report_item_cpe WHERE value LIKE ANY(:cpes) OR {}"
@@ -1248,7 +1248,6 @@ class ReportItem(db.Model):
                         logger.warning("Ignoring invalid base64 data in synchronized report attachment")
             existing_report_item = cls.find_by_uuid(new_report_item.uuid)
             if existing_report_item is None:
-                # print("New report item:", vars(new_report_item), flush=True)
                 new_report_item.remote_user = remote_node_name
                 # Assign initial state if not provided
                 if not new_report_item.state_id and initial_state:
@@ -1261,21 +1260,11 @@ class ReportItem(db.Model):
                 if new_report_item in db.session:
                     db.session.expunge(new_report_item)
             else:
-                # print("Updating existing report item:", vars(existing_report_item), flush=True)
                 # Beware! input data doesnt't contain ID (it's from remote system) so schema.load() ALWAYS create new record!
                 # This is workaround to avoid of creating duplicity data
                 new_report_item.id = existing_report_item.id
                 new_report_item.last_updated = datetime.now(TZ)
                 db.session.merge(new_report_item)
-                # this code we can use for future attribute parsing:
-                # for key, value in item_data.items():
-                #     if key == "attributes":
-                #         existing_report_item.attributes.clear()
-                #         for attr in value:
-                #             attribute = AttributeModel.find_or_create(attr)
-                #             existing_report_item.attributes.append(attribute)
-                #     elif key != "id":
-                #         setattr(existing_report_item, key, value)
 
         db.session.commit()
 
@@ -2328,11 +2317,13 @@ class ReportItem(db.Model):
                     "color": col,
                     "icon": ico,
                 }
-            return state_counts
 
         except Exception as error:
             logger.exception(f"Error counting report items by states: {error}")
             return {}
+
+        else:
+            return state_counts
 
 
 class ReportItemCpe(db.Model):

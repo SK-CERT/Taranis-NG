@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING
 import requests
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from managers.cache_manager import redis_client
 from managers.db_manager import db
 from managers.log_manager import logger
@@ -115,6 +115,9 @@ def verify(body: bytes, signature: bytes, public_key_pem: bytes | None = None) -
     try:
         raw = base64.b64decode(b"".join(signature.split()), validate=True)
         key = serialization.load_pem_public_key(public_key_pem or PUBLIC_KEY_PEM)
+        # The directory signs with RSA (PKCS#1 v1.5, SHA-512): no other kind of key verifies it.
+        if not isinstance(key, rsa.RSAPublicKey):
+            return False
         key.verify(raw, body, padding.PKCS1v15(), hashes.SHA512())
     except (InvalidSignature, binascii.Error, ValueError, TypeError):
         return False

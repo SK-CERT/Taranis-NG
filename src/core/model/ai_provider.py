@@ -62,7 +62,6 @@ class AiProvider(db.Model):
         Raises:
             ValueError: If max_tlp is not a TLP level.
         """
-        # self.id = None
         self.name = name
         self.api_type = api_type
         self.api_url = api_url

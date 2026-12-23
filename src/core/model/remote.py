@@ -2,17 +2,24 @@
 
 import uuid as uuid_generator
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
 from managers.db_manager import db
 from managers.log_manager import logger
 from marshmallow import fields, post_load
 from model.osint_source import OSINTSource
 from model.report_item_type import ReportItemType
-from sqlalchemy import and_, or_, orm
-
 from shared.schema.osint_source import OSINTSourceIdSchema
 from shared.schema.remote import RemoteAccessPresentationSchema, RemoteAccessSchema, RemoteNodePresentationSchema, RemoteNodeSchema
 from shared.schema.report_item_type import ReportItemTypeIdSchema
+from sqlalchemy import and_, or_, orm
+
+if TYPE_CHECKING:
+    from shared.schema.osint_source import OSINTSourceId
+    from shared.schema.report_item_type import ReportItemTypeId
+
+# The remote sync exchanges its timestamps as naive text in this format, and the columns store them naive.
+SYNC_TIME_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
 
 class NewRemoteAccessSchema(RemoteAccessSchema):
@@ -30,11 +37,12 @@ class NewRemoteAccessSchema(RemoteAccessSchema):
     report_item_types = fields.Nested(ReportItemTypeIdSchema, many=True)
 
     @post_load
-    def make(self, data, **kwargs):
+    def make(self, data: dict, **kwargs) -> "RemoteAccess":  # noqa: ANN003, ARG002 - marshmallow passes many/partial to post_load hooks
         """Create a new Remote Access object from the schema data.
 
         Args:
-            data: Schema data.
+            data (dict): Schema data.
+            **kwargs: Extra arguments marshmallow passes to post_load hooks.
 
         Returns:
             RemoteAccess: New Remote Access object.
@@ -71,10 +79,20 @@ class RemoteAccess(db.Model):
     report_item_types = db.relationship("ReportItemType", secondary="remote_access_report_item_type")
 
     event_id = db.Column(db.String(64), unique=True)
-    last_synced_news_items = db.Column(db.DateTime, default=datetime.now())
-    last_synced_report_items = db.Column(db.DateTime, default=datetime.now())
+    # The default is the naive time the module was imported at, as it always has been.
+    last_synced_news_items = db.Column(db.DateTime, default=datetime.now())  # noqa: DTZ005 - naive column, see above
+    last_synced_report_items = db.Column(db.DateTime, default=datetime.now())  # noqa: DTZ005 - naive column, see above
 
-    def __init__(self, id, name, description, enabled, api_key, osint_sources, report_item_types):
+    def __init__(
+        self,
+        id: int | None,  # noqa: A002, ARG002 - the schema field marshmallow unpacks into the constructor
+        name: str,
+        description: str | None,
+        enabled: bool | None,
+        api_key: str | None,
+        osint_sources: "list[OSINTSourceId]",
+        report_item_types: "list[ReportItemTypeId]",
+    ) -> None:
         """Initialize a new Remote Access object."""
         self.id = None
         self.name = name
@@ -96,7 +114,7 @@ class RemoteAccess(db.Model):
             self.report_item_types.append(ReportItemType.find(report_item_type.id))
 
     @orm.reconstructor
-    def reconstruct(self):
+    def reconstruct(self) -> None:
         """Reconstruct the Remote Access object."""
         self.title = self.name
         self.subtitle = self.description
@@ -109,26 +127,26 @@ class RemoteAccess(db.Model):
             self.status = "orange"
 
     @classmethod
-    def get_by_api_key(cls, api_key):
-        """Get a node by API key.
+    def get_by_api_key(cls, api_key: str) -> "RemoteAccess | None":
+        """Get a Remote Access by API key.
 
         Args:
-            api_key (str): The API key
+            api_key (str): The API key.
+
         Returns:
-            (CollectorsNode): The CollectorsNode object
+            RemoteAccess | None: The Remote Access with that key, if any.
         """
         return cls.query.filter_by(api_key=api_key).first()
 
     @classmethod
-    def get(cls, search):
+    def get(cls, search: str | None) -> "tuple[list[RemoteAccess], int]":
         """Get all Remote Accesses.
 
         Args:
-            search: Search string.
+            search (str | None): Search string.
 
         Returns:
-            list: List of Remote Accesses.
-            int: Number of Remote Accesses.
+            tuple[list[RemoteAccess], int]: The Remote Accesses and their number.
         """
         query = cls.query
 
@@ -139,28 +157,28 @@ class RemoteAccess(db.Model):
         return query.order_by(db.asc(RemoteAccess.name)).all(), query.count()
 
     @classmethod
-    def get_all_json(cls, search):
+    def get_all_json(cls, search: str | None) -> dict[str, Any]:
         """Get all Remote Accesses as JSON.
 
         Args:
-            search: Search string.
+            search (str | None): Search string.
 
         Returns:
-            dict: JSON object containing Remote Accesses.
+            dict[str, Any]: JSON object containing Remote Accesses.
         """
         remote_accesses, count = cls.get(search)
         schema = RemoteAccessPresentationSchema(many=True)
         return {"total_count": count, "items": schema.dump(remote_accesses)}
 
     @classmethod
-    def get_relevant_for_news_items(cls, osint_source_ids):
+    def get_relevant_for_news_items(cls, osint_source_ids: list[str]) -> list[str]:
         """Get Remote Accesses relevant for news items.
 
         Args:
-            osint_source_ids: List of OSINT source IDs.
+            osint_source_ids (list[str]): List of OSINT source IDs.
 
         Returns:
-            list: List of Remote Access IDs.
+            list[str]: Event IDs of the Remote Accesses.
         """
         query = db.session.query(RemoteAccess.event_id).join(
             RemoteAccessOSINTSource,
@@ -175,14 +193,14 @@ class RemoteAccess(db.Model):
         return list(ids)
 
     @classmethod
-    def get_relevant_for_report_item(cls, report_type_id):
+    def get_relevant_for_report_item(cls, report_type_id: int) -> list[str]:
         """Get Remote Accesses relevant for a report item type.
 
         Args:
-            report_type_id: Report item type ID.
+            report_type_id (int): Report item type ID.
 
         Returns:
-            list: List of Remote Access IDs.
+            list[str]: Event IDs of the Remote Accesses.
         """
         query = db.session.query(RemoteAccess.event_id).join(
             RemoteAccessReportItemType,
@@ -200,11 +218,11 @@ class RemoteAccess(db.Model):
         return list(ids)
 
     @classmethod
-    def add(cls, data):
+    def add(cls, data: dict) -> None:
         """Add a new Remote Access.
 
         Args:
-            data: Data for the new Remote Access.
+            data (dict): Data for the new Remote Access.
         """
         schema = NewRemoteAccessSchema()
         remote_access = schema.load(data)
@@ -212,27 +230,26 @@ class RemoteAccess(db.Model):
         db.session.commit()
 
     @classmethod
-    def delete(cls, remote_access_id):
+    def delete(cls, remote_access_id: int) -> None:
         """Delete a Remote Access.
 
         Args:
-            remote_access_id: ID of the Remote Access to delete.
+            remote_access_id (int): ID of the Remote Access to delete.
         """
         remote_access = db.session.get(cls, remote_access_id)
         db.session.delete(remote_access)
         db.session.commit()
 
     @classmethod
-    def update(cls, remote_access_id, data):
+    def update(cls, remote_access_id: int, data: dict) -> tuple[str, bool]:
         """Update a Remote Access.
 
         Args:
-            remote_access_id: ID of the Remote Access to update.
-            data: Data to update the Remote Access with.
+            remote_access_id (int): ID of the Remote Access to update.
+            data (dict): Data to update the Remote Access with.
 
         Returns:
-            str: Event ID of the Remote Access.
-            bool: Whether the Remote Access should be disconnected.
+            tuple[str, bool]: Event ID of the Remote Access, and whether the Remote Access should be disconnected.
         """
         schema = NewRemoteAccessSchema()
         updated_remote_access = schema.load(data)
@@ -263,12 +280,12 @@ class RemoteAccess(db.Model):
 
         return event_id, disconnect
 
-    def connect(self):
+    def connect(self) -> dict[str, Any] | tuple[dict[str, str], int]:
         """Remote Access is connecting.
 
         Returns:
-            dict: Information about the connection.
-            int: HTTP status code.
+            dict[str, Any] | tuple[dict[str, str], int]: Information about the connection,
+                or an error and its HTTP status code.
         """
         try:
             logger.info(f"Remote Access is connecting: {self.name}")
@@ -282,36 +299,42 @@ class RemoteAccess(db.Model):
                     "news_items_provided": len(self.osint_sources) > 0,
                     "report_items_provided": len(self.report_item_types) > 0,
                 }
-            return {"error": "unauthorized"}, 401
 
         except Exception as ex:
             msg = f"Remote Access connecting failed: {ex}"
             logger.exception(msg)
             return {"error": msg}, 400
 
-    def disconnect(self):
-        """Disconnecting Remote Access."""
+        else:
+            return {"error": "unauthorized"}, 401
+
+    def disconnect(self) -> dict:
+        """Disconnecting Remote Access.
+
+        Returns:
+            dict: An empty response.
+        """
         logger.info(f"Disconnecting Remote Access: {self.name}")
         self.connected = False
         db.session.commit()
         return {}
 
-    def update_news_items_sync(self, data):
+    def update_news_items_sync(self, data: dict) -> None:
         """Update the last time news items were synced.
 
         Args:
-            data: Data containing the last sync time.
+            data (dict): Data containing the last sync time.
         """
-        self.last_synced_news_items = datetime.strptime(data["last_sync_time"], "%Y-%m-%d %H:%M:%S.%f")
+        self.last_synced_news_items = datetime.strptime(data["last_sync_time"], SYNC_TIME_FORMAT)  # noqa: DTZ007 - naive by design
         db.session.commit()
 
-    def update_report_items_sync(self, data):
+    def update_report_items_sync(self, data: dict) -> None:
         """Update the last time report items were synced.
 
         Args:
-            data: Data containing the last sync time.
+            data (dict): Data containing the last sync time.
         """
-        self.last_synced_report_items = datetime.strptime(data["last_sync_time"], "%Y-%m-%d %H:%M:%S.%f")
+        self.last_synced_report_items = datetime.strptime(data["last_sync_time"], SYNC_TIME_FORMAT)  # noqa: DTZ007 - naive by design
         db.session.commit()
 
 
@@ -343,11 +366,12 @@ class NewRemoteNodeSchema(RemoteNodeSchema):
     """Marshmallow schema for creating a new Remote Node."""
 
     @post_load
-    def make(self, data, **kwargs):
+    def make(self, data: dict, **kwargs) -> "RemoteNode":  # noqa: ANN003, ARG002 - marshmallow passes many/partial to post_load hooks
         """Create a new Remote Node object from the schema data.
 
         Args:
-            data: Schema data.
+            data (dict): Schema data.
+            **kwargs: Extra arguments marshmallow passes to post_load hooks.
 
         Returns:
             RemoteNode: New Remote Node object.
@@ -393,17 +417,17 @@ class RemoteNode(db.Model):
 
     def __init__(
         self,
-        id,
-        name,
-        description,
-        enabled,
-        remote_url,
-        events_url,
-        api_key,
-        sync_news_items,
-        sync_report_items,
-        osint_source_group_id,
-    ):
+        id: int | None,  # noqa: A002, ARG002 - the schema field marshmallow unpacks into the constructor
+        name: str,
+        description: str | None,
+        enabled: bool | None,
+        remote_url: str | None,
+        events_url: str | None,
+        api_key: str | None,
+        sync_news_items: bool | None,
+        sync_report_items: bool | None,
+        osint_source_group_id: str | None,
+    ) -> None:
         """Initialize a new Remote Node object."""
         self.id = None
         self.name = name
@@ -421,7 +445,7 @@ class RemoteNode(db.Model):
         self.status = ""
 
     @orm.reconstructor
-    def reconstruct(self):
+    def reconstruct(self) -> None:
         """Reconstruct the Remote Node object."""
         self.title = self.name
         self.subtitle = self.description
@@ -432,27 +456,26 @@ class RemoteNode(db.Model):
             self.status = "green"
 
     @classmethod
-    def find(cls, node_id):
+    def find(cls, node_id: int) -> "RemoteNode | None":
         """Find a Remote Node by ID.
 
         Args:
-            node_id: ID of the Remote Node to find.
+            node_id (int): ID of the Remote Node to find.
 
         Returns:
-            RemoteNode: Remote Node object.
+            RemoteNode | None: Remote Node object.
         """
         return db.session.get(cls, node_id)
 
     @classmethod
-    def get(cls, search):
+    def get(cls, search: str | None) -> "tuple[list[RemoteNode], int]":
         """Get all Remote Nodes.
 
         Args:
-            search: Search string.
+            search (str | None): Search string.
 
         Returns:
-            list: List of Remote Nodes.
-            int: Number of Remote Nodes.
+            tuple[list[RemoteNode], int]: The Remote Nodes and their number.
         """
         query = cls.query
 
@@ -463,25 +486,25 @@ class RemoteNode(db.Model):
         return query.order_by(db.asc(RemoteNode.name)).all(), query.count()
 
     @classmethod
-    def get_all_json(cls, search):
+    def get_all_json(cls, search: str | None) -> dict[str, Any]:
         """Get all Remote Nodes as JSON.
 
         Args:
-            search: Search string.
+            search (str | None): Search string.
 
         Returns:
-            dict: JSON object containing Remote Nodes.
+            dict[str, Any]: JSON object containing Remote Nodes.
         """
         remote_nodes, count = cls.get(search)
         schema = RemoteNodePresentationSchema(many=True)
         return {"total_count": count, "items": schema.dump(remote_nodes)}
 
     @classmethod
-    def add(cls, data):
+    def add(cls, data: dict) -> None:
         """Add a new Remote Node.
 
         Args:
-            data: Data for the new Remote Node.
+            data (dict): Data for the new Remote Node.
         """
         schema = NewRemoteNodeSchema()
         remote_node = schema.load(data)
@@ -489,26 +512,26 @@ class RemoteNode(db.Model):
         db.session.commit()
 
     @classmethod
-    def delete(cls, remote_node_id):
+    def delete(cls, remote_node_id: int) -> None:
         """Delete a Remote Node.
 
         Args:
-            remote_node_id: ID of the Remote Node to delete.
+            remote_node_id (int): ID of the Remote Node to delete.
         """
         remote_node = db.session.get(cls, remote_node_id)
         db.session.delete(remote_node)
         db.session.commit()
 
     @classmethod
-    def update(cls, remote_node_id, data):
+    def update(cls, remote_node_id: int, data: dict) -> bool | None:
         """Update a Remote Node.
 
         Args:
-            remote_node_id: ID of the Remote Node to update.
-            data: Data to update the Remote Node with.
+            remote_node_id (int): ID of the Remote Node to update.
+            data (dict): Data to update the Remote Node with.
 
         Returns:
-            bool: Whether the Remote Node is enabled.
+            bool | None: Whether the Remote Node is enabled.
         """
         schema = NewRemoteNodeSchema()
         updated_remote_node = schema.load(data)
@@ -527,18 +550,18 @@ class RemoteNode(db.Model):
         db.session.commit()
         return remote_node.enabled
 
-    def connect(self, access_info):
+    def connect(self, access_info: dict) -> None:
         """Connect to a Remote Node.
 
         Args:
-            access_info: Information about the connection.
+            access_info (dict): Information about the connection.
         """
         self.event_id = access_info["event_id"]
-        self.last_synced_news_items = datetime.strptime(access_info["last_synced_news_items"], "%Y-%m-%d %H:%M:%S.%f")
-        self.last_synced_report_items = datetime.strptime(access_info["last_synced_report_items"], "%Y-%m-%d %H:%M:%S.%f")
+        self.last_synced_news_items = datetime.strptime(access_info["last_synced_news_items"], SYNC_TIME_FORMAT)  # noqa: DTZ007 - naive by design
+        self.last_synced_report_items = datetime.strptime(access_info["last_synced_report_items"], SYNC_TIME_FORMAT)  # noqa: DTZ007 - naive by design
         db.session.commit()
 
-    def disconnect(self):
+    def disconnect(self) -> None:
         """Disconnect from a Remote Node."""
         self.event_id = None
         db.session.commit()

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from model.osint_source import OSINTSourceGroup
 
 
-def add_collectors_node(data: dict) -> HTTPStatus:
+def add_collectors_node(data: dict) -> int:
     """Register a collectors node and the collectors it reports.
 
     Args:
@@ -41,7 +41,7 @@ def add_collectors_node(data: dict) -> HTTPStatus:
     return status_code
 
 
-def update_collectors_node(node_id: str, data: dict) -> HTTPStatus:
+def update_collectors_node(node_id: str, data: dict) -> int:
     """Update a collectors node and re-read the collectors it reports.
 
     Args:
@@ -169,7 +169,7 @@ def set_osint_source_enabled(osint_source_id: str, *, enabled: bool) -> tuple[di
     return {}, HTTPStatus.OK
 
 
-def collect_osint_source(osint_source_id: str) -> tuple[dict, HTTPStatus]:
+def collect_osint_source(osint_source_id: str) -> tuple[dict, int]:
     """Ask the collector node to collect one source now.
 
     The source is only marked as collecting once the node confirms it started a run: marking it

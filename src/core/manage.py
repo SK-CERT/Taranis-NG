@@ -1,10 +1,6 @@
 #!/usr/bin/env python
 
 """Module for managing the application from the command line."""
-# from typing import TYPE_CHECKING
-
-# if TYPE_CHECKING:
-#     from flask.app import Flask
 
 import time
 from http import HTTPStatus

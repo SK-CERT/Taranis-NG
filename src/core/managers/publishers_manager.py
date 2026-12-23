@@ -15,7 +15,7 @@ from shared.schema.publisher import PublisherInput, PublisherInputSchema
 from shared.schema.publishers_node import PublishersNode as PublishersNodeSchema
 
 
-def add_publishers_node(data: dict) -> HTTPStatus:
+def add_publishers_node(data: dict) -> int:
     """Add publishers node.
 
     Args:
@@ -33,7 +33,7 @@ def add_publishers_node(data: dict) -> HTTPStatus:
     return status_code
 
 
-def update_publishers_node(node_id: int, data: dict) -> HTTPStatus:
+def update_publishers_node(node_id: int, data: dict) -> int:
     """Update publishers node.
 
     Args:

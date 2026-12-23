@@ -203,7 +203,7 @@ class AttributesResource(Resource):
     """Attributes API endpoint."""
 
     @auth_required("CONFIG_ATTRIBUTE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all attributes.
 
         Returns:
@@ -281,7 +281,7 @@ class AttributeEnumsResource(Resource):
     """Attribute enums API endpoint."""
 
     @auth_required("CONFIG_ATTRIBUTE_ACCESS")
-    def get(self, attribute_id: int) -> tuple[str, dict]:
+    def get(self, attribute_id: int) -> dict:
         """Get all attribute enums.
 
         Args:
@@ -448,7 +448,7 @@ class AiProvidersResource(Resource):
     """AI models API endpoint."""
 
     @auth_required("CONFIG_AI_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all local AI models.
 
         Returns:
@@ -632,7 +632,7 @@ class AuthProvidersResource(Resource):
     """Authentication providers API endpoint."""
 
     @auth_required("CONFIG_AUTH_PROVIDER_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all authentication providers (secrets are never returned).
 
         Returns:
@@ -774,13 +774,14 @@ class SamlMetadataImportResource(Resource):
             settings = saml_metadata.parse_idp_metadata(xml)
             # fail here rather than at the first login if the certificates are unusable
             settings["certificate_count"] = len(saml_authenticator.load_idp_certificates(settings["idp_certificate"]))
-            return settings, HTTPStatus.OK
         except ValueError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = f"The metadata could not be read: {ex}"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return settings, HTTPStatus.OK
 
 
 class SamlKeypairResource(Resource):
@@ -823,13 +824,14 @@ class SamlFederationVerifyResource(Resource):
                 data.get("federation_metadata_url", ""),
                 data.get("federation_metadata_cert", ""),
             )
-            return result, HTTPStatus.OK
         except ValueError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = f"The federation metadata could not be verified: {ex}"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return result, HTTPStatus.OK
 
 
 class OAuthVerifyResource(Resource):
@@ -885,13 +887,14 @@ class OAuthVerifyResource(Resource):
                 data.get("redirect_uri"),
                 data.get("name") or "this login method",
             )
-            return result, HTTPStatus.OK
         except ValueError as ex:
             return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
         except Exception as ex:
             msg = f"The login method could not be tested: {ex}"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return result, HTTPStatus.OK
 
 
 class SecuritySettingsResource(Resource):
@@ -967,7 +970,7 @@ class DataProvidersResource(Resource):
     """Data provider API endpoint."""
 
     @auth_required("CONFIG_DATA_PROVIDER_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all data providers.
 
         Returns:
@@ -999,7 +1002,7 @@ class ReportItemTypesConfigResource(Resource):
     """Report item types API endpoint."""
 
     @auth_required("CONFIG_REPORT_TYPE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all report item types.
 
         Returns:
@@ -1030,7 +1033,7 @@ class ReportTypesExportResource(Resource):
     """Report types export API endpoint."""
 
     @auth_required("CONFIG_REPORT_TYPE_ACCESS")
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Export report type definitions.
 
         Returns:
@@ -1200,7 +1203,7 @@ class ProductFormatsResource(Resource):
     """Product formats API endpoint."""
 
     @auth_required("CONFIG_PRODUCT_FORMAT_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all product formats.
 
         Returns:
@@ -1337,7 +1340,7 @@ class ProductPresetResource(Resource):
         return {"id": updated.id}, HTTPStatus.OK
 
     @auth_required("CONFIG_PRODUCT_PRESET_DELETE")
-    def delete(self, product_preset_id: int) -> tuple[dict, HTTPStatus]:
+    def delete(self, product_preset_id: int) -> tuple[dict, int]:
         """Delete a product preset; one that products use answers 409.
 
         Args:
@@ -1412,7 +1415,7 @@ class PermissionsResource(Resource):
     """Permissions API endpoint."""
 
     @auth_required("CONFIG_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all permissions.
 
         Returns:
@@ -1426,7 +1429,7 @@ class ExternalPermissionsResource(Resource):
     """External permissions API endpoint."""
 
     @auth_required("MY_ASSETS_CONFIG")
-    def get(self) -> tuple[dict, dict]:
+    def get(self) -> dict:
         """Get all external permissions.
 
         Returns:
@@ -1441,7 +1444,7 @@ class RolesResource(Resource):
     """Roles API endpoint."""
 
     @auth_required("CONFIG_ROLE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all roles.
 
         Returns:
@@ -1586,7 +1589,7 @@ class OrganizationsResource(Resource):
     """Organizations API endpoint."""
 
     @auth_required("CONFIG_ORGANIZATION_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all organizations.
 
         Returns:
@@ -1652,7 +1655,7 @@ class UsersResource(Resource):
     """Users API endpoint."""
 
     @auth_required("CONFIG_USER_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all users.
 
         Returns:
@@ -1798,11 +1801,14 @@ class UserStatusResource(Resource):
             )
             updated_user = user.User.set_status(user_id, (request.json or {}).get("status", ""))
             log_manager.store_user_activity(get_user_from_jwt(), "USER_STATUS", f"User {updated_user.username} set to {updated_user.status}")
-            return {"status": updated_user.status}, HTTPStatus.OK
+            # Read before leaving the try: the activity log committed, so this may load the user again.
+            body = {"status": updated_user.status}
         except Exception as ex:
             msg = f"Could not change user status: {ex}"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return body, HTTPStatus.OK
 
 
 class UserMfaResetResource(Resource):
@@ -1834,11 +1840,12 @@ class UserMfaResetResource(Resource):
             log_manager.store_user_activity(admin, "USER_MFA_RESET", f"MFA reset for user id {user_id}")
             if target and factors:
                 notification_manager.notify_user(target, notification_manager.MFA_RESET, actor=admin, factors=factors)
-            return {}, HTTPStatus.OK
         except Exception as ex:
             msg = "Could not reset user MFA"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return {}, HTTPStatus.OK
 
 
 def _api_key_error(ex: Exception, what: str) -> tuple[dict, HTTPStatus]:
@@ -1970,7 +1977,7 @@ class ExternalUsersResource(Resource):
     """External users API endpoint."""
 
     @auth_required("MY_ASSETS_CONFIG")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all external users.
 
         Returns:
@@ -2051,7 +2058,7 @@ class SettingsResource(Resource):
     """Settings API endpoint."""
 
     @jwt_token_required
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all global settings.
 
         Returns:
@@ -2079,11 +2086,12 @@ class SettingResource(Resource):
             if not setting.Setting.update_value(setting_id, user.name, request.json):
                 return {"error": "Setting not found"}, HTTPStatus.NOT_FOUND
             json = setting.Setting.get_all_json(user, "")
-            return json, HTTPStatus.OK
         except Exception as ex:
             msg = "Could not update global setting"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return json, HTTPStatus.OK
 
 
 class UserSettingResource(Resource):
@@ -2104,17 +2112,18 @@ class UserSettingResource(Resource):
             if not setting.SettingUser.update_value(setting_id, user.id, request.json):
                 return {"error": msg}, HTTPStatus.BAD_REQUEST
             json = setting.Setting.get_all_json(user, "")
-            return json, HTTPStatus.OK
         except Exception as ex:
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return json, HTTPStatus.OK
 
 
 class WordListsResource(Resource):
     """Word lists API endpoint."""
 
     @auth_required("CONFIG_WORD_LIST_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all word lists.
 
         Returns:
@@ -2176,7 +2185,7 @@ class CollectorsNodesResource(Resource):
     """Collectors nodes API endpoint."""
 
     @auth_required("CONFIG_COLLECTORS_NODE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all collectors nodes.
 
         Returns:
@@ -2186,7 +2195,7 @@ class CollectorsNodesResource(Resource):
         return collectors_node.CollectorsNode.get_all_json(search)
 
     @auth_required("CONFIG_COLLECTORS_NODE_CREATE")
-    def post(self) -> tuple[dict, HTTPStatus] | None:
+    def post(self) -> tuple[dict | str, int] | None:
         """Create a collectors node.
 
         Returns:
@@ -2207,7 +2216,7 @@ class CollectorsNodeResource(Resource):
     """Collectors node API endpoint."""
 
     @auth_required("CONFIG_COLLECTORS_NODE_UPDATE")
-    def put(self, node_id: int) -> tuple[dict, HTTPStatus] | None:
+    def put(self, node_id: int) -> tuple[dict, int] | None:
         """Update a collectors node.
 
         Args:
@@ -2247,7 +2256,7 @@ class OSINTSourcesResource(Resource):
     """OSINT sources API endpoint."""
 
     @auth_required("CONFIG_OSINT_SOURCE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all OSINT sources.
 
         Returns:
@@ -2311,7 +2320,7 @@ class OSINTSourceCollectResource(Resource):
     """Collecting one OSINT source on demand."""
 
     @auth_required("CONFIG_OSINT_SOURCE_UPDATE")
-    def post(self, source_id: str) -> tuple[dict, HTTPStatus]:
+    def post(self, source_id: str) -> tuple[dict, int]:
         """Collect an OSINT source now.
 
         Returns as soon as the collector has taken the work, because a run can take minutes.
@@ -2359,7 +2368,7 @@ class OSINTSourcesExportResource(Resource):
     """OSINT sources export API endpoint."""
 
     @auth_required("CONFIG_OSINT_SOURCE_ACCESS")
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Export OSINT sources.
 
         Returns:
@@ -2399,7 +2408,7 @@ class OSINTSourceGroupsResource(Resource):
     """OSINT source groups API endpoint."""
 
     @auth_required("CONFIG_OSINT_SOURCE_GROUP_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all OSINT source groups.
 
         Returns:
@@ -2441,11 +2450,12 @@ class OSINTSourceGroupResource(Resource):
                 default_group = osint_source.OSINTSourceGroup.get_default()
                 for source in sources_in_default_group:
                     NewsItemAggregate.reassign_to_new_groups(source.id, default_group.id)
-            return message, code
         except Exception as ex:
             msg = "Could not update OSINT source group"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return message, code
 
     @auth_required("CONFIG_OSINT_SOURCE_GROUP_DELETE")
     def delete(self, group_id: int) -> tuple[dict, HTTPStatus] | None:
@@ -2466,7 +2476,7 @@ class RemoteAccessesResource(Resource):
     """Remote accesses API endpoint."""
 
     @auth_required("CONFIG_REMOTE_ACCESS_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all remote accesses.
 
         Returns:
@@ -2718,7 +2728,7 @@ class PublicWebsResource(Resource):
                 return {"error": problem}, HTTPStatus.BAD_REQUEST
             web = public_web.PublicWeb.add(node_id, data)
             _notify_public_web_node(node_id)
-            return {"id": web.id}, HTTPStatus.OK
+            body = {"id": web.id}
         except ValueError as ex:
             # Raised by the certificate check - the message names what is wrong,
             # so it belongs on the form rather than in the log alone.
@@ -2728,6 +2738,8 @@ class PublicWebsResource(Resource):
             msg = "Could not create public web"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return body, HTTPStatus.OK
 
 
 class PublicWebResource(Resource):
@@ -2767,9 +2779,10 @@ class PublicWebResource(Resource):
         try:
             result = public_web.PublicWeb.delete(web_id)
             _notify_public_web_node(node_id)
-            return result
         except Exception as ex:
             return _delete_failed("Could not delete public web", ex)
+        else:
+            return result
 
 
 class PublicWebImageResource(Resource):
@@ -3020,11 +3033,12 @@ class PublicWebEmailTestResource(Resource):
 
             payload = request.json if isinstance(request.json, dict) else {}
             body, status = PublicWebApi(node.api_url, node.api_key).test_email(payload)
-            return body, status
         except Exception as ex:
             msg = "Could not send public-web test e-mail"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return body, status
 
 
 class PublicWebNodeCacheResource(Resource):
@@ -3062,11 +3076,12 @@ class PublicWebNodeCacheResource(Resource):
             # It answered, so it is up.
             node.update_last_seen()
             log_manager.store_user_activity(get_user_from_jwt(), "PUBLIC_WEB_CACHE_RESET", f"Cache of public-web node '{node.name}' cleared")
-            return {"reset": True}, HTTPStatus.OK
         except Exception as ex:
             msg = "Could not clear the public-web node cache"
             log_manager.store_data_error_activity(get_user_from_jwt(), msg, ex)
             return {"error": msg}, HTTPStatus.BAD_REQUEST
+        else:
+            return {"reset": True}, HTTPStatus.OK
 
 
 class TraefikCertificatesResource(Resource):
@@ -3123,7 +3138,7 @@ class RemoteNodesResource(Resource):
     """Remote nodes API endpoint."""
 
     @auth_required("CONFIG_REMOTE_NODE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all remote nodes.
 
         Returns:
@@ -3218,7 +3233,7 @@ class RemoteNodeConnectResource(Resource):
     """Remote node connect API endpoint."""
 
     @auth_required("CONFIG_REMOTE_NODE_UPDATE")
-    def get(self, remote_node_id: int) -> tuple[dict, HTTPStatus]:
+    def get(self, remote_node_id: int) -> tuple[dict, int]:
         """Connect to a remote node.
 
         Args:
@@ -3238,7 +3253,7 @@ class PresentersNodesResource(Resource):
     """Presenters nodes API endpoint."""
 
     @auth_required("CONFIG_PRESENTERS_NODE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all presenters nodes.
 
         Returns:
@@ -3248,7 +3263,7 @@ class PresentersNodesResource(Resource):
         return presenters_node.PresentersNode.get_all_json(search)
 
     @auth_required("CONFIG_PRESENTERS_NODE_CREATE")
-    def post(self) -> tuple[dict, HTTPStatus] | None:
+    def post(self) -> tuple[dict | str, int] | None:
         """Create a presenters node.
 
         Returns:
@@ -3266,7 +3281,7 @@ class PresentersNodeResource(Resource):
     """Presenters node API endpoint."""
 
     @auth_required("CONFIG_PRESENTERS_NODE_UPDATE")
-    def put(self, node_id: int) -> tuple[dict, HTTPStatus] | None:
+    def put(self, node_id: int) -> tuple[dict, int] | None:
         """Update a presenters node.
 
         Args:
@@ -3303,7 +3318,7 @@ class PublisherNodesResource(Resource):
     """Publisher nodes API endpoint."""
 
     @auth_required("CONFIG_PUBLISHERS_NODE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all publisher nodes.
 
         Returns:
@@ -3313,7 +3328,7 @@ class PublisherNodesResource(Resource):
         return publishers_node.PublishersNode.get_all_json(search)
 
     @auth_required("CONFIG_PUBLISHERS_NODE_CREATE")
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> tuple[dict | str, int]:
         """Create a publisher node.
 
         Returns:
@@ -3331,7 +3346,7 @@ class PublishersNodeResource(Resource):
     """Publisher node API endpoint."""
 
     @auth_required("CONFIG_PUBLISHERS_NODE_UPDATE")
-    def put(self, node_id: int) -> tuple[dict, HTTPStatus] | None:
+    def put(self, node_id: int) -> tuple[dict, int] | None:
         """Update a publisher node.
 
         Args:
@@ -3368,7 +3383,7 @@ class PublishingChannelsResource(Resource):
     """Publishing channels API endpoint."""
 
     @auth_required("CONFIG_PUBLISHING_CHANNEL_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all publishing channels.
 
         Returns:
@@ -3430,7 +3445,7 @@ class BotNodesResource(Resource):
     """Bot nodes API endpoint."""
 
     @auth_required("CONFIG_BOTS_NODE_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all bot nodes.
 
         Returns:
@@ -3440,7 +3455,7 @@ class BotNodesResource(Resource):
         return bots_node.BotsNode.get_all_json(search)
 
     @auth_required("CONFIG_BOTS_NODE_CREATE")
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> tuple[dict | str, int]:
         """Create a bot node.
 
         Returns:
@@ -3458,7 +3473,7 @@ class BotsNodeResource(Resource):
     """Bot node API endpoint."""
 
     @auth_required("CONFIG_BOTS_NODE_UPDATE")
-    def put(self, node_id: str) -> tuple[dict, HTTPStatus] | None:
+    def put(self, node_id: str) -> tuple[dict, int] | None:
         """Update a bot node.
 
         Args:
@@ -3495,7 +3510,7 @@ class BotPresetsResource(Resource):
     """Bot presets API endpoint."""
 
     @auth_required("CONFIG_BOT_PRESET_ACCESS")
-    def get(self) -> tuple[str, dict]:
+    def get(self) -> dict:
         """Get all bot presets.
 
         Returns:
@@ -3646,10 +3661,11 @@ class StateResource(Resource):
                 return {"error": "State definition not found"}, HTTPStatus.NOT_FOUND
 
             result, status_code = state_def.delete()
-            return result, status_code
 
         except Exception as ex:
             return _delete_failed("Could not delete state definition", ex)
+        else:
+            return result, status_code
 
 
 class StateEntityTypesResource(Resource):
@@ -3742,10 +3758,10 @@ class StateEntityTypeResource(Resource):
             db.session.delete(state_type)
             db.session.commit()
 
-            return {"message": "Association deleted successfully"}, HTTPStatus.OK
-
         except Exception as ex:
             return _delete_failed("Could not delete state-entity type association", ex)
+        else:
+            return {"message": "Association deleted successfully"}, HTTPStatus.OK
 
 
 class GlossaryEntriesResource(Resource):

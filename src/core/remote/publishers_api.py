@@ -1,7 +1,5 @@
 """Publishers API."""
 
-from http import HTTPStatus
-
 import requests
 
 
@@ -20,7 +18,7 @@ class PublishersApi:
         self.api_key = api_key
         self.headers = {"Authorization": "ApiKey " + self.api_key}
 
-    def get_publishers_info(self) -> tuple[dict, HTTPStatus]:
+    def get_publishers_info(self) -> tuple[dict, int]:
         """Return publishers JSON and HTTP status.
 
         Returns:
@@ -29,7 +27,7 @@ class PublishersApi:
         response = requests.get(self.api_url + "/api/v1/publishers", headers=self.headers, timeout=30)
         return response.json(), response.status_code
 
-    def publish(self, data: dict) -> tuple[dict, HTTPStatus]:
+    def publish(self, data: dict) -> tuple[dict, int]:
         """Publish and return JSON and HTTP status.
 
         Arg:

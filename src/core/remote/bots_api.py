@@ -1,7 +1,5 @@
 """Remote API client for bots endpoints."""
 
-from http import HTTPStatus
-
 import requests
 
 
@@ -20,11 +18,11 @@ class BotsApi:
         self.api_key = api_key
         self.headers = {"Authorization": "ApiKey " + self.api_key}
 
-    def get_bots_info(self) -> tuple[dict, HTTPStatus]:
+    def get_bots_info(self) -> tuple[dict, int]:
         """Request list of bots.
 
         Returns:
-            tuple[dict, HTTPStatus]: Parsed JSON response and HTTP status code.
+            tuple[dict, int]: Parsed JSON response and HTTP status code.
         """
         response = requests.get(self.api_url + "/api/v1/bots", headers=self.headers, timeout=30)
         return response.json(), response.status_code

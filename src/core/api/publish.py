@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from model.product_format import ProductFormat
@@ -540,12 +540,13 @@ class ProductGetPreview(Resource):
             response.headers["Content-Disposition"] = f"{disposition}; filename*=UTF-8''{encoded_filename}"
             response.headers["Cache-Control"] = "no-store"
             response.headers["Referrer-Policy"] = "no-referrer"
-            return response
 
         except Exception as ex:
             err_msg = "Preview failed to retrieve from Redis"
             logger.exception(f"{err_msg}: {ex}")
             return Response(err_msg, HTTPStatus.INTERNAL_SERVER_ERROR, mimetype="text/plain")
+        else:
+            return response
 
 
 class ProductSetPreview(Resource):
@@ -599,6 +600,8 @@ class ProductSetPreview(Resource):
             msg, status, generated_data = render_product(product, product_format, language, translations)
             if status != HTTPStatus.OK:
                 return msg, status
+            # With the status OK, render_product returns what the presenter generated.
+            generated_data = cast("dict", generated_data)
 
             # Determine which data to cache
             if ("message_body" in generated_data) and not (request.json.get("ctrl", False)):
@@ -627,12 +630,13 @@ class ProductSetPreview(Resource):
             redis_client.set(cache_key, cache_value, ex=PREVIEW_TICKET_TTL_SECONDS)
 
             logger.debug(f"Preview token generated: {token}")
-            return {"token": token}, HTTPStatus.OK
 
         except Exception as ex:
             msg = f"Preview generation failed: {ex}"
             logger.exception(msg)
             return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
+        else:
+            return {"token": token}, HTTPStatus.OK
 
 
 class PublishProduct(Resource):
@@ -719,12 +723,13 @@ class PublishProduct(Resource):
                 results.append({**entry, "success": publish_status == HTTPStatus.OK, "status_code": publish_status, "result": result})
 
             status = HTTPStatus.OK if all_success else HTTPStatus.INTERNAL_SERVER_ERROR
-            return {"results": results, "overall_success": all_success}, status
 
         except Exception as ex:
             msg = f"Publish failed: {ex}"
             logger.exception(msg)
             return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
+        else:
+            return {"results": results, "overall_success": all_success}, status
 
 
 class ProductTranslate(Resource):

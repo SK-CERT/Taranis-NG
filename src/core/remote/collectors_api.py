@@ -1,7 +1,5 @@
 """Remote API client for collectors endpoints."""
 
-from http import HTTPStatus
-
 import requests
 
 
@@ -25,14 +23,14 @@ class CollectorsApi:
         self.api_key = api_key
         self.headers = {"Authorization": "ApiKey " + self.api_key}
 
-    def get_collectors_info(self, collector_id: str) -> tuple[dict, HTTPStatus]:
+    def get_collectors_info(self, collector_id: str) -> tuple[dict, int]:
         """Request collectors info for given id.
 
         Args:
             collector_id: Collector identifier.
 
         Returns:
-            tuple[dict, HTTPStatus]: Parsed JSON response and HTTP status code.
+            tuple[dict, int]: Parsed JSON response and HTTP status code.
         """
         response = requests.post(
             self.api_url + "/api/v1/collectors",
@@ -44,7 +42,7 @@ class CollectorsApi:
         )
         return response.json(), response.status_code
 
-    def refresh_collector(self, collector_type: str, *, collect_now: bool = True) -> HTTPStatus:
+    def refresh_collector(self, collector_type: str, *, collect_now: bool = True) -> int:
         """Trigger refresh for specified collector type and return status.
 
         Args:
@@ -54,14 +52,14 @@ class CollectorsApi:
                 part of the path - keeps behaving as it always has.
 
         Returns:
-            HTTPStatus: HTTP response status code.
+            int: HTTP response status code.
         """
         url = self.api_url + "/api/v1/collectors/" + collector_type
         params = None if collect_now else {"collect_now": "false"}
         response = requests.put(url, headers=self.headers, params=params, timeout=30)
         return response.status_code
 
-    def collect_source(self, collector_type: str, source_id: str) -> tuple[dict, HTTPStatus]:
+    def collect_source(self, collector_type: str, source_id: str) -> tuple[dict, int]:
         """Ask the node to collect one OSINT source now.
 
         Args:
@@ -69,7 +67,7 @@ class CollectorsApi:
             source_id: Id of the source to collect.
 
         Returns:
-            tuple[dict, HTTPStatus]: The node's answer and its status code. 202 means a run
+            tuple[dict, int]: The node's answer and its status code. 202 means a run
                 started, 409 means one was already in progress.
         """
         url = f"{self.api_url}/api/v1/collectors/{collector_type}/osint-sources/{source_id}/collect"

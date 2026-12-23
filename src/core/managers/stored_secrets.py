@@ -93,7 +93,7 @@ def is_secret_parameter(key: str | None) -> bool:
     return bool(key) and SECRET_PARAMETER.search(key) is not None
 
 
-def hide_secret_parameters(dumped: object) -> object:
+def hide_secret_parameters[T](dumped: T) -> T:
     """Blank the secret parameter values anywhere in a dumped response (sources, channels, presets, formats).
 
     Each ``parameter_values`` entry ``{"value", "parameter": {"key", ...}}`` of a secret parameter
@@ -101,10 +101,10 @@ def hide_secret_parameters(dumped: object) -> object:
     (a remote access lists its sources).
 
     Args:
-        dumped: The response (dicts and lists).
+        dumped (T): The response (dicts and lists).
 
     Returns:
-        The same response.
+        T: The same response, changed in place.
     """
     if isinstance(dumped, list):
         for entry in dumped:
