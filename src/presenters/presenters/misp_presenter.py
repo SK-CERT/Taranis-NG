@@ -71,4 +71,8 @@ class MISPPresenter(BasePresenter):
 
         except Exception as error:
             BasePresenter.print_exception(self, error)
-            return {"mime_type": "text/plain", "data": b64encode((f"TEMPLATING ERROR\n{error}").encode()).decode("UTF-8")}
+            return {
+                "mime_type": "text/plain",
+                "data": b64encode((f"TEMPLATING ERROR\n{error}").encode()).decode("UTF-8"),
+                "error": BasePresenter.error_message(error),
+            }

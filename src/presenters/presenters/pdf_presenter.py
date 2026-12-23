@@ -56,4 +56,5 @@ class PDFPresenter(BasePresenter):
             return {
                 "mime_type": "text/plain",
                 "data": b64encode(("TEMPLATING ERROR\n" + str(error)).encode()).decode("UTF-8"),
+                "error": BasePresenter.error_message(error),
             }
