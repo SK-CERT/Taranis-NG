@@ -4,7 +4,7 @@ import io
 from http import HTTPStatus
 from urllib.parse import urlparse
 
-from flask import Response, request, send_file
+from flask import Response, g, request, send_file
 from flask_restful import Resource
 from managers import auth_manager, log_manager
 from managers.auth_manager import ACLCheck, auth_required
@@ -281,9 +281,12 @@ class NewsItemAggregateResource(Resource):
 class GroupAction(Resource):
     """Group action API endpoint."""
 
-    @auth_required("ASSESS_UPDATE")
+    @auth_required(["ASSESS_UPDATE", "ASSESS_DELETE"])
     def put(self) -> tuple[dict, int]:
         """Group action.
+
+        Deleting needs ASSESS_DELETE, as the two delete endpoints do; every other action needs
+        ASSESS_UPDATE.
 
         Returns:
             (dict): The response
@@ -293,6 +296,13 @@ class GroupAction(Resource):
         if not isinstance(request.json, dict):
             return {"error": "Send the action and the items it applies to"}, HTTPStatus.BAD_REQUEST
         action = request.json.get("action")
+        # The decorator lets in a request that holds either permission; the action decides which
+        # one it takes. Asked of what auth_required left for this request, so that an API key
+        # counts with the permissions it may use, not with all of its owner's.
+        needed = "ASSESS_DELETE" if action == "DELETE" else "ASSESS_UPDATE"
+        if needed not in (g.get("active_permissions") or ()):
+            log_manager.store_user_auth_error_activity(user, f"Insufficient permissions for user: {user.username}")
+            return {"error": "not authorized"}, HTTPStatus.UNAUTHORIZED
         osint_source_ids = set()
 
         if action == "DELETE":

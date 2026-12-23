@@ -272,3 +272,38 @@ def test_an_item_without_a_link_is_fine(app: Flask, groups: dict) -> None:
     _body, status = _post(app, {**ITEM, "osint_source_group_id": "g-intel", "link": ""})
 
     assert status == HTTPStatus.CREATED
+
+
+# ── the identity of an item entered by hand ───────────────────────────────────────
+
+
+def test_the_hash_and_id_of_an_item_are_made_by_core_not_taken_from_the_request(stored: types.SimpleNamespace) -> None:
+    # Collectors skip an item whose hash is stored. A user who entered an item under the hash
+    # of an article (or under an id, which became the hash of an item sent without one) kept
+    # that article from everybody.
+    user = types.SimpleNamespace(id=7, username="alice", name="Alice Analyst")
+    article_hash = "5f4dcc3b5aa765d61d8327deb882cf99b0b7b7b7c4c4c4c4d6d6d6d6e8e8e8e8"
+
+    NewsItemAggregate.add_news_item({**ITEM, "hash": article_hash, "id": "chosen-id"}, "g-intel", user)
+    NewsItemAggregate.add_news_item({**ITEM, "id": article_hash}, "g-intel", user)
+    NewsItemAggregate.add_news_item(ITEM, "g-intel", user)
+
+    items = [row for row in stored.added if isinstance(row, NewsItemData)]
+    identities = [value for data in items for value in (data.id, data.hash)]
+    assert article_hash not in identities
+    assert "chosen-id" not in identities
+    # A hash of its own for each, as an item sent without one always got.
+    assert all(data.hash == data.id for data in items)
+    assert len({data.hash for data in items}) == len(items)
+
+
+def test_an_item_entered_by_hand_carries_no_version_key(stored: types.SimpleNamespace) -> None:
+    # The key says which provider's item a delivery is a new revision of. An item from a remote
+    # node is looked up by it among all items, so a key taken from the request would let that
+    # node's item replace the one entered by hand.
+    user = types.SimpleNamespace(id=7, username="alice", name="Alice Analyst")
+
+    NewsItemAggregate.add_news_item({**ITEM, "version_key": "csaf:example-2026-0001", "version": "2"}, "g-intel", user)
+
+    (item,) = [row for row in stored.added if isinstance(row, NewsItemData)]
+    assert item.version_key is None

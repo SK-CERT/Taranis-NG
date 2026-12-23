@@ -1474,15 +1474,23 @@ class NewsItemAggregate(db.Model):
         return {"total_count": count, "items": items}
 
     @classmethod
-    def create_new_for_all_groups(cls, news_item_data: NewsItemData) -> None:
+    def create_new_for_all_groups(cls, news_item_data: NewsItemData) -> bool:
         """Create new for all groups. The caller commits.
 
         Args:
             news_item_data (NewsItemData): News item data
+        Returns:
+            bool: Whether the item is shown in a group now. False when its source is in none and
+                could not be put into the default one (no such source): nothing was created.
         """
         # One query for the source's groups; get_all_with_source loaded every group with all its
         # sources for each item stored.
         groups = OSINTSourceGroup.get_for_osint_source(news_item_data.osint_source_id) if news_item_data.osint_source_id else []
+        if not groups and news_item_data.osint_source_id:
+            # A source that lost its last group (see OSINTSourceGroup.adopt_orphan) goes back to
+            # the default one, here where its next item arrives.
+            default_group = OSINTSourceGroup.adopt_orphan(news_item_data.osint_source_id)
+            groups = [default_group] if default_group is not None else []
         for group in groups:
             news_item = NewsItem()
             news_item.news_item_data = news_item_data
@@ -1497,6 +1505,7 @@ class NewsItemAggregate(db.Model):
             db.session.add(aggregate)
 
             NewsItemAggregateSearchIndex.prepare(aggregate, commit=False)
+        return bool(groups)
 
     @classmethod
     def create_new_for_group(cls, news_item_data: NewsItemData, osint_source_group_id: str) -> NewsItemAggregate:
@@ -1562,8 +1571,12 @@ class NewsItemAggregate(db.Model):
                     osint_source_ids.update(source_id for source_id in (news_item_data.osint_source_id, stored.osint_source_id) if source_id)
                 continue
 
+            if not cls.create_new_for_all_groups(news_item_data):
+                # Nothing shows it, so it is not stored either: a stored hash makes every later
+                # delivery of the item look known, and it would never be shown.
+                logger.warning(f"News item not stored: no group to show it in (source: {news_item_data.osint_source_id})")
+                continue
             db.session.add(news_item_data)
-            cls.create_new_for_all_groups(news_item_data)
             osint_source_ids.add(news_item_data.osint_source_id)
 
             tag_cloud_words.update(TagCloud.words(news_item_data))
@@ -1746,10 +1759,14 @@ class NewsItemAggregate(db.Model):
         """
         news_item_data_schema = NewNewsItemDataSchema()
         news_item_data = news_item_data_schema.load(data)
-        if not news_item_data.id:
-            news_item_data.id = str(uuid.uuid4())
-        if not news_item_data.hash:
-            news_item_data.hash = news_item_data.id
+        # Its identity is made here, whatever was sent. A hash the user chose - or an id, which
+        # became the hash of an item sent without one - could be that of an article a source
+        # will deliver: collectors skip an item whose hash is stored, so nobody would get it.
+        news_item_data.id = str(uuid.uuid4())
+        news_item_data.hash = news_item_data.id
+        # Nor is it a revision of a provider's item: an item from a remote node that carries the
+        # same key would be stored as a new version of this one.
+        news_item_data.version_key = None
         # Never a source, whatever was sent: there are no manual sources any more.
         news_item_data.osint_source_id = None
         news_item_data.entered_by = user.name or user.username
@@ -1803,9 +1820,12 @@ class NewsItemAggregate(db.Model):
         news_items_data = news_item_data_schema.load(news_items_data_list)
         NewsItemData.lock_identities(news_items_data)
 
-        news_item_data_ids = set()
+        # The entry each stored item came from, to count that entry's vote for it below. The votes
+        # used to be read by position in a set of the ids, against the positions in the list:
+        # another item's vote, as a rule.
+        incoming_by_data_id: dict[str, dict] = {}
         tag_cloud_words = Counter()
-        for news_item_data in news_items_data:
+        for incoming, news_item_data in zip(news_items_data_list, news_items_data, strict=True):
             news_item_data.remote_source = remote_node.name
             for attribute in news_item_data.attributes:
                 attribute.remote_node_id = remote_node.id
@@ -1831,7 +1851,7 @@ class NewsItemAggregate(db.Model):
             if original_news_item is None:
                 db.session.add(news_item_data)
                 cls.create_new_for_group(news_item_data, osint_source_group_id)
-                news_item_data_ids.add(str(news_item_data.id))
+                incoming_by_data_id[str(news_item_data.id)] = incoming
                 # Items from a remote node are items like any other: the tag cloud counts them.
                 tag_cloud_words.update(TagCloud.words(news_item_data))
             else:
@@ -1842,7 +1862,7 @@ class NewsItemAggregate(db.Model):
                         db.session.delete(attribute)
 
                 original_news_item.attributes.extend(news_item_data.attributes)
-                news_item_data_ids.add(str(original_news_item.id))
+                incoming_by_data_id[str(original_news_item.id)] = incoming
                 if replaced_revision is not None:
                     follow = cls._refresh if same_revision else cls._resurface
                     follow(original_news_item, *replaced_revision)
@@ -1851,7 +1871,7 @@ class NewsItemAggregate(db.Model):
         db.session.commit()
 
         aggregate_ids = set()
-        for i, news_item_data_id in enumerate(news_item_data_ids):
+        for news_item_data_id, incoming in incoming_by_data_id.items():
             news_items = NewsItem.get_all_with_data(news_item_data_id)
             for news_item in news_items:
                 had_relevance = NewsItemVote.delete_for_remote_node(news_item.id, remote_node.id)
@@ -1861,11 +1881,11 @@ class NewsItemAggregate(db.Model):
                 elif had_relevance < 0:
                     news_item.dislikes -= 1
 
-                if news_items_data_list[i]["relevance"] != 0:
+                if incoming["relevance"] != 0:
                     vote = NewsItemVote(news_item.id, None)
                     vote.remote_node_id = remote_node.id
                     vote.remote_user = remote_node.name
-                    if news_items_data_list[i]["relevance"] > 0:
+                    if incoming["relevance"] > 0:
                         vote.like = True
                         news_item.relevance += 1
                         news_item.likes += 1
@@ -1995,7 +2015,9 @@ class NewsItemAggregate(db.Model):
         aggregate = cls.find(news_item_aggregate_id)
         if aggregate is None:
             return "aggregate_not_found", HTTPStatus.NOT_FOUND
-        for news_item in aggregate.news_items:
+        # Over a copy: removing from the list being walked skips the item after each one removed,
+        # so every other news item of a grouped aggregate was left.
+        for news_item in aggregate.news_items[:]:
             if NewsItem.allowed_with_acl(news_item.id, user, see=False, access=False, modify=True):
                 aggregate.news_items.remove(news_item)
                 NewsItem.delete_only(news_item)
@@ -2113,7 +2135,8 @@ class NewsItemAggregate(db.Model):
             for item in data["items"]:
                 if item["type"] == "AGGREGATE":
                     aggregate = NewsItemAggregate.find(item["id"])
-                    for news_item in aggregate.news_items:
+                    # Over a copy, as in delete(): the walk skipped every other news item.
+                    for news_item in aggregate.news_items[:]:
                         if NewsItem.allowed_with_acl(news_item.id, user, see=False, access=False, modify=True):
                             aggregate.news_items.remove(news_item)
                             NewsItem.delete_only(news_item)

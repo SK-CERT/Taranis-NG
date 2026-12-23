@@ -2069,9 +2069,32 @@ class ReportItem(db.Model):
         }
         return {"translations": titles, "attributes": attributes}
 
+    @staticmethod
+    def _attachment_field(report_item: ReportItem, attribute_group_item_id: object) -> AttributeGroupItem | None:
+        """The attachment field of the report's type that an id names.
+
+        Args:
+            report_item (ReportItem): The report.
+            attribute_group_item_id (object): The id of the field, as a number or as text (a form sends text).
+
+        Returns:
+            AttributeGroupItem | None: The field; None when the report's type has no such field, or
+                the field holds something else than attachments.
+        """
+        for group in getattr(getattr(report_item, "report_item_type", None), "attribute_groups", None) or []:
+            for group_item in group.attribute_group_items:
+                if str(group_item.id) == str(attribute_group_item_id):
+                    attribute = getattr(group_item, "attribute", None)
+                    return group_item if attribute is not None and attribute.type == AttributeType.ATTACHMENT else None
+        return None
+
     @classmethod
     def add_attachment(cls, id: int, attribute_group_item_id: int, user: User, file: object, description: str) -> dict:  # noqa: A002
         """Add an attachment to a report item.
+
+        A file goes into an attachment field of the report's type only: anywhere else its name
+        would become a value of that field (a CVSS vector, the CVE ID). The published records of
+        the report follow, as for any edit (see :meth:`_update_published_record`).
 
         Args:
             id (int): The ID of the report item.
@@ -2086,8 +2109,14 @@ class ReportItem(db.Model):
                 - "user_id" (int): The ID of the user who added the attachment.
                 - "report_item_id" (int): The ID of the report item.
                 - "attribute_id" (int): The ID of the newly created attribute.
+                Or ``{"error"}`` when it was refused; nothing was stored.
         """
         report_item = db.session.get(cls, id)
+        group_item = cls._attachment_field(report_item, attribute_group_item_id)
+        if group_item is None:
+            return {"error": "A file is attached to an attachment field of the report's type"}
+        # A published GCVE record as it stands before the upload: the upload answers for what it adds.
+        record_problems = cls._published_record_problems(report_item)
         file_data = file.read()
         new_attribute = ReportItemAttribute(
             None,
@@ -2096,7 +2125,7 @@ class ReportItem(db.Model):
             file.mimetype,
             len(file_data),
             description,
-            attribute_group_item_id,
+            group_item.id,
             None,
         )
         new_attribute.user = user
@@ -2104,9 +2133,12 @@ class ReportItem(db.Model):
         report_item.attributes.append(new_attribute)
         report_item.last_updated = datetime.now(TZ)
 
+        data = {}
+        if not cls._update_published_record(report_item, data, record_problems):
+            return {"error": data["error"]}
+
         db.session.commit()
 
-        data = {}
         data["add"] = True
         data["user_id"] = user.id
         data["report_item_id"] = int(id)
@@ -2117,6 +2149,10 @@ class ReportItem(db.Model):
     @classmethod
     def remove_attachment(cls, id: int, attribute_id: int, user: User) -> dict:  # noqa: A002
         """Remove an attachment from a report item.
+
+        Only a value that holds a file is removed here, and under the rules of any other removal
+        (see :meth:`update_report_item`): the reserved CVE ID stays in its field, and a published
+        GCVE record stays valid.
 
         Args:
             cls (ReportItem): The class object.
@@ -2130,6 +2166,7 @@ class ReportItem(db.Model):
                 - user_id (int): The ID of the user performing the action.
                 - report_item_id (int): The ID of the report item.
                 - attribute_id (int): The ID of the attribute that was deleted.
+                Or ``{"error"}`` when it was refused; nothing was removed.
         """
         report_item = db.session.get(cls, id)
         attribute_to_delete = None
@@ -2138,12 +2175,21 @@ class ReportItem(db.Model):
                 attribute_to_delete = attribute
                 break
 
+        data = {}
         if attribute_to_delete is not None:
+            if attribute_to_delete.binary_mime_type is None:
+                return {"error": "Only an attachment is removed here"}
+            reason = cve_publication.cve_field_locked(report_item, attribute_to_delete)
+            if reason is not None:
+                return {"error": reason}
+            # A published GCVE record as it stands before the removal: the removal answers for what it adds.
+            record_problems = cls._published_record_problems(report_item)
             report_item.attributes.remove(attribute_to_delete)
+            if not cls._update_published_record(report_item, data, record_problems):
+                return {"error": data["error"]}
 
         report_item.last_updated = datetime.now(TZ)
 
-        data = {}
         data["delete"] = True
         data["user_id"] = user.id
         data["report_item_id"] = int(id)
