@@ -193,7 +193,8 @@ def test_a_link_of_another_idp_is_refused_and_never_provisioned(monkeypatch: pyt
 
     assert status == HTTPStatus.FORBIDDEN
     assert response["code"] == "IDP_MISMATCH"
-    assert seen == [{"bind_issuer": True, "scoped": True}]
+    # normalize_id: only a directory's ids have more than one spelling; a SAML id is compared exactly
+    assert seen == [{"bind_issuer": True, "scoped": True, "normalize_id": None}]
     assert login.calls == []
     assert IDP_A in login.errors[0]
     assert IDP_B in login.errors[0]

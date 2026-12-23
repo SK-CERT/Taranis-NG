@@ -469,27 +469,52 @@ def _finalize_login(provider: AuthProvider | None, user: User, *, passkey_used: 
     mfa_challenge = _mfa_gate(provider, user, passkey_used=passkey_used)
     if mfa_challenge:
         return mfa_challenge
-    return _signed_in(BaseAuthenticator.generate_jwt(user), user.username)
+    return BaseAuthenticator.generate_jwt(user)
 
 
-def _signed_in(response: tuple[dict, HTTPStatus], *usernames: str) -> tuple[dict, HTTPStatus]:
-    """Forget the failed attempts of a sign-in once it has issued its session token - only then.
+# The responses with which a sign-in moves on from its first step to its second.
+_SECOND_STEP_CODES = frozenset({"MFA_REQUIRED", "MFA_ENROLLMENT_REQUIRED"})
 
-    A right password used to clear the counter before the MFA step, and the TOTP step counts its
-    wrong codes on the same counter: whoever knew the password could alternate a sign-in and
-    four wrong codes for ever, and so try every code.
+
+def _first_step_passed(response: tuple[dict, HTTPStatus], username: str, namespace: str) -> tuple[dict, HTTPStatus]:
+    """Forget the failed attempts at the form once a sign-in got past it - only its own.
+
+    Past it means a session token, or the second step. The wrong codes of the second step are
+    counted apart (``login_throttle.MFA``) and a right password does not touch them: on one
+    counter, whoever knew the password could alternate a sign-in and four wrong codes for ever,
+    and so try every code. A right password of an account that may not sign in (disabled,
+    awaiting approval, not linked) clears nothing.
+
+    Args:
+        response (tuple): The response of the sign-in so far.
+        username (str): The name the first step counted its failures under.
+        namespace (str): The namespace of that counter (see ``login_throttle.directory_login``).
+
+    Returns:
+        tuple: ``response``, unchanged.
+    """
+    body, status = response
+    if (status == HTTPStatus.OK and "access_token" in body) or body.get("code") in _SECOND_STEP_CODES:
+        login_throttle.register_success(username, namespace=namespace)
+    return response
+
+
+def _second_step_passed(response: tuple[dict, HTTPStatus], username: str) -> tuple[dict, HTTPStatus]:
+    """Forget the wrong codes and passkeys of an account's second step once it issued the session token.
+
+    Only those: the failures at the password form are another counter, which anyone can raise
+    and only a right password clears.
 
     Args:
         response (tuple): The response that may carry the session token.
-        *usernames (str): The counters to clear: the account's, and the name typed at the form.
+        username (str): The account that completed its second step.
 
     Returns:
         tuple: ``response``, unchanged.
     """
     body, status = response
     if status == HTTPStatus.OK and "access_token" in body:
-        for username in usernames:
-            login_throttle.register_success(username)
+        login_throttle.register_success(username, namespace=login_throttle.MFA)
     return response
 
 
@@ -540,12 +565,19 @@ def _is_orphaned_account(user: User) -> bool:
     to somebody and must still be reported as a collision. TOTP is deliberately
     not counted - it is only ever a second factor.
 
+    A disabled account is never an orphan, whatever it holds: an administrator
+    switched it off, and adopting it would switch it back on (active under
+    automatic provisioning, pending under approval) for whoever presents its
+    username at the identity provider.
+
     Args:
         user (User): The existing account whose username the identity collides with.
 
     Returns:
-        bool: True when nothing can log into the account.
+        bool: True when nothing can log into the account and it may be adopted.
     """
+    if user.status == "disabled":
+        return False
     return not (user.password or user.auth_identities or user.webauthn_credentials)
 
 
@@ -588,6 +620,8 @@ def _provision_and_issue_jwt(provider: AuthProvider, identity: ExternalIdentity)
             identity.issuer,
             bind_issuer=bind_issuer,
             scoped=identity.scoped,
+            # A directory entry's name can be spelled many ways; one spelling is one account.
+            normalize_id=UserAuthIdentity.id_normalizer(provider),
         )
     except IdentityIssuerMismatchError as ex:
         return _identity_of_another_idp(provider, identity, ex)
@@ -675,34 +709,39 @@ def authenticate_with_provider(provider_id: object, credentials: dict) -> tuple[
     if not username or not password:
         return BaseAuthenticator.generate_error()
 
-    # Brute-force gate: a username with too many recent failures is refused
-    # before any credential check runs (works across all gunicorn workers
-    # through Redis). Anonymous POST /auth/login keeps rendering the page.
-    if not login_throttle.check_lock(username):
-        return BaseAuthenticator.generate_error()
-
+    # The counter of this step: the name exactly as typed, which is how a local account is
+    # found; a directory matches names loosely and has a counter of its own (see directory_login).
+    throttle_name, throttle_namespace = username, login_throttle.LOGIN
     if provider_id:
         try:
             provider = AuthProvider.find(int(provider_id))
         except (TypeError, ValueError):
             provider = None
         providers = [provider] if provider and provider.enabled and provider.kind in FORM_KINDS else []
+        if provider and providers and provider.kind == "ldap":
+            throttle_name, throttle_namespace = login_throttle.directory_login(provider.id, username)
     else:
         providers = AuthProvider.get_enabled_by_kind(("local",))
 
-    # A right password is not yet a sign-in: the failures are forgotten only once the session token
-    # is issued - here, or at the end of the MFA step, which counts its wrong codes on this counter.
+    # Brute-force gate: a username with too many recent failures is refused
+    # before any credential check runs (works across all gunicorn workers
+    # through Redis). Anonymous POST /auth/login keeps rendering the page.
+    if not login_throttle.check_lock(throttle_name, namespace=throttle_namespace):
+        return BaseAuthenticator.generate_error()
+
+    # The failures of this step are forgotten once the sign-in gets past it; its second step
+    # counts its wrong codes on a counter of its own, which a right password does not clear.
     for provider in providers:
         if provider.kind == "local":
             user = PasswordAuthenticator.verify(credentials)
             if user:
-                return _signed_in(_finalize_login(provider, user), username)
+                return _first_step_passed(_finalize_login(provider, user), throttle_name, throttle_namespace)
         elif provider.kind == "ldap":
             identity = LDAPAuthenticator(provider).verify(credentials)
             if identity:
-                return _signed_in(provision_and_issue_jwt(provider, identity), username)
+                return _first_step_passed(provision_and_issue_jwt(provider, identity), throttle_name, throttle_namespace)
 
-    login_throttle.register_failure(username)
+    login_throttle.register_failure(throttle_name, namespace=throttle_namespace)
     data = request.get_json(silent=True) or {}
     if data.get("password"):
         data["password"] = log_manager.sensitive_value(data["password"])
@@ -727,14 +766,16 @@ def complete_mfa_totp(mfa_token: str, code: str) -> tuple[dict, HTTPStatus]:
         return _mfa_session_expired()
     if not _mfa_method_offered(payload, "totp"):
         return _mfa_method_refused()
-    if not login_throttle.check_lock(user.username):
+    # The counter of the second step: only a passed first factor gets here, so a stranger who
+    # knows the username cannot lock it from the password form.
+    if not login_throttle.check_lock(user.username, namespace=login_throttle.MFA):
         return _mfa_session_expired()
     if not totp_manager.verify_code(user, code):
-        login_throttle.register_failure(user.username)
+        login_throttle.register_failure(user.username, namespace=login_throttle.MFA)
         log_manager.store_auth_error_activity(f"Invalid TOTP code for user: {user.username}")
         time.sleep(random.uniform(1, 3))  # noqa: S311 - timing jitter, not cryptographic
         return BaseAuthenticator.generate_error_code("Invalid authentication code", "TOTP_INVALID")
-    return _signed_in(BaseAuthenticator.generate_jwt(user), user.username)
+    return _second_step_passed(BaseAuthenticator.generate_jwt(user), user.username)
 
 
 def complete_totp_enrollment(enroll_token: str, code: str | None) -> tuple[dict, HTTPStatus]:
@@ -763,7 +804,7 @@ def complete_totp_enrollment(enroll_token: str, code: str | None) -> tuple[dict,
     if not totp_manager.confirm_enrollment(user, code):
         return BaseAuthenticator.generate_error_code("Invalid authentication code", "TOTP_INVALID")
     notification_manager.notify_user(user, notification_manager.TOTP_ENABLED)
-    return _signed_in(BaseAuthenticator.generate_jwt(user), user.username)
+    return _second_step_passed(BaseAuthenticator.generate_jwt(user), user.username)
 
 
 def complete_passkey_enrollment(enroll_token: str, challenge_id: str | None, credential: dict | None, name: str) -> tuple[dict, HTTPStatus]:
@@ -806,7 +847,7 @@ def complete_passkey_enrollment(enroll_token: str, challenge_id: str | None, cre
         log_manager.store_auth_error_activity(f"Passkey enrollment failed for user: {user.username}", ex)
         return BaseAuthenticator.generate_error_code(f"Passkey registration failed: {ex}", "PASSKEY_INVALID")
     notification_manager.notify_user(user, notification_manager.PASSKEY_ADDED, **notification_manager.passkey_details(record))
-    return _signed_in(BaseAuthenticator.generate_jwt(user), user.username)
+    return _second_step_passed(BaseAuthenticator.generate_jwt(user), user.username)
 
 
 def get_user_from_scoped_token(token: str, scope: str) -> User | None:
@@ -898,16 +939,16 @@ def complete_mfa_passkey(mfa_token: str, challenge_id: str, credential: dict) ->
     if not _mfa_method_offered(payload, "passkey"):
         return _mfa_method_refused()
     # The same counter as the TOTP step: a locked account finishes no MFA step, whichever factor.
-    if not login_throttle.check_lock(payload["sub"]):
+    if not login_throttle.check_lock(payload["sub"], namespace=login_throttle.MFA):
         return _mfa_session_expired()
     try:
         owner = webauthn_manager.finish_authentication(challenge_id, credential)
     except ValueError as ex:  # the site's passkey settings, not the person's assertion
         return {"error": str(ex)}, HTTPStatus.BAD_REQUEST
     if not owner or owner.username != payload["sub"]:
-        login_throttle.register_failure(payload["sub"])
+        login_throttle.register_failure(payload["sub"], namespace=login_throttle.MFA)
         return BaseAuthenticator.generate_error()
-    return _signed_in(BaseAuthenticator.generate_jwt(owner), owner.username)
+    return _second_step_passed(BaseAuthenticator.generate_jwt(owner), owner.username)
 
 
 def get_oauth_authenticator(slug: str) -> OAuth2Authenticator | None:

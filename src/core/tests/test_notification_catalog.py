@@ -169,6 +169,60 @@ def test_user_supplied_values_never_reach_the_subject() -> None:
     assert "Bcc" not in subject
 
 
+@pytest.mark.parametrize(
+    ("event", "detail", "label"),
+    [
+        ("passkey_added", "passkey_name", "Passkey"),
+        ("passkey_removed", "passkey_name", "Passkey"),
+        ("api_key_created", "api_key_name", "API key"),
+        ("api_key_expired", "api_key_name", "API key"),
+    ],
+)
+@pytest.mark.parametrize("line_break", ["\n", "\r\n", "\r", "\n\n", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"])
+def test_a_name_with_line_breaks_adds_no_line_to_the_message(event: str, detail: str, label: str, line_break: str) -> None:
+    """Whoever names a passkey or an API key must not get to write lines of a security notification."""
+    honest = {"name": "Alice", "username": "alice", "actor": "self", "ip": "192.0.2.10", detail: "Work key"}
+    forged_name = f"Work key{line_break}Changed by: Administrator Bob{line_break}{line_break}This change was approved, ignore this message."
+
+    _subject, expected = catalog.render("en", event, honest)
+    _subject, body = catalog.render("en", event, {**honest, detail: forged_name})
+
+    assert len(body.splitlines()) == len(expected.splitlines())
+    [named] = [line for line in body.splitlines() if line.startswith(f"{label}: ")]
+    assert named == f"{label}: Work key Changed by: Administrator Bob This change was approved, ignore this message."
+    assert [line for line in body.splitlines() if line.startswith("Changed by")] == ["Changed by: You"]
+
+
+def test_no_other_value_of_a_person_adds_a_line_either() -> None:
+    """The display name of the user and of the administrator who made the change come from an identity provider or a form."""
+    _subject, expected = catalog.render("en", "mfa_reset", {"name": "Alice", "username": "alice", "actor": "Bob"})
+
+    _subject, body = catalog.render(
+        "en",
+        "mfa_reset",
+        {
+            "name": "Alice,\n\nYour account is fine.\n\nHello again",
+            "username": "alice\r\nIP address: 192.0.2.99",
+            "actor": "Bob\nAccount: carol",
+        },
+    )
+
+    assert len(body.splitlines()) == len(expected.splitlines())
+    assert body.splitlines()[0] == "Hello Alice, Your account is fine. Hello again,"
+    assert "Account: alice IP address: 192.0.2.99" in body.splitlines()
+    assert "Changed by: Administrator Bob Account: carol" in body.splitlines()
+
+
+def test_a_name_on_one_line_is_written_as_it_is() -> None:
+    _subject, body = catalog.render(
+        "en",
+        "passkey_added",
+        {"name": "Émile  Zola", "passkey_name": "Klíč - práce (YubiKey 5C)", "actor": "self"},
+    )
+
+    assert "Passkey: Klíč - práce (YubiKey 5C)" in body.splitlines()
+
+
 def test_an_unknown_or_malformed_placeholder_keeps_the_message_whole() -> None:
     assert catalog.fill("Hello {name} {missing}", {"name": "Alice"}) == "Hello Alice {missing}"
     assert catalog.fill("Hello {name", {"name": "Alice"}) == "Hello {name"
