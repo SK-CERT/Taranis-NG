@@ -20,6 +20,7 @@ from shared.schema.parameter import ParameterType
 from collectors import email_collector
 
 if TYPE_CHECKING:
+    import builtins
     from collections.abc import Callable
 
 
@@ -68,7 +69,7 @@ class FakePop3:
     def pass_(self, _password: str) -> None:
         """Accept any password."""
 
-    def list(self) -> tuple[bytes, list[bytes], int]:
+    def list(self) -> tuple[bytes, builtins.list[bytes], int]:  # in the class body, `list` is this method
         """List nothing."""
         return b"+OK", [], 0
 

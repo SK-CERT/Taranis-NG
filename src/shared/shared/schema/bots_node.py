@@ -2,11 +2,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from shared.schema.bots_node import BotsNode
-
 from marshmallow import EXCLUDE, Schema, fields, post_load, validate
 
 from shared.schema.bot import BotSchema

@@ -14,12 +14,17 @@ import io
 import socket
 import types
 from http import HTTPStatus
+from typing import TYPE_CHECKING
 
 import pytest
 from bots.wordlist_updater_bot import WordlistUpdaterBot
 
 from bots import wordlist_updater_bot
 from shared import url_guard
+
+if TYPE_CHECKING:
+    import urllib.request
+    from pathlib import Path
 
 ADDRESSES = {"lists.example.org": "93.184.216.34", "core": "172.18.0.5"}
 
@@ -35,7 +40,7 @@ def _dns(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def wordlist_dir(tmp_path: object, monkeypatch: pytest.MonkeyPatch) -> object:
+def wordlist_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     directory = tmp_path / "wordlists"
     directory.mkdir()
     (directory / "stop.txt").write_text("alpha\nbeta  \n")
@@ -50,7 +55,7 @@ def fetched(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     urls: list[str] = []
 
     class Opener:
-        def open(self, request: object, *_args: object, **_kwargs: object) -> io.BytesIO:
+        def open(self, request: urllib.request.Request, *_args: object, **_kwargs: object) -> io.BytesIO:
             urls.append(request.full_url)
             return io.BytesIO(b"gamma\ndelta\n")
 
@@ -58,12 +63,12 @@ def fetched(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return urls
 
 
-def test_reads_a_file_in_the_word_list_directory(wordlist_dir: object) -> None:  # noqa: ARG001
+def test_reads_a_file_in_the_word_list_directory(wordlist_dir: Path) -> None:  # noqa: ARG001
     assert WordlistUpdaterBot.load_words("stop.txt", "txt") == ["alpha", "beta"]
 
 
 @pytest.mark.parametrize("source", ["../secret.txt", "/run/secrets/api_key", "/etc/passwd", "missing.txt", "."])
-def test_refuses_any_other_file(wordlist_dir: object, source: str) -> None:  # noqa: ARG001
+def test_refuses_any_other_file(wordlist_dir: Path, source: str) -> None:  # noqa: ARG001
     with pytest.raises(ValueError, match="must be a file in"):
         WordlistUpdaterBot.load_words(source, "txt")
 
@@ -83,18 +88,18 @@ def test_refuses_internal_and_non_http_urls(fetched: list[str], source: str) -> 
     assert fetched == []
 
 
-def test_a_path_with_http_in_it_is_still_a_path(wordlist_dir: object) -> None:  # noqa: ARG001
+def test_a_path_with_http_in_it_is_still_a_path(wordlist_dir: Path) -> None:  # noqa: ARG001
     # The old check was `"http" in source`: this was handed to requests.
     with pytest.raises(ValueError, match="must be a file in"):
         WordlistUpdaterBot.load_words("../http-secrets.txt", "txt")
 
 
-def test_only_txt_is_supported(wordlist_dir: object) -> None:  # noqa: ARG001
+def test_only_txt_is_supported(wordlist_dir: Path) -> None:  # noqa: ARG001
     with pytest.raises(ValueError, match="only txt"):
         WordlistUpdaterBot.load_words("stop.txt", "csv")
 
 
-def test_a_list_with_too_many_entries_is_refused_whole(wordlist_dir: object) -> None:
+def test_a_list_with_too_many_entries_is_refused_whole(wordlist_dir: Path) -> None:
     """Well within the byte cap: two-character lines, every one a request row and a database row in core."""
     entries = wordlist_updater_bot.MAX_WORDLIST_ENTRIES
     (wordlist_dir / "full.txt").write_text("a\n" * entries)
@@ -105,7 +110,7 @@ def test_a_list_with_too_many_entries_is_refused_whole(wordlist_dir: object) -> 
         WordlistUpdaterBot.load_words("over.txt", "txt")
 
 
-def test_a_list_with_a_too_long_entry_is_refused_whole(wordlist_dir: object) -> None:
+def test_a_list_with_a_too_long_entry_is_refused_whole(wordlist_dir: Path) -> None:
     length = wordlist_updater_bot.MAX_WORD_LENGTH
     (wordlist_dir / "long.txt").write_text(f"alpha\n{'b' * length}\n")
     (wordlist_dir / "over.txt").write_text(f"alpha\n{'b' * (length + 1)}\ngamma\n")
@@ -115,7 +120,7 @@ def test_a_list_with_a_too_long_entry_is_refused_whole(wordlist_dir: object) -> 
         WordlistUpdaterBot.load_words("over.txt", "txt")
 
 
-def test_execute_sends_nothing_to_core_for_a_list_over_a_cap(wordlist_dir: object, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_execute_sends_nothing_to_core_for_a_list_over_a_cap(wordlist_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (wordlist_dir / "over.txt").write_text("a\n" * (wordlist_updater_bot.MAX_WORDLIST_ENTRIES + 1))
     core = wordlist_updater_bot.CoreApi
     for call in ("get_categories", "add_word_list_category", "delete_word_list_category_entries", "update_word_list_category_entries"):
@@ -135,7 +140,7 @@ def test_execute_sends_nothing_to_core_for_a_list_over_a_cap(wordlist_dir: objec
     assert failures == [f"Word list updater failed: The word list has more than {wordlist_updater_bot.MAX_WORDLIST_ENTRIES} entries"]
 
 
-def test_execute_reads_the_categories_out_of_the_core_answer(wordlist_dir: object, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ARG001
+def test_execute_reads_the_categories_out_of_the_core_answer(wordlist_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ARG001
     calls: list[tuple] = []
     core = wordlist_updater_bot.CoreApi
     monkeypatch.setattr(core, "get_categories", classmethod(lambda _cls, _list_id: ([{"name": "Stop words"}], HTTPStatus.OK)))

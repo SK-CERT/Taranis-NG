@@ -82,7 +82,6 @@ def send_mail(
             else:
                 print(error_message)  # noqa: T201
             return False
-        return True
     except Exception:  # pylint: disable=locally-disabled, broad-exception-caught
         error_message = f"Sending mail with subject '{subject}' to '{', '.join(recipients)}' failed."
         if logger:
@@ -90,3 +89,4 @@ def send_mail(
         else:
             print(error_message)  # noqa: T201
         return False
+    return True

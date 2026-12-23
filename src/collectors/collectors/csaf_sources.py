@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 import feedparser
 import requests
 from dateutil.parser import parse as date_parse
+from requests.adapters import HTTPAdapter
 from shared.url_guard import BlockedUrlError, assert_collector_url
 
 if TYPE_CHECKING:
@@ -76,7 +77,7 @@ class BlockedRedirectError(requests.RequestException):
     """A redirect to a URL the collector must not fetch, or a request requests rewrote into one."""
 
 
-class GuardedAdapter(requests.adapters.HTTPAdapter):
+class GuardedAdapter(HTTPAdapter):
     """Sends a request only when its URL, as it is about to be requested, may be fetched.
 
     requests does not request the URL it is given letter for letter: percent-encoded letters

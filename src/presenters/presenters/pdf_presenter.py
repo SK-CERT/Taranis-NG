@@ -49,8 +49,6 @@ class PDFPresenter(BasePresenter):
             data = BasePresenter.render_jinja(input_data, template_path, escape_html=True, is_pdf=True)
             if pdf_file_name:
                 pdf_file_name = BasePresenter.render_jinja(input_data, None, pdf_file_name)
-            return {"mime_type": "application/pdf", "data": data, "att_file_name": pdf_file_name}
-
         except Exception as error:
             BasePresenter.print_exception(self, error)
             return {
@@ -58,3 +56,4 @@ class PDFPresenter(BasePresenter):
                 "data": b64encode(("TEMPLATING ERROR\n" + str(error)).encode()).decode("UTF-8"),
                 "error": BasePresenter.error_message(error),
             }
+        return {"mime_type": "application/pdf", "data": data, "att_file_name": pdf_file_name}

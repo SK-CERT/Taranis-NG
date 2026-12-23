@@ -2,11 +2,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from shared.schema.collectors_node import CollectorsNode
-
 from marshmallow import Schema, fields, post_load, validate
 
 from shared.schema.collector import CollectorSchema

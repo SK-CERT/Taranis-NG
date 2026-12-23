@@ -40,8 +40,6 @@ class HTMLPresenter(BasePresenter):
             template_path = presenter_input.param_key_values["HTML_TEMPLATE_PATH"]
             input_data = BasePresenter.generate_input_data(presenter_input)
             data = BasePresenter.render_jinja(input_data, template_path, escape_html=True)
-            return {"mime_type": "text/html", "data": data}
-
         except Exception as error:
             BasePresenter.print_exception(self, error)
             return {
@@ -49,3 +47,4 @@ class HTMLPresenter(BasePresenter):
                 "data": b64encode((f"TEMPLATING ERROR\n{error}").encode()).decode("UTF-8"),
                 "error": BasePresenter.error_message(error),
             }
+        return {"mime_type": "text/html", "data": data}

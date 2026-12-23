@@ -34,4 +34,4 @@ def test_missing_empty_and_whitespace_api_keys_are_rejected(schema_type: type, i
 def test_non_empty_api_key_is_accepted(schema_type: type) -> None:
     """Continue accepting ordinary service-node payloads."""
     node = schema_type().load(_payload("secret"))
-    assert node.api_key == "secret"  # noqa: S101
+    assert node.api_key == "secret"

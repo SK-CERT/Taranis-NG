@@ -1,6 +1,6 @@
 """Module for Scheduled tasks collector."""
 
-import datetime
+import datetime as dt
 import hashlib
 import os
 import secrets
@@ -61,8 +61,8 @@ class ScheduledTasksCollector(BaseCollector):
             osint_source = "TaranisNG System"
             link = ""
             content = task_command
-            collected = datetime.datetime.now(TZ)
-            published = datetime.datetime.now(TZ)
+            collected = dt.datetime.now(TZ)
+            published = dt.datetime.now(TZ)
             random_string = secrets.token_urlsafe(10)
 
             news_item = NewsItemData(

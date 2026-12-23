@@ -12,7 +12,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from http import HTTPStatus
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from lib.report import gcve
@@ -74,7 +74,7 @@ def gcve_web(site_client: SimpleNamespace) -> SimpleNamespace:
     return site_client
 
 
-def _get(client: SimpleNamespace, path: str, host: dict | None = None) -> tuple[object, int, dict]:
+def _get(client: SimpleNamespace, path: str, host: dict | None = None) -> tuple[Any, int, dict]:
     response = client.client.get(path, headers=host or HOST)
     body = response.get_json(silent=True)
     return body if body is not None else response.get_data(as_text=True), response.status_code, response.headers

@@ -1,8 +1,16 @@
-from api import *
+"""API manager to initialize all API endpoints."""
+
+from api import bots, isalive
+from flask import Flask
 from flask_restful import Api
 
 
-def initialize(app):
+def initialize(app: Flask) -> None:
+    """Initialize all API endpoints.
+
+    Args:
+        app (Flask): The Flask application to register the endpoints on.
+    """
     api = Api(app)
 
     isalive.initialize(api)

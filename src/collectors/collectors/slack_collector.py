@@ -59,11 +59,11 @@ class SlackCollector(BaseCollector):
             for channel_id in channels_list:
                 self.source.logger.info(f"Channel: {channel_id}")
                 channel_info = slack_client.conversations_info(channel=channel_id)
-                channel_name = channel_info["channel"]["name"]
+                channel_name = channel_info["channel"]["name"]  # ty: ignore[not-subscriptable]  # a SlackResponse: only run_async gives a Future
 
                 # in future we can use parameter "oldest" - Only messages after this Unix timestamp will be included in results
                 data = slack_client.conversations_history(channel=channel_id, limit=30)
-                for count, message in enumerate(data["messages"], 1):
+                for count, message in enumerate(data["messages"], 1):  # ty: ignore[not-subscriptable]  # a SlackResponse: only run_async gives a Future
                     self.source.logger.debug(f"Message: {count}")
                     published = time.ctime(float(message["ts"]))
                     content = message["text"]
@@ -73,14 +73,14 @@ class SlackCollector(BaseCollector):
                     user_id = message.get("user", "")
                     if user_id:
                         user_name = slack_client.users_profile_get(user=user_id)
-                        author = user_name["profile"]["real_name"]
+                        author = user_name["profile"]["real_name"]  # ty: ignore[not-subscriptable]  # a SlackResponse: only run_async gives a Future
                     else:
                         author = message.get("username", "")
 
                     team_id = message.get("team", "")
                     if team_id:
                         team_info = slack_client.team_info(team=team_id)
-                        team_name = team_info["team"]["name"]
+                        team_name = team_info["team"]["name"]  # ty: ignore[not-subscriptable]  # a SlackResponse: only run_async gives a Future
                     else:
                         team_name = ""
 

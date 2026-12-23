@@ -44,6 +44,8 @@ from .csaf_sources import (
 if TYPE_CHECKING:
     from shared.schema.news_item import NewsItemData
 
+    from .base_collector import CollectedSource
+
 EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.UTC)
 
 
@@ -129,7 +131,7 @@ class CSAFCollector(BaseCollector):
     _states: ClassVar[dict[str, SourceState]] = {}
     _states_guard: ClassVar[threading.Lock] = threading.Lock()
 
-    def _initialize_source(self, source: object) -> None:
+    def _initialize_source(self, source: CollectedSource) -> None:
         self.source = source
         super()._initialize_source(source)
         source.url = read_str_parameter("CSAF_URL", "", source).strip()
@@ -173,7 +175,7 @@ class CSAFCollector(BaseCollector):
             self.source.logger.info(f"{restricted} of {len(listings)} distributions require authentication and were skipped")
 
     @classmethod
-    def _state_for(cls, source: object) -> SourceState:
+    def _state_for(cls, source: CollectedSource) -> SourceState:
         """The source's state, started afresh when its CSAF URL changed."""
         with cls._states_guard:
             state = cls._states.get(source.id)

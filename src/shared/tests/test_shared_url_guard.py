@@ -12,6 +12,7 @@ import io
 import socket
 import urllib.error
 import urllib.request
+import urllib.response
 from email.message import Message
 
 import pytest
@@ -195,7 +196,9 @@ def test_a_list_of_hosts_domains_addresses_and_networks_can_be_saved(allowed: st
     ],
 )
 def test_a_list_that_allows_everything_or_makes_no_sense_is_refused_naming_the_entry(allowed: str, named: str) -> None:
-    assert f"'{named}'" in allowed_targets_problem(allowed)
+    problem = allowed_targets_problem(allowed)
+    assert problem is not None
+    assert f"'{named}'" in problem
 
 
 def test_through_a_proxy_a_name_unknown_here_is_let_through() -> None:
@@ -211,7 +214,9 @@ def test_a_proxy_does_not_open_the_internal_network(url: str) -> None:
 
 def test_the_problem_is_returned_as_text_for_logging() -> None:
     assert collector_url_problem("https://news.example.org/") is None
-    assert "non-public address 172.18.0.5" in collector_url_problem("http://core/")
+    problem = collector_url_problem("http://core/")
+    assert problem is not None
+    assert "non-public address 172.18.0.5" in problem
 
 
 class _Answers(urllib.request.HTTPHandler, urllib.request.HTTPSHandler):
@@ -225,17 +230,17 @@ class _Answers(urllib.request.HTTPHandler, urllib.request.HTTPSHandler):
         self.answers = answers
         self.asked: list[str] = []
 
-    def http_open(self, request: urllib.request.Request) -> urllib.response.addinfourl:
-        self.asked.append(request.full_url)
-        status, headers, body = self.answers[request.full_url]
+    def http_open(self, req: urllib.request.Request) -> urllib.response.addinfourl:  # ty: ignore[incompatible-method-override]  # fake reply
+        self.asked.append(req.full_url)
+        status, headers, body = self.answers[req.full_url]
         message = Message()
         for name, value in headers.items():
             message[name] = value
-        response = urllib.response.addinfourl(io.BytesIO(body), message, request.full_url, status)
+        response = urllib.response.addinfourl(io.BytesIO(body), message, req.full_url, status)
         response.msg = "status"
         return response
 
-    https_open = http_open
+    https_open = http_open  # ty: ignore[incompatible-method-override]  # a fake answer, not an HTTPResponse
 
 
 def test_the_opener_refuses_before_connecting() -> None:

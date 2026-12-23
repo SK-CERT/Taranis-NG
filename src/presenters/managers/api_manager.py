@@ -8,7 +8,7 @@ from api import isalive, presenters
 from flask_restful import Api
 
 if TYPE_CHECKING:
-    import Flask
+    from flask import Flask
 
 
 def initialize(app: Flask) -> None:

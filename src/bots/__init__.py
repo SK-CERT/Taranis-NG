@@ -1,5 +1,5 @@
-"""Bots package initialization."""
+"""Bots service.
 
-from .app import create_app
-
-__all__ = ["create_app"]
+The service runs from this directory as its own import root (`run:app`, with `PYTHONPATH` pointing here), so
+nothing imports this file; it only marks the directory as a package for the linters.
+"""

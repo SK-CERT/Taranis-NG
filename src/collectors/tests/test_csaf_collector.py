@@ -48,7 +48,7 @@ from shared.schema import news_item
 from collectors import csaf_document, csaf_integrity
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
 UTC = dt.UTC
 
@@ -74,7 +74,7 @@ class FakeFetcher:
 
     def __init__(self) -> None:
         """Start empty."""
-        self.routes: dict[str, object] = {}
+        self.routes: dict[str, tuple[int, bytes, dict[str, str]] | Callable[[str, dict], Response]] = {}
         self.requests: list[tuple[str, dict]] = []
 
     def add(self, url: str, body: object = b"", status: int = 200, headers: dict | None = None) -> None:
@@ -337,7 +337,7 @@ class Harness:
 
 
 @pytest.fixture(autouse=True)
-def fresh_state() -> None:
+def fresh_state() -> Iterator[None]:
     """Per-source state lives on the class; start every test without it."""
     CSAFCollector._states.clear()
     yield
@@ -1185,7 +1185,9 @@ def test_a_document_with_windows_1252_characters_is_read(fetcher: FakeFetcher, s
     ],
 )
 def test_documents_are_decoded_as_utf_8_or_windows_1252(body: bytes, expected: str) -> None:
-    assert csaf_document.loads(body)["name"] == expected
+    document = csaf_document.loads(body)
+    assert isinstance(document, dict)
+    assert document["name"] == expected
 
 
 def test_a_body_that_is_not_json_is_still_refused() -> None:

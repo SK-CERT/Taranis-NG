@@ -293,11 +293,13 @@ class EMAILPublisher(BasePublisher):
                 self.logger.critical(msg)
 
             type_msg = "message" if status == HTTPStatus.OK else "error"
-            return {type_msg: msg}, status
 
         except Exception as error:
             self.logger.exception(f"Error: {error}")
             return {"error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR
+
+        else:
+            return {type_msg: msg}, status
 
         finally:
             try:

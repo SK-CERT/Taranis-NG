@@ -2,6 +2,7 @@
 
 import datetime as dt
 import hashlib
+import http.client
 import json
 import ssl
 import threading
@@ -9,20 +10,51 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from collections.abc import Callable
 from http import HTTPStatus
-from typing import ClassVar
-from urllib.parse import urlparse
+from typing import Any, ClassVar, Protocol
+from urllib.parse import ParseResult, urlparse
 
 import socks
 from dateutil.parser import parse as date_parse
 from remote.core_api import CoreApi
 from shared.attribute_extraction import ExtractionRule, extract_attributes
 from shared.common import TZ, sanitize_content_html, smart_truncate, strip_html
+from shared.log import TaranisLogger
 from shared.log_manager import create_logger, logger
 from shared.schema import collector, news_item, osint_source
+from shared.schema.news_item import NewsItemData
 from shared.time_manager import SchedulerManager
 from shared.url_guard import BlockedUrlError
 from sockshandler import SocksiPyHandler
+
+
+class CollectedSource(Protocol):
+    """An OSINT source as the collectors use it, with what its collector attaches to it for the run.
+
+    The object is a ``shared.schema.osint_source.OSINTSource`` (see ``load_sources``).
+    """
+
+    id: str
+    name: str
+    enabled: bool
+    param_key_values: dict[str, str]
+    word_lists: list
+    last_collected: dt.datetime | None
+    last_error_message: str | None
+    # Set by load_sources.
+    allowed_private_targets: str
+    # Set by _initialize_source.
+    log_prefix: str
+    logger: TaranisLogger
+    # Set by each collector from the source's parameters.
+    url: str
+    user_agent: str
+    proxy: str
+    parsed_proxy: ParseResult | None
+    proxy_handler: urllib.request.BaseHandler | None
+    opener: Callable[..., Any]
+    resurface_new_versions: bool
 
 
 class BaseCollector:
@@ -72,6 +104,8 @@ class BaseCollector:
     def __init__(self) -> None:
         """Initialize the BaseCollector object."""
         self.osint_sources = []
+        # The source a run collects: set on the per-run instance (see _do_run), never on this one.
+        self.source: CollectedSource
         # Held for the whole of refresh(), so two refreshes cannot interleave cancelling and
         # rescheduling each other's jobs. A bulk save sends several refresh requests in a row.
         self._refresh_guard = threading.Lock()
@@ -130,7 +164,7 @@ class BaseCollector:
         return info_schema.dump(self)
 
     @staticmethod
-    def update_last_attempt(source: object) -> None:
+    def update_last_attempt(source: CollectedSource) -> None:
         """Update the last attempt for a source.
 
         Args:
@@ -143,7 +177,7 @@ class BaseCollector:
             )
 
     @staticmethod
-    def update_last_error_message(source: object) -> None:
+    def update_last_error_message(source: CollectedSource) -> None:
         """Update the last error message for a source.
 
         Args:
@@ -156,12 +190,12 @@ class BaseCollector:
             )
 
     @staticmethod
-    def history(interval: str | int) -> dt.datetime:
+    def history(interval: str) -> dt.datetime:
         """Calculate the limit for retrieving historical data based on the given interval.
 
         Args:
-            interval (str or int): The interval for retrieving historical data. It can be a string representing a time unit
-              (e.g., '1d' for 1 day, '1w' for 1 week) or an integer representing the number of minutes.
+            interval (str): The interval for retrieving historical data. It can be a time unit
+              (e.g., '1d' for 1 day, '1w' for 1 week) or a number of minutes.
 
         Returns:
             limit (datetime.datetime): The limit for retrieving historical data.
@@ -181,7 +215,7 @@ class BaseCollector:
         return limit
 
     @staticmethod
-    def filter_by_word_list(news_items: list, source: object) -> list:
+    def filter_by_word_list(news_items: list, source: CollectedSource) -> list:
         """Filter the given news_items based on the word lists defined in the source.
 
         Parameters:
@@ -214,15 +248,15 @@ class BaseCollector:
         return news_items
 
     @classmethod
-    def sanitize_news_item(cls, news_item: object, source: object) -> object:
+    def sanitize_news_item(cls, news_item: NewsItemData, source: CollectedSource) -> NewsItemData:
         """Sanitize the given news_item by setting default values for any missing attributes.
 
         Args:
-            news_item (object): The news item to be sanitized.
+            news_item (NewsItemData): The news item to be sanitized.
             source: The source of the news item.
 
         Returns:
-            news_item (object): A sanitized news item with default values for missing attributes.
+            news_item (NewsItemData): A sanitized news item with default values for missing attributes.
         """
         # Set default values for missing attributes
         defaults = {
@@ -338,7 +372,7 @@ class BaseCollector:
             if fetched_at is None or time.monotonic() - fetched_at >= self.ATTRIBUTE_EXTRACTION_RULES_MAX_AGE:
                 self.refresh_attribute_extraction_rules()
 
-    def extract_attributes(self, news_items: list, source: object) -> list:
+    def extract_attributes(self, news_items: list, source: CollectedSource) -> list:
         """Attach attributes found in each item's text.
 
         Runs here, in the collector, because this is where the text arrives - rather than
@@ -436,13 +470,13 @@ class BaseCollector:
         except Exception as error:
             logger.exception(f"Refreshing of sources failed: {error}")
 
-    def _initialize_source(self, source: object) -> None:
+    def _initialize_source(self, source: CollectedSource) -> None:
         source.last_error_message = None
         source.log_prefix = f"{self.name} '{source.name}'"
         source.logger = create_logger(log_prefix=source.log_prefix)
         source.logger.stored_message_levels = ["error", "exception", "warning", "critical"]
 
-    def _source_logger(self, source: object) -> object:
+    def _source_logger(self, source: CollectedSource) -> TaranisLogger:
         """Return the source's logger, or the module logger when it has not been initialized yet.
 
         A source only gets its own logger once a run starts, but scheduling happens before that.
@@ -451,11 +485,11 @@ class BaseCollector:
             source: The source object.
 
         Returns:
-            (object): A logger safe to write to.
+            (TaranisLogger): A logger safe to write to.
         """
         return getattr(source, "logger", None) or logger
 
-    def _schedule_source(self, source: object, interval: str) -> None:
+    def _schedule_source(self, source: CollectedSource, interval: str) -> None:
         # Tagged by collector and by source, so refresh() can drop this collector's jobs and a
         # single source's job can be found again without keeping a registry in sync.
         tags = (self._collector_tag, f"source:{source.id}")
@@ -495,26 +529,29 @@ class BaseCollector:
         except Exception:
             self._source_logger(source).warning(f"Invalid interval value: {interval}")
 
-    def get_proxy_handler(self) -> object:
+    def get_proxy_handler(self, proxy: ParseResult) -> urllib.request.BaseHandler | None:
         """Get the proxy handler for the collector.
 
+        Args:
+            proxy: The source's proxy, as get_parsed_proxy() read it.
+
         Returns:
-            (object): The proxy handler for the collector.
+            (urllib.request.BaseHandler | None): The proxy handler for the collector.
         """
-        if self.source.parsed_proxy.scheme in ["http", "https"]:
+        if proxy.scheme in ["http", "https"]:
             return urllib.request.ProxyHandler(
                 {
-                    "http": f"{self.source.parsed_proxy.scheme}://{self.source.parsed_proxy.hostname}:{self.source.parsed_proxy.port}",
-                    "https": f"{self.source.parsed_proxy.scheme}://{self.source.parsed_proxy.hostname}:{self.source.parsed_proxy.port}",
+                    "http": f"{proxy.scheme}://{proxy.hostname}:{proxy.port}",
+                    "https": f"{proxy.scheme}://{proxy.hostname}:{proxy.port}",
                 },
             )
-        if self.source.parsed_proxy.scheme in ["socks4", "socks5"]:
-            socks_type = socks.SOCKS5 if self.source.parsed_proxy.scheme == "socks5" else socks.SOCKS4
-            return SocksiPyHandler(socks_type, self.source.parsed_proxy.hostname, int(self.source.parsed_proxy.port))
+        if proxy.scheme in ["socks4", "socks5"]:
+            socks_type = socks.SOCKS5 if proxy.scheme == "socks5" else socks.SOCKS4
+            return SocksiPyHandler(socks_type, proxy.hostname, int(proxy.port))
         self.source.logger.warning(f"Invalid proxy server: {self.source.proxy}. Not using proxy.")
         return None
 
-    def get_parsed_proxy(self) -> object:
+    def get_parsed_proxy(self) -> ParseResult | None:
         """Get the parsed proxy URL for the collector.
 
         Returns:
@@ -529,7 +566,7 @@ class BaseCollector:
         self.source.logger.warning(f"Invalid proxy server: {self.source.proxy}. Not using proxy.")
         return None
 
-    def _do_run(self, source: object) -> None:
+    def _do_run(self, source: CollectedSource) -> None:
         """Collect one source. The caller must already hold the run claim for it.
 
         The source is initialized on the per-run collector instance, never on the shared one: some
@@ -548,7 +585,7 @@ class BaseCollector:
         source.logger.info("End")
         self.update_last_error_message(source)
 
-    def run_collector(self, source: object) -> None:
+    def run_collector(self, source: CollectedSource) -> None:
         """Run the collector on the given source, unless it is already being collected.
 
         This is what the scheduler calls, so the claim covers scheduled runs as well as on-demand
@@ -654,12 +691,12 @@ def load_sources(response: list[dict]) -> list:
     return sources
 
 
-def allowed_targets(source: object) -> str:
+def allowed_targets(source: CollectedSource) -> str:
     """Return the internal targets the source's node may fetch ("" when core named none)."""
     return getattr(source, "allowed_private_targets", "") or ""
 
 
-def not_modified(source: object) -> bool:
+def not_modified(source: CollectedSource) -> bool:
     """Check if the content has been modified since the given date using the If-Modified-Since and Last-Modified headers."""
     if source.last_collected.tzinfo is None:
         source.last_collected = source.last_collected.replace(tzinfo=TZ)
@@ -696,7 +733,7 @@ def not_modified(source: object) -> bool:
         return False
 
 
-def _not_modified_response(source: object, response: object, log_prefix: str, last_collected_str_fmt: str) -> bool:
+def _not_modified_response(source: CollectedSource, response: http.client.HTTPResponse, log_prefix: str, last_collected_str_fmt: str) -> bool:
     last_modified = response.headers.get("Last-Modified")
     if response.status == HTTPStatus.NOT_MODIFIED:
         source.logger.debug(f"{log_prefix} NOT modified since {last_collected_str_fmt}")
@@ -713,7 +750,12 @@ def _not_modified_response(source: object, response: object, log_prefix: str, la
     return False
 
 
-def _not_modified_http_error(source: object, http_error: object, log_prefix: str, last_collected_str_fmt: str) -> bool:
+def _not_modified_http_error(
+    source: CollectedSource,
+    http_error: urllib.error.HTTPError,
+    log_prefix: str,
+    last_collected_str_fmt: str,
+) -> bool:
     if http_error.code == HTTPStatus.NOT_MODIFIED:
         source.logger.debug(f"{log_prefix} NOT modified since {last_collected_str_fmt}")
         return True

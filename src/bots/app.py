@@ -19,6 +19,6 @@ def create_app() -> Flask:
         SchedulerManager.init_scheduler()
         api_manager.initialize(app)
         bots_manager.initialize()
-        sse_manager.initialize()
+        sse_manager.initialize()  # ty: ignore[missing-argument]  # ty resolves `managers` to src/core/managers, first on its search path
 
     return app

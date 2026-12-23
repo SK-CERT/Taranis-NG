@@ -24,6 +24,7 @@ from collectors.email_collector import EmailCollector
 from collectors import email_collector
 
 if TYPE_CHECKING:
+    import builtins
     from collections.abc import Callable
 
 
@@ -414,12 +415,15 @@ def test_the_limits_start_again_with_the_next_email(collector: EmailCollector) -
 
 
 class FakeMailbox:
-    """A mail server holding raw emails, speaking as much IMAP and POP3 as the collector uses."""
+    """A mail server holding raw emails, speaking as much IMAP and POP3 as the collector uses.
 
-    def __init__(self, raw_emails: list[bytes]) -> None:
+    Its annotations say ``builtins.list``: in the class body ``list`` is its POP3 method.
+    """
+
+    def __init__(self, raw_emails: builtins.list[bytes]) -> None:
         """Keep the mailbox content and count what is fetched from it."""
         self.raw_emails = raw_emails
-        self.fetched: list[int] = []
+        self.fetched: builtins.list[int] = []
 
     def login(self, _username: str, _password: str) -> None:
         """Accept any account (IMAP)."""
@@ -427,11 +431,11 @@ class FakeMailbox:
     def select(self, _mailbox: str) -> None:
         """Open the inbox (IMAP)."""
 
-    def search(self, _charset: object, *_criteria: str) -> tuple[str, list[bytes]]:
+    def search(self, _charset: object, *_criteria: str) -> tuple[str, builtins.list[bytes]]:
         """Find every email (IMAP)."""
         return "OK", [b" ".join(str(number).encode() for number in range(1, len(self.raw_emails) + 1))]
 
-    def fetch(self, uid: bytes, _parts: str) -> tuple[str, list[tuple[bytes, bytes]]]:
+    def fetch(self, uid: bytes, _parts: str) -> tuple[str, builtins.list[tuple[bytes, bytes]]]:
         """Hand out one email (IMAP)."""
         self.fetched.append(int(uid))
         return "OK", [(b"header", self.raw_emails[int(uid) - 1])]
@@ -448,11 +452,11 @@ class FakeMailbox:
     def pass_(self, _password: str) -> None:
         """Accept any password (POP3)."""
 
-    def list(self) -> tuple[bytes, list[bytes], int]:
+    def list(self) -> tuple[bytes, builtins.list[bytes], int]:
         """List every email (POP3)."""
         return b"+OK", [f"{number} 100".encode() for number in range(1, len(self.raw_emails) + 1)], 0
 
-    def retr(self, number: int) -> tuple[bytes, list[bytes], int]:
+    def retr(self, number: int) -> tuple[bytes, builtins.list[bytes], int]:
         """Hand out one email (POP3)."""
         self.fetched.append(number)
         return b"+OK", self.raw_emails[number - 1].split(b"\r\n"), 0
@@ -535,4 +539,32 @@ def test_an_email_the_parser_gives_up_on_does_not_cost_the_emails_after_it(monke
     assert instance.source.logger.messages["error"] == [
         "Parsing an email failed, skipping it: RecursionError: maximum recursion depth exceeded",
     ]
+    assert instance.source.logger.messages["exception"] == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "titles", "errors"),
+    [
+        # Another client read the mail meanwhile: the change of its flags comes before the message.
+        ([b"2 (FLAGS (\\Seen))", (b"header", raw_email(2)), b")"], ["Mail 1", "Mail 2", "Mail 3"], []),
+        ([b'2 (RFC822 "")'], ["Mail 1", "Mail 3"], ["Fetching email 2 returned no message (OK), skipping it"]),
+        # Deleted since the search.
+        ([None], ["Mail 1", "Mail 3"], ["Fetching email 2 returned no message (OK), skipping it"]),
+    ],
+    ids=["other data first", "no message", "gone"],
+)
+def test_an_unusual_imap_answer_does_not_cost_the_emails_after_it(
+    monkeypatch: pytest.MonkeyPatch,
+    answer: list[bytes | tuple[bytes, bytes] | None],
+    titles: list[str],
+    errors: list[str],
+) -> None:
+    mailbox = FakeMailbox([raw_email(number) for number in range(1, 4)])
+    fetch = mailbox.fetch
+    monkeypatch.setattr(mailbox, "fetch", lambda uid, parts: ("OK", answer) if uid == b"2" else fetch(uid, parts))
+
+    instance = collect_mailbox(monkeypatch, "imap", mailbox)
+
+    assert sorted(news_item.title for news_item in instance.news_items) == titles
+    assert instance.source.logger.messages["error"] == errors
     assert instance.source.logger.messages["exception"] == []

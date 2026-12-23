@@ -11,7 +11,7 @@ that have only jinja2, markupsafe and cvss.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from jinja2 import is_undefined
@@ -19,6 +19,9 @@ from lib.report import capitalize, fix_spaces, format_iso_date, get_cvss_severit
 from lib.report.vulnerability import affected_system, cvss_calculator_url, cvss_score, ymd_date
 from markupsafe import Markup
 from shared.jinja_filters import filter_regex_replace, filter_strfdate, filter_tlp_color, filter_truncate_on_symbol
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 SAFE_URL_SCHEMES = ("http", "https", "mailto")
 RICH_TEXT_TAGS = [
@@ -131,7 +134,8 @@ def _none_if_missing(function):  # noqa: ANN001, ANN202
     return wrapper
 
 
-FILTERS = {
+# Each takes the value the template filters, and some take arguments after it.
+FILTERS: dict[str, Callable[..., Any]] = {
     "affected_system": lambda value: affected_system(None if _missing(value) else str(value)),
     "as_list": as_list,
     "capitalize_first": capitalize_first,

@@ -62,7 +62,6 @@ def generate(presenter_input_json: dict) -> tuple[dict, HTTPStatus]:
     Returns:
         Presenter output JSON and HTTP status code
     """
-    # print(f"=== PRESENTER INPUT ===\n{json.dumps(presenter_input_json, indent=4)}", flush=True)
     presenter_input_schema = PresenterInputSchema()
     presenter_input = presenter_input_schema.load(presenter_input_json)
 

@@ -60,6 +60,13 @@ class FakeSSHClient:
         """Record how authentication was attempted."""
         self.connect_kwargs = kwargs
 
+    @classmethod
+    def last_connect_kwargs(cls) -> dict:
+        """Return how the most recent client connected; fails the test when none did."""
+        assert cls.last is not None, "no SSH client was built"
+        assert cls.last.connect_kwargs is not None, "the SSH client never connected"
+        return cls.last.connect_kwargs
+
     def open_sftp(self) -> FakeSFTP:
         """Return the recording channel."""
         return self.sftp
@@ -121,7 +128,7 @@ def test_every_key_type_paramiko_still_supports_is_loaded(
     _, status = SFTPPublisher().publish(sftp_channel(SSH_KEY=str(key_path)))
 
     assert status == HTTPStatus.OK
-    assert "pkey" in ssh_client.last.connect_kwargs
+    assert "pkey" in ssh_client.last_connect_kwargs()
 
 
 def test_encrypted_key_is_loaded_with_its_passphrase(
@@ -135,7 +142,7 @@ def test_encrypted_key_is_loaded_with_its_passphrase(
     _, status = SFTPPublisher().publish(channel)
 
     assert status == HTTPStatus.OK
-    assert ssh_client.last.connect_kwargs["pkey"].get_name() == "ssh-ed25519"
+    assert ssh_client.last_connect_kwargs()["pkey"].get_name() == "ssh-ed25519"
 
 
 def test_encrypted_key_without_a_passphrase_says_so(
@@ -198,8 +205,8 @@ def test_a_channel_with_no_key_still_authenticates_by_password(
     _, status = SFTPPublisher().publish(sftp_channel(PASSWORD="hunter2"))
 
     assert status == HTTPStatus.OK
-    assert ssh_client.last.connect_kwargs["password"] == "hunter2"
-    assert "pkey" not in ssh_client.last.connect_kwargs
+    assert ssh_client.last_connect_kwargs()["password"] == "hunter2"
+    assert "pkey" not in ssh_client.last_connect_kwargs()
 
 
 @pytest.mark.usefixtures("ssh_client")

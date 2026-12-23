@@ -28,7 +28,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from feedgen.ext.base import BaseExtension
 from feedgen.feed import FeedGenerator
-from lxml.etree import SubElement
+from feedgen.util import xml_elem
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -103,7 +103,7 @@ class AtomLinks(BaseExtension):
         """Add the links to the channel."""
         channel = feed[0]
         for rel, href in self.links:
-            SubElement(channel, f"{{{ATOM_NS}}}link", href=href, rel=rel)
+            xml_elem(f"{{{ATOM_NS}}}link", channel, href=href, rel=rel)
         return feed
 
     def extend_atom(self, feed):  # noqa: ANN001, ANN201 - unused: Atom has its own links

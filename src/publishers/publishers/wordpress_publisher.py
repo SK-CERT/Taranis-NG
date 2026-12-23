@@ -77,8 +77,8 @@ class WORDPRESSPublisher(BasePublisher):
             if problem:
                 self.logger.error(problem)
                 return {"error": problem}, HTTPStatus.INTERNAL_SERVER_ERROR
-            return {}, HTTPStatus.OK
 
         except Exception as error:
             self.logger.exception(f"Error: {error}")
             return {"error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR
+        return {}, HTTPStatus.OK

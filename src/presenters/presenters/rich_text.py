@@ -300,8 +300,9 @@ class _PlainText:
             text = "".join(label.parts)
             self._write(text)
             href = child.get("href")
-            if href and href not in text:
-                self._write(f" ({href})" if text.strip() else str(href))
+            # A string: bs4 makes a list only of the attributes that hold several values (class, rel...).
+            if isinstance(href, str) and href and href not in text:
+                self._write(f" ({href})" if text.strip() else href)
         else:
             self.walk(child, pre=pre, depth=depth, nesting=nesting)
         return counter

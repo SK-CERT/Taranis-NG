@@ -96,8 +96,6 @@ class MESSAGEPresenter(BasePresenter):
                 if pdf_output.get("error") is not None:
                     # The attachment is the report of its failed render: the message is not to be sent with it.
                     presenter_output["error"] = f"{rendering}: {pdf_output['error']}"
-            return presenter_output
-
         except Exception as error:
             BasePresenter.print_exception(self, error)
             report = f"TEMPLATING ERROR in {rendering}\n{error}"
@@ -106,3 +104,4 @@ class MESSAGEPresenter(BasePresenter):
                 "data": b64encode(report.encode()).decode("UTF-8"),
                 "error": f"{rendering}: {BasePresenter.error_message(error)}",
             }
+        return presenter_output

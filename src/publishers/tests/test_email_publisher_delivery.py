@@ -146,6 +146,12 @@ class Publication:
     from_addr: str | None
     to_addrs: list[str]
 
+    @property
+    def delivered(self) -> EmailMessage:
+        """The message the SMTP server was handed; fails the test when there was none."""
+        assert self.message is not None, "nothing reached the SMTP server"
+        return self.message
+
 
 @pytest.fixture
 def smtp_server(monkeypatch: pytest.MonkeyPatch) -> type[RecordingSMTP]:
@@ -409,7 +415,7 @@ def test_a_notification_goes_to_the_recipients_it_names_not_to_the_channel(publi
 
     assert publication.status == HTTPStatus.OK
     assert sorted(publication.to_addrs) == ["admin@example.org", "ops@example.org"]
-    assert "constituency@example.org" not in publication.message["To"]
+    assert "constituency@example.org" not in publication.delivered["To"]
 
 
 def test_a_product_still_goes_to_the_recipient_of_its_channel(publish: Callable[..., Publication]) -> None:
@@ -455,7 +461,7 @@ def test_every_channel_recipient_is_on_the_envelope(publish: Callable[..., Publi
 
     # envelope builds the recipient list from a set, so the order is not ours to expect.
     assert sorted(publication.to_addrs) == ["one@example.org", "two@example.org"]
-    assert publication.message["To"] == "one@example.org, two@example.org"
+    assert publication.delivered["To"] == "one@example.org, two@example.org"
 
 
 # ---------------------------------------------------------------------- subject and body
@@ -464,8 +470,8 @@ def test_every_channel_recipient_is_on_the_envelope(publish: Callable[..., Publi
 def test_the_channel_subject_and_body_are_used_when_no_presenter_ran(publish: Callable[..., Publication]) -> None:
     publication = publish(EMAIL_SUBJECT="Security Warning", EMAIL_MESSAGE="See attached.")
 
-    assert publication.message["Subject"] == "Security Warning"
-    assert body_of(publication.message) == "See attached."
+    assert publication.delivered["Subject"] == "Security Warning"
+    assert body_of(publication.delivered) == "See attached."
 
 
 def test_the_presenter_overrides_the_channel_subject_and_body(publish: Callable[..., Publication]) -> None:
@@ -476,8 +482,8 @@ def test_the_presenter_overrides_the_channel_subject_and_body(publish: Callable[
         message_body=encoded("Three vulnerabilities were published."),
     )
 
-    assert publication.message["Subject"] == "[TLP:CLEAR] Weekly report"
-    assert body_of(publication.message) == "Three vulnerabilities were published."
+    assert publication.delivered["Subject"] == "[TLP:CLEAR] Weekly report"
+    assert body_of(publication.delivered) == "Three vulnerabilities were published."
 
 
 def test_diacritics_survive_the_round_trip(publish: Callable[..., Publication]) -> None:
@@ -487,8 +493,8 @@ def test_diacritics_survive_the_round_trip(publish: Callable[..., Publication]) 
 
     publication = publish(message_title=encoded(title), message_body=encoded(body))
 
-    assert publication.message["Subject"] == title
-    assert body_of(publication.message) == body
+    assert publication.delivered["Subject"] == title
+    assert body_of(publication.delivered) == body
 
 
 @pytest.mark.skipif(
@@ -505,7 +511,7 @@ def test_a_long_subject_keeps_its_spaces_where_it_folds(publish: Callable[..., P
 
     publication = publish(message_title=encoded(title))
 
-    assert publication.message["Subject"] == title
+    assert publication.delivered["Subject"] == title
 
 
 def test_an_empty_subject_and_body_still_send(publish: Callable[..., Publication]) -> None:
@@ -523,7 +529,7 @@ def test_an_html_body_is_declared_as_html(publish: Callable[..., Publication]) -
         message_body_mime_type="text/html",
     )
 
-    html = publication.message.get_body(preferencelist=("html",))
+    html = publication.delivered.get_body(preferencelist=("html",))
     assert html is not None, "no text/html part in the delivered message"
     assert "<p>Three vulnerabilities were published.</p>" in html.get_content()
 
@@ -532,7 +538,7 @@ def test_a_body_without_a_declared_type_is_plain_text(publish: Callable[..., Pub
     """No presenter ran, so nothing declared a type; sniffing the body misreads "port <n>" as markup."""
     publication = publish(message_body=encoded("Listening on port <port_number>."), message_body_mime_type=None)
 
-    assert publication.message.get_body(preferencelist=("plain",)).get_content_type() == "text/plain"
+    assert publication.delivered.get_body(preferencelist=("plain",)).get_content_type() == "text/plain"
 
 
 def test_a_notification_template_keeps_its_plain_text_subject(publish: Callable[..., Publication]) -> None:
@@ -548,8 +554,8 @@ def test_a_notification_template_keeps_its_plain_text_subject(publish: Callable[
     )
 
     assert publication.status == HTTPStatus.OK
-    assert publication.message["Subject"] == "Vulnerability found in your asset"
-    assert body_of(publication.message) == "A report item was completed for one of your assets."
+    assert publication.delivered["Subject"] == "Vulnerability found in your asset"
+    assert body_of(publication.delivered) == "A report item was completed for one of your assets."
 
 
 @pytest.mark.parametrize(
@@ -567,7 +573,7 @@ def test_a_title_with_line_breaks_is_sent_as_one_subject_line(publish: Callable[
     publication = publish(message_title=encoded(title))
 
     assert publication.status == HTTPStatus.OK, publication.response
-    assert publication.message["Subject"] == subject
+    assert publication.delivered["Subject"] == subject
 
 
 def test_an_attachment_name_with_a_line_break_is_one_line(publish: Callable[..., Publication]) -> None:
@@ -575,7 +581,7 @@ def test_an_attachment_name_with_a_line_break_is_one_line(publish: Callable[...,
     publication = publish(att_file_name=encoded("Weekly\nreport"))
 
     assert publication.status == HTTPStatus.OK, publication.response
-    assert only_attachment(publication.message).get_filename() == "Weekly report.json"
+    assert only_attachment(publication.delivered).get_filename() == "Weekly report.json"
 
 
 @pytest.mark.parametrize("step", ["__str__", "smtp"])
@@ -602,8 +608,8 @@ def test_a_plain_word_that_looks_like_base64_is_left_alone(publish: Callable[...
     r"""A plain word can be valid base64: "Test" used to be delivered as b'M\xeb-'. It is not UTF-8, so it stays."""
     publication = publish(message_title="Test", message_body="Test")
 
-    assert publication.message["Subject"] == "Test"
-    assert body_of(publication.message) == "Test"
+    assert publication.delivered["Subject"] == "Test"
+    assert body_of(publication.delivered) == "Test"
 
 
 # ------------------------------------------------------------------------- attachment
@@ -616,7 +622,7 @@ def test_the_attachment_is_named_by_the_presenter_and_arrives_intact(publish: Ca
         att_file_name=encoded("weekly report"),
     )
 
-    attachment = only_attachment(publication.message)
+    attachment = only_attachment(publication.delivered)
     assert attachment.get_filename() == "weekly report.json"
     assert attachment.get_content_type() == "application/json"
     assert attachment.get_payload(decode=True) == b'{"report": "test"}'
@@ -626,21 +632,21 @@ def test_an_unnamed_attachment_falls_back_to_a_timestamp(publish: Callable[..., 
     """A product format with no file name template still has to produce a usable file."""
     publication = publish(att_file_name=None)
 
-    assert re.fullmatch(r"file_\d{14}\.json", only_attachment(publication.message).get_filename())
+    assert re.fullmatch(r"file_\d{14}\.json", only_attachment(publication.delivered).get_filename() or "")
 
 
 def test_a_pdf_attachment_keeps_its_extension(publish: Callable[..., Publication]) -> None:
     publication = publish(mime_type="application/pdf", data=encoded("%PDF-1.4"), att_file_name=encoded("advisory"))
 
-    assert only_attachment(publication.message).get_filename() == "advisory.pdf"
+    assert only_attachment(publication.delivered).get_filename() == "advisory.pdf"
 
 
 def test_a_publication_without_data_carries_no_attachment(publish: Callable[..., Publication]) -> None:
     """The notification path, where no presenter rendered anything to attach."""
     publication = publish(mime_type=None, data=None, message_body=encoded("An asset of yours is affected."))
 
-    assert list(publication.message.iter_attachments()) == []
-    assert publication.message.get_content_type() == "text/plain"
+    assert list(publication.delivered.iter_attachments()) == []
+    assert publication.delivered.get_content_type() == "text/plain"
 
 
 # ---------------------------------------------------------------------------- headers
@@ -656,8 +662,8 @@ def test_custom_headers_reach_the_wire_in_order(publish: Callable[..., Publicati
         ],
     )
 
-    assert publication.message.get_all("X-Report-Category") == ["Ransomware", "Phishing"]
-    assert publication.message["X-Report-Max-CVSS"] == "9.8"
+    assert publication.delivered.get_all("X-Report-Category") == ["Ransomware", "Phishing"]
+    assert publication.delivered["X-Report-Max-CVSS"] == "9.8"
 
 
 def test_a_hostile_bcc_header_does_not_reach_the_recipient_list(publish: Callable[..., Publication]) -> None:
@@ -674,18 +680,18 @@ def test_a_hostile_bcc_header_does_not_reach_the_recipient_list(publish: Callabl
     )
 
     assert publication.to_addrs == ["constituency@example.org"]
-    assert publication.message["Bcc"] is None
-    assert publication.message["X-Report-Type"] == "Advisory"
+    assert publication.delivered["Bcc"] is None
+    assert publication.delivered["X-Report-Type"] == "Advisory"
 
 
 def test_the_message_carries_the_headers_the_publisher_owns(publish: Callable[..., Publication]) -> None:
     """From, To, Date and Message-ID: a message missing these is spam to most filters."""
     publication = publish(EMAIL_SENDER="taranis@example.org", EMAIL_RECIPIENT="constituency@example.org")
 
-    assert publication.message["From"] == "taranis@example.org"
-    assert publication.message["To"] == "constituency@example.org"
-    assert publication.message["Date"]
-    assert publication.message["Message-ID"]
+    assert publication.delivered["From"] == "taranis@example.org"
+    assert publication.delivered["To"] == "constituency@example.org"
+    assert publication.delivered["Date"]
+    assert publication.delivered["Message-ID"]
 
 
 def body_of(message: EmailMessage) -> str:

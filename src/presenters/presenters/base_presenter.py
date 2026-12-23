@@ -15,7 +15,7 @@ import types
 from base64 import b64encode
 from pathlib import Path
 from pprint import pformat
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import jinja2
 from cvss import CVSS2, CVSS3, CVSS4
@@ -31,6 +31,10 @@ from .rich_text import rich_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from shared.schema.attribute import Attribute
+    from shared.schema.report_item import ReportItemAttribute
+    from shared.schema.report_item_type import AttributeGroupItem
 
 
 class BasePresenter:
@@ -57,7 +61,7 @@ class BasePresenter:
         return self.presenter_type
 
     @staticmethod
-    def json_default(value: any) -> dict:
+    def json_default(value: object) -> dict:
         """Serialize a value to JSON.
 
         Args:
@@ -74,7 +78,7 @@ class BasePresenter:
         return value.__dict__
 
     @staticmethod
-    def to_template_data(value: any) -> any:
+    def to_template_data(value: object) -> Any:  # noqa: ANN401 - template data: whatever shape the input has
         """Convert presenter objects to plain template data without a JSON round trip."""
         if isinstance(value, str):
             return value  # a RichText keeps both of its forms
@@ -114,7 +118,7 @@ class BasePresenter:
             """
             return json.dumps(self, default=BasePresenter.json_default, sort_keys=True, indent=4)
 
-        def __init__(self, report_item: any, report_types: any, attribute_map: any) -> None:
+        def __init__(self, report_item: Any, report_types: dict[int, Any], attribute_map: dict[int, Any]) -> None:  # noqa: ANN401 - duck-typed
             """Initialize the object.
 
             Parameters
@@ -191,14 +195,20 @@ class BasePresenter:
                         getattr(target, attr_key).append(value)
 
         @staticmethod
-        def _attribute_value(attr_key: str, attr_type: any, attr_definition: any, attribute_group_item: list, kind: str) -> any:
+        def _attribute_value(
+            attr_key: str,
+            attr_type: AttributeGroupItem,
+            attr_definition: Attribute | None,
+            attribute_group_item: list[ReportItemAttribute],
+            kind: str,
+        ) -> object:
             """The template value of one attribute's values: raw (`value`) or as displayed (`display`).
 
             A choice constant's display text is its `value_label` (core sets it in the language
             rendered); every other value is the same either way.
             """
 
-            def text(attribute: any) -> any:
+            def text(attribute: ReportItemAttribute) -> str | None:
                 if kind == "display" and getattr(attribute, "value_label", None) is not None:
                     return attribute.value_label
                 return attribute.value
@@ -318,7 +328,7 @@ class BasePresenter:
 
             return cvss_dict
 
-        def __init__(self, presenter_input: any) -> None:
+        def __init__(self, presenter_input: Any) -> None:  # noqa: ANN401 - a PresenterInput, or core's product objects
             """Initialize the object.
 
             Parameters
@@ -367,7 +377,7 @@ class BasePresenter:
                 self._update_cvss(report)
             return vul_report_count
 
-        def _update_cvss(self, report: any) -> None:
+        def _update_cvss(self, report: Any) -> None:  # noqa: ANN401 - a ReportItemObject; its attributes are set dynamically
             """Update CVSS value."""
             if hasattr(report.attrs, "cvss"):
                 report.attrs.cvss = self.calculate_cvss(report.attrs.cvss)

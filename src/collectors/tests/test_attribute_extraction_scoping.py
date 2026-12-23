@@ -124,7 +124,9 @@ def test_rules_are_reloaded_once_the_cache_is_stale(core: types.SimpleNamespace)
 
     # An administrator adds a rule; once the cache ages out, the next batch picks it up.
     core.response = (core_payload(("CVE", r"CVE-\d{4}-\d+", [], [])), HTTPStatus.OK)
-    BaseCollector._attribute_extraction_rules_fetched_at -= BaseCollector.ATTRIBUTE_EXTRACTION_RULES_MAX_AGE
+    fetched_at = BaseCollector._attribute_extraction_rules_fetched_at
+    assert fetched_at is not None
+    BaseCollector._attribute_extraction_rules_fetched_at = fetched_at - BaseCollector.ATTRIBUTE_EXTRACTION_RULES_MAX_AGE
     [item] = collector.extract_attributes([news_item(TEXT)], types.SimpleNamespace(id="s"))
 
     assert core.calls == 2
