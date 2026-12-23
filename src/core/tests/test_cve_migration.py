@@ -21,12 +21,16 @@ from shared import gcve
 if TYPE_CHECKING:
     from types import ModuleType
 
+    from sqlalchemy.schema import SchemaItem
+
 VERSIONS = Path(__file__).parents[1] / "migrations" / "versions"
 MIGRATION = VERSIONS / "9e4b2d7c1a38_cve_numbering_authority.py"
 
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("cve_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -49,7 +53,7 @@ class _Recorder:
         self.tables: dict[str, sa.Table] = {}
         self.indexes: dict[str, tuple[str, list[str], bool, object]] = {}
 
-    def create_table(self, name: str, *elements: object) -> None:
+    def create_table(self, name: str, *elements: SchemaItem) -> None:
         self.tables[name] = sa.Table(name, sa.MetaData(), *elements)
 
     def create_index(self, name: str, table: str, columns: list[str], unique: bool = False, **kwargs: object) -> None:
@@ -87,6 +91,8 @@ PROVIDER_MIGRATION = VERSIONS / "a3f8c6e1d5b9_cve_services_provider.py"
 
 def _load_provider() -> ModuleType:
     spec = importlib.util.spec_from_file_location("cve_services_provider_migration", PROVIDER_MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

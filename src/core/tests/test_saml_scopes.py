@@ -11,7 +11,7 @@ from auth import saml_federation
 from auth.base_authenticator import ExternalIdentity
 from auth.saml_authenticator import SamlAuthenticator, ScopeMismatchError
 from auth.saml_federation import Scope, in_scopes
-from lxml.etree import _Element, fromstring
+from lxml.etree import _Element, fromstring  # ty: ignore[import-not-found]  # lxml.etree is a compiled module and lxml ships no type stubs
 
 MD = "urn:oasis:names:tc:SAML:2.0:metadata"
 DS = "http://www.w3.org/2000/09/xmldsig#"

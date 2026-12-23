@@ -194,6 +194,13 @@ def upstream(monkeypatch: pytest.MonkeyPatch) -> Upstream:
     return fake
 
 
+def _described_name(aaguid: str) -> str:
+    """The name the list gives the authenticator; it must be described."""
+    described = passkey_authenticator_manager.describe(aaguid)
+    assert described is not None
+    return described["name"]
+
+
 def _age_the_list(redis: FakeRedis) -> None:
     """Make the cached list due for its weekly refresh."""
     redis.store[passkey_authenticator_manager.FETCHED_AT_KEY] = str(
@@ -235,7 +242,7 @@ def test_a_due_refresh_replaces_the_cached_list(redis: FakeRedis, upstream: Upst
     _age_the_list(redis)
     upstream.payload = {YUBIKEY: {"name": "YubiKey 5 Series with NFC"}}
 
-    assert passkey_authenticator_manager.describe(YUBIKEY)["name"] == "YubiKey 5 Series with NFC"
+    assert _described_name(YUBIKEY) == "YubiKey 5 Series with NFC"
     # Entries the new list dropped are gone, not merged with the old ones.
     assert passkey_authenticator_manager.describe(BITWARDEN) is None
 
@@ -257,7 +264,7 @@ def test_a_failed_refresh_keeps_serving_the_last_good_list(redis: FakeRedis, ups
     stale_since = redis.store[passkey_authenticator_manager.FETCHED_AT_KEY]
     break_upstream(upstream)
 
-    assert passkey_authenticator_manager.describe(YUBIKEY)["name"] == "YubiKey 5 Series"
+    assert _described_name(YUBIKEY) == "YubiKey 5 Series"
     assert redis.store[passkey_authenticator_manager.FETCHED_AT_KEY] == stale_since
     # The lock stays until it expires, so the next lookups do not try again straight away.
     passkey_authenticator_manager.describe(YUBIKEY)
@@ -324,7 +331,7 @@ def test_a_document_over_the_size_limit_is_dropped_while_it_is_read(upstream: Up
 def test_a_document_up_to_the_size_limit_is_taken(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(passkey_authenticator_manager, "MAX_LIST_BYTES", len(json.dumps(UPSTREAM).encode()))
 
-    assert passkey_authenticator_manager.describe(YUBIKEY)["name"] == "YubiKey 5 Series"
+    assert _described_name(YUBIKEY) == "YubiKey 5 Series"
 
 
 @pytest.mark.usefixtures("redis")
@@ -367,7 +374,7 @@ def test_pointing_the_setting_at_another_list_refreshes_it_straight_away(setting
     settings.values[passkey_authenticator_manager.URL_SETTING] = "https://mirror.example.test/aaguids.json"
     upstream.payload = {YUBIKEY: {"name": "From the mirror"}}
 
-    assert passkey_authenticator_manager.describe(YUBIKEY)["name"] == "From the mirror"
+    assert _described_name(YUBIKEY) == "From the mirror"
     assert upstream.calls == 2
 
 

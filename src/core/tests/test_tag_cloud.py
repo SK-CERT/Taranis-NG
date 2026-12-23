@@ -6,15 +6,19 @@ Core tests run without a database, so the session and Redis are replaced by fake
 from __future__ import annotations
 
 import contextlib
-import datetime
+import datetime as dt
 import types
 from collections import Counter
+from typing import TYPE_CHECKING
 
 import pytest
 from model import tag_cloud as tag_cloud_module
 from model.setting import Setting
 from model.tag_cloud import CACHE_SECONDS_TODAY, TagCloud
 from sqlalchemy.exc import OperationalError
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 
 def words_of(title: str = "", review: str = "", content: str = "") -> set[str]:
@@ -94,7 +98,7 @@ class FakeSession:
         self.flushes += 1
 
     @contextlib.contextmanager
-    def begin_nested(self) -> object:
+    def begin_nested(self) -> Generator[None]:
         """Open a savepoint; an error inside it propagates, as SQLAlchemy's does."""
         self.savepoints += 1
         yield
@@ -176,7 +180,7 @@ WORDS = [{"word": "kernel", "word_quantity": 5}]
 def queries(monkeypatch: pytest.MonkeyPatch) -> list:
     made = []
 
-    def query(_cls: type, date_from: datetime.date, date_to: datetime.date) -> list[dict]:
+    def query(_cls: type, date_from: dt.date, date_to: dt.date) -> list[dict]:
         made.append((date_from, date_to))
         return WORDS
 
@@ -187,7 +191,7 @@ def queries(monkeypatch: pytest.MonkeyPatch) -> list:
 def test_the_cloud_is_cached_and_served_from_the_cache(monkeypatch: pytest.MonkeyPatch, queries: list) -> None:
     redis = FakeRedis()
     monkeypatch.setattr(tag_cloud_module, "redis_client", redis)
-    today = datetime.datetime.now(tag_cloud_module.TZ).date()
+    today = dt.datetime.now(tag_cloud_module.TZ).date()
 
     assert TagCloud.get_grouped_words_between(today, today) == WORDS
     assert TagCloud.get_grouped_words_between(today, today) == WORDS
@@ -198,32 +202,32 @@ def test_the_cloud_is_cached_and_served_from_the_cache(monkeypatch: pytest.Monke
 
 def test_a_redis_outage_costs_the_cache_not_the_dashboard(monkeypatch: pytest.MonkeyPatch, queries: list) -> None:
     monkeypatch.setattr(tag_cloud_module, "redis_client", FakeRedis(broken=True))
-    today = datetime.datetime.now(tag_cloud_module.TZ).date()
+    today = dt.datetime.now(tag_cloud_module.TZ).date()
 
     assert TagCloud.get_grouped_words_between(today, today) == WORDS
     assert len(queries) == 1
 
 
 def test_a_period_including_today_is_cached_for_a_minute() -> None:
-    now = datetime.datetime(2026, 9, 29, 12, 0, tzinfo=datetime.UTC)
-    assert TagCloud._cache_seconds(datetime.date(2026, 9, 29), now) == CACHE_SECONDS_TODAY
+    now = dt.datetime(2026, 9, 29, 12, 0, tzinfo=dt.UTC)
+    assert TagCloud._cache_seconds(dt.date(2026, 9, 29), now) == CACHE_SECONDS_TODAY
 
 
 def test_a_past_period_is_cached_until_after_the_nightly_cleanup() -> None:
-    now = datetime.datetime(2026, 9, 29, 12, 0, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 29, 12, 0, tzinfo=dt.UTC)
     # Until 00:05 tomorrow: twelve hours and five minutes.
-    assert TagCloud._cache_seconds(datetime.date(2026, 9, 28), now) == 12 * 3600 + 5 * 60
+    assert TagCloud._cache_seconds(dt.date(2026, 9, 28), now) == 12 * 3600 + 5 * 60
 
 
 def test_a_past_period_read_before_the_cleanup_expires_right_after_it() -> None:
     # The cleanup runs at 00:01: a cloud read at 00:00:30 must not outlive it by a day.
-    now = datetime.datetime(2026, 9, 29, 0, 0, 30, tzinfo=datetime.UTC)
-    assert TagCloud._cache_seconds(datetime.date(2026, 9, 28), now) == 4 * 60 + 30
+    now = dt.datetime(2026, 9, 29, 0, 0, 30, tzinfo=dt.UTC)
+    assert TagCloud._cache_seconds(dt.date(2026, 9, 28), now) == 4 * 60 + 30
 
 
 def test_a_past_period_is_cached_at_least_a_minute() -> None:
-    now = datetime.datetime(2026, 9, 29, 0, 4, 30, tzinfo=datetime.UTC)
-    assert TagCloud._cache_seconds(datetime.date(2026, 9, 28), now) == CACHE_SECONDS_TODAY
+    now = dt.datetime(2026, 9, 29, 0, 4, 30, tzinfo=dt.UTC)
+    assert TagCloud._cache_seconds(dt.date(2026, 9, 28), now) == CACHE_SECONDS_TODAY
 
 
 # --- retention -------------------------------------------------------------------------
@@ -242,4 +246,4 @@ def test_retention_comes_from_the_setting_within_bounds(monkeypatch: pytest.Monk
 def test_the_oldest_date_kept_follows_the_retention(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(Setting, "get_setting", classmethod(lambda _cls, _user, _key, _default="": "7"))
 
-    assert TagCloud.oldest_date(datetime.date(2026, 9, 29)) == datetime.date(2026, 9, 22)
+    assert TagCloud.oldest_date(dt.date(2026, 9, 29)) == dt.date(2026, 9, 22)

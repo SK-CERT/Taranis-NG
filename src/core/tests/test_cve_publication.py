@@ -257,7 +257,9 @@ def test_a_cve_of_another_cna_is_not_published_again() -> None:
     (problem,) = cve_publication.problems(report)
 
     assert "CVE-2025-0001 was not reserved by this CNA" in problem
-    assert "duplicate" in cve_publication.can_get_cve(SimpleNamespace(**{**vars(report), "is_cvd": True}))
+    refusal = cve_publication.can_get_cve(SimpleNamespace(**{**vars(report), "is_cvd": True}))
+    assert refusal is not None
+    assert "duplicate" in refusal
 
 
 def _record_type(report: SimpleNamespace, kind: str) -> SimpleNamespace:
@@ -304,8 +306,12 @@ def test_the_reserved_cve_field_stays_until_the_id_is_rejected() -> None:
     other = report.attributes[0]
 
     assert cve_publication.cve_field_locked(report, field, "CVE-2026-1234") is None
-    assert "reject it to free the field" in cve_publication.cve_field_locked(report, field, "")
-    assert "reject it to free the field" in cve_publication.cve_field_locked(report, field)
+    emptied = cve_publication.cve_field_locked(report, field, "")
+    assert emptied is not None
+    assert "reject it to free the field" in emptied
+    no_value = cve_publication.cve_field_locked(report, field)
+    assert no_value is not None
+    assert "reject it to free the field" in no_value
     assert cve_publication.cve_field_locked(report, other, "anything") is None
     report.cve_assignment = None
     assert cve_publication.cve_field_locked(report, field, "") is None

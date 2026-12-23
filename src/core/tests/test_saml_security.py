@@ -6,6 +6,7 @@ import base64
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 from auth import saml_replay
@@ -16,8 +17,11 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
-from lxml.etree import SubElement, fromstring, tostring
+from lxml.etree import SubElement, fromstring, tostring  # ty: ignore[import-not-found]  # lxml.etree is a compiled module and lxml ships no type stubs
 from minisignxml.sign import sign
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 SAML = "urn:oasis:names:tc:SAML:2.0:assertion"
 SAMLP = "urn:oasis:names:tc:SAML:2.0:protocol"
@@ -46,7 +50,10 @@ def idp_keypair() -> tuple[rsa.RSAPrivateKey, x509.Certificate]:
 
 
 @pytest.fixture
-def authenticator(make_authenticator, idp_keypair: tuple[rsa.RSAPrivateKey, x509.Certificate]) -> SamlAuthenticator:  # noqa: ANN001
+def authenticator(
+    make_authenticator: Callable[..., SamlAuthenticator],
+    idp_keypair: tuple[rsa.RSAPrivateKey, x509.Certificate],
+) -> SamlAuthenticator:
     _key, certificate = idp_keypair
     return make_authenticator(
         {

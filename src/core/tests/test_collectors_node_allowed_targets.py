@@ -189,6 +189,8 @@ def test_a_source_cannot_carry_a_list_of_its_own(monkeypatch: pytest.MonkeyPatch
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("collectors_node_allowed_targets_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

@@ -23,6 +23,8 @@ MIGRATION = VERSIONS / "9c4e2a7b5d13_manual_entry_without_sources.py"
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("manual_entry_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

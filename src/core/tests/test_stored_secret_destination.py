@@ -35,6 +35,7 @@ def stored_node(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
 def test_a_key_saved_empty_is_kept_for_the_same_url() -> None:
     kept = stored_secrets.keep_stored_api_key({"api_url": " https://collectors.example.org ", "api_key": ""}, object, 7, ("api_url",))
 
+    assert isinstance(kept, dict)
     assert kept["api_key"] == "stored-key"
 
 

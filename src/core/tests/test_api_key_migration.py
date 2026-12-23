@@ -28,6 +28,8 @@ MIGRATION = VERSIONS / "5a9e3c7d1b42_api_key_management.py"
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("api_key_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

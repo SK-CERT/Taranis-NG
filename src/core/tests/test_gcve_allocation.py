@@ -638,8 +638,12 @@ def test_a_cvd_report_moves_to_another_organization_only_while_it_holds_no_ident
     held = SimpleNamespace(has_publication_ids=True)
 
     assert ReportItem._organization_change_refused(free, 2, USER) is None
-    assert "one of your organizations" in ReportItem._organization_change_refused(free, 3, USER)
-    assert "cannot change" in ReportItem._organization_change_refused(held, 2, USER)
+    not_yours = ReportItem._organization_change_refused(free, 3, USER)
+    assert not_yours is not None
+    assert "one of your organizations" in not_yours
+    held_identifier = ReportItem._organization_change_refused(held, 2, USER)
+    assert held_identifier is not None
+    assert "cannot change" in held_identifier
 
 
 def test_an_organization_publishing_cvd_reports_is_not_deleted(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -655,7 +659,9 @@ def test_an_organization_publishing_cvd_reports_is_not_deleted(monkeypatch: pyte
     state.webs = [SimpleNamespace(name="Advisories", hostname="a.example.org", gcve_organization_id=1)]
     assert organization_gna.organization_delete_refused(1) == "The public web Advisories publishes its GCVE records"
     state.gna = SimpleNamespace(gna_id=65535, frozen=True)
-    assert "allocated with its GNA number 65535" in organization_gna.organization_delete_refused(1)
+    refusal = organization_gna.organization_delete_refused(1)
+    assert refusal is not None
+    assert "allocated with its GNA number 65535" in refusal
     state.reports = True
     assert organization_gna.organization_delete_refused(1) == "It owns CVD Reports"
 

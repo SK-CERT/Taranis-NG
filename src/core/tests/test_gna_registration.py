@@ -154,7 +154,9 @@ def test_the_cve_services_form_is_checked() -> None:
     form, problem = organization_gcve._cve_form({"environment": "production", "short_name": " example ", "username": "ann", "api_key": ""})
     assert problem is None
     assert form == {"environment": "production", "short_name": "example", "username": "ann", "api_key": None}
-    assert "environment is one of" in organization_gcve._cve_form({"environment": "staging"})[1]
+    problem = organization_gcve._cve_form({"environment": "staging"})[1]
+    assert problem is not None
+    assert "environment is one of" in problem
     # The short name's column holds 64 characters, the user's 255: a longer value failed in the database.
     assert organization_gcve._cve_form({"short_name": "s" * 64, "username": "u" * 255})[1] is None
     assert organization_gcve._cve_form({"short_name": "s" * 65})[1] == "The CNA short name is at most 64 characters"

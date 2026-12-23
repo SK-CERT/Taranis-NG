@@ -26,12 +26,16 @@ from shared import gcve
 if TYPE_CHECKING:
     from types import ModuleType
 
+    from sqlalchemy.schema import SchemaItem
+
 VERSIONS = Path(__file__).parents[1] / "migrations" / "versions"
 MIGRATION = VERSIONS / "6d1f0a9c3e25_gcve_numbering_authority.py"
 
 
 def _load() -> ModuleType:
     spec = importlib.util.spec_from_file_location("gcve_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -57,7 +61,7 @@ class _Recorder:
         self.foreign_keys: dict[str, tuple[str, str, list[str], str]] = {}
         self.indexes: dict[str, tuple[str, list[str]]] = {}
 
-    def create_table(self, name: str, *elements: object) -> None:
+    def create_table(self, name: str, *elements: SchemaItem) -> None:
         self.tables[name] = sa.Table(name, sa.MetaData(), *elements)
 
     def add_column(self, table: str, column: sa.Column) -> None:

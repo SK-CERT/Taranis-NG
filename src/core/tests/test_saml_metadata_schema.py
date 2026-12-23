@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from auth.saml_authenticator import SamlAuthenticator, generate_sp_keypair
-from lxml.etree import QName, XMLSchema, fromstring, parse
+from lxml.etree import QName, XMLSchema, fromstring, parse  # ty: ignore[import-not-found]  # lxml.etree is a compiled module and lxml ships no type stubs
 
 SCHEMA_DIR = Path(__file__).parent / "resources" / "saml_schemas"
 

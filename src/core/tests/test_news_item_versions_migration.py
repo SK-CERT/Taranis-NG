@@ -89,7 +89,9 @@ def test_the_version_key_index_is_partial() -> None:
 
 
 def _source(function: ast.FunctionDef) -> str:
-    return ast.get_source_segment(MIGRATION.read_text(encoding="utf-8"), function)
+    segment = ast.get_source_segment(MIGRATION.read_text(encoding="utf-8"), function)
+    assert segment is not None
+    return segment
 
 
 # --- lookup indexes, tag cloud key and retention setting ---------------------------------

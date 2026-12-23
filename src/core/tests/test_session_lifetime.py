@@ -13,6 +13,7 @@ from datetime import timedelta
 from http import HTTPStatus
 from pathlib import Path
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
 import pytest
 from auth import base_authenticator
@@ -22,6 +23,9 @@ from managers import auth_manager
 from marshmallow import ValidationError
 from model import security_settings
 from model.security_settings import SecuritySettings
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 NOW = 1_800_000_000
 SESSION_ID = "session-1"
@@ -61,7 +65,7 @@ def alice() -> SimpleNamespace:
 
 
 @pytest.fixture
-def app() -> Flask:
+def app() -> Iterator[Flask]:
     app = Flask(__name__)
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = 4 * HOUR
     with app.app_context():
@@ -147,6 +151,8 @@ def test_a_settings_update_without_it_keeps_the_stored_one(stored: SimpleNamespa
 
 def test_the_migration_adds_the_column_with_the_default() -> None:
     spec = importlib.util.spec_from_file_location("session_max_hours_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 

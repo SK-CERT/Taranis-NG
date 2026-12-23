@@ -15,6 +15,7 @@ import ast
 import types
 from http import HTTPStatus
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from api import config as config_api
@@ -24,6 +25,9 @@ from managers import api_manager
 from managers.api_manager import SafeErrorApi
 from model import bots_node, presenters_node, publishers_node
 from sqlalchemy.exc import IntegrityError
+
+if TYPE_CHECKING:
+    from flask.testing import FlaskClient
 
 
 def _integrity_error() -> IntegrityError:
@@ -71,7 +75,7 @@ def test_every_config_delete_reports_through_the_helper() -> None:
 
 
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch) -> Flask:
+def client(monkeypatch: pytest.MonkeyPatch) -> FlaskClient:
     monkeypatch.setattr(api_manager.log_manager, "store_data_error_activity", lambda *_args: None)
     app = Flask(__name__)
 
@@ -91,21 +95,21 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Flask:
     return app.test_client()
 
 
-def test_an_uncaught_integrity_error_on_delete_is_in_use(client: Flask) -> None:
+def test_an_uncaught_integrity_error_on_delete_is_in_use(client: FlaskClient) -> None:
     response = client.delete("/api/v1/records")
 
     assert response.status_code == HTTPStatus.CONFLICT
     assert response.get_json() == {"error": "The record is still in use and could not be deleted"}
 
 
-def test_an_uncaught_integrity_error_elsewhere_is_a_conflict(client: Flask) -> None:
+def test_an_uncaught_integrity_error_elsewhere_is_a_conflict(client: FlaskClient) -> None:
     response = client.post("/api/v1/records")
 
     assert response.status_code == HTTPStatus.CONFLICT
     assert response.get_json() == {"error": "The change conflicts with existing data"}
 
 
-def test_other_uncaught_errors_keep_their_normal_handling(client: Flask) -> None:
+def test_other_uncaught_errors_keep_their_normal_handling(client: FlaskClient) -> None:
     response = client.put("/api/v1/records")
 
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR

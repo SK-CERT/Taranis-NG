@@ -269,6 +269,7 @@ def test_a_delivery_keeps_its_default_through_an_update(session: Callable[..., _
 
     updated = ProductPreset.update(5, _data((1, "mail-1", "cs")), "admin")
 
+    assert updated is not None
     assert updated.deliveries[0] is czech
     assert updated.deliveries[0].default_checked is False
 
@@ -283,6 +284,7 @@ def test_an_update_sets_a_delivery_default_the_admin_unticked(session: Callable[
     # The admin unticks the channel that was ticked: same language/format/channel, so the row stays.
     updated = ProductPreset.update(5, _data((1, "mail-1", "cs", False)), "admin")
 
+    assert updated is not None
     assert updated.deliveries[0] is czech
     assert updated.deliveries[0].default_checked is False
 
@@ -296,6 +298,7 @@ def test_a_delivery_whose_language_changed_starts_with_the_submitted_default(ses
 
     updated = ProductPreset.update(5, _data((1, "mail-1", "sk")), "admin")
 
+    assert updated is not None
     assert updated.deliveries[0] is not czech
     assert updated.deliveries[0].default_checked is False
 
@@ -309,6 +312,7 @@ def test_an_update_tells_deliveries_apart_by_language(session: Callable[..., _Fa
 
     updated = ProductPreset.update(5, _data((1, "mail-1", "en"), (1, "mail-1", "sk")), "admin")
 
+    assert updated is not None
     assert updated.deliveries[0] is english
     assert updated.deliveries[1] not in (czech, english)
     assert [(delivery.language, delivery.position) for delivery in updated.deliveries] == [("en", 0), ("sk", 1)]

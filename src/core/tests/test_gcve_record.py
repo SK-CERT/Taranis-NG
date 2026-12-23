@@ -236,7 +236,9 @@ def test_a_range_may_change_status_within_it() -> None:
     assert gcve_publication.summary("AFFECTED", affected) == "Example Portal: 1.0 to before 2.0 (affected; unaffected from 1.4.2)"
 
     without_version = {**affected, "versions": [{**affected["versions"][0], "changes": [{"status": "unaffected"}]}]}
-    assert "'at' is a required property" in gcve_publication.validate_value("AFFECTED", json.dumps(without_version))
+    problem = gcve_publication.validate_value("AFFECTED", json.dumps(without_version))
+    assert problem is not None
+    assert "'at' is a required property" in problem
 
 
 def test_the_required_fields_are_required() -> None:

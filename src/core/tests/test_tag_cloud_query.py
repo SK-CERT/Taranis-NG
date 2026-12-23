@@ -1,8 +1,5 @@
 """Tests for dashboard tag-cloud query parsing."""
 
-# Assertions are the native test contract in this module.
-# ruff: noqa: S101
-
 from datetime import date
 from unittest import TestCase
 

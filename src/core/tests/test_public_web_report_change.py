@@ -10,12 +10,16 @@ are gathered and sent once.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
 import pytest
 from api import analyze
 from flask import Flask
 from managers import public_web_manager
 from sqlalchemy import select
+
+if TYPE_CHECKING:
+    from sqlalchemy import ColumnElement
 
 APP = Flask(__name__)
 NODE = SimpleNamespace(name="web", api_url="http://web", api_key="k", enabled=True, is_reachable=lambda: True)
@@ -111,7 +115,7 @@ def test_the_lookup_asks_for_a_published_product_holding_the_report(monkeypatch:
     asked: list = []
 
     class Query:
-        def __init__(self, *columns: object) -> None:
+        def __init__(self, *columns: ColumnElement) -> None:
             self.statement = select(*columns)
 
         def join(self, *args: object) -> Query:

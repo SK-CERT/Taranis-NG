@@ -214,6 +214,8 @@ MIGRATION = Path(__file__).parents[1] / "migrations" / "versions" / "6e1d4b8a2f9
 
 def _migration() -> object:
     spec = importlib.util.spec_from_file_location("tags_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
