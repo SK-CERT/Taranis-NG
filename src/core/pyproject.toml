@@ -2,13 +2,14 @@
 name = "taranis-ng-core"
 version = "26.10.1"
 description = "Taranis-NG Core service."
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 dependencies = [
     "alembic==1.20.1",
     "authlib==1.9.12",
     "beautifulsoup4==4.15.0",
     "cryptography==51.0.1",
-    # GCVE records (managers.gcve_publication): CVSS scores and the CVE Record Format schema.
+    # CVSS scores: of the GCVE records Taranis publishes (managers.gcve_publication, which also
+    # needs jsonschema for the CVE Record Format), and of GCVE's OSV records, which carry none.
     "cvss==3.6",
     "defusedxml==0.7.1",
     "flask==3.1.3",

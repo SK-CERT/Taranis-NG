@@ -1,0 +1,667 @@
+{
+ "metadata": {
+  "vulnerability": "CVE-2026-111497",
+  "count": 3636,
+  "kinds": {
+   "milestone": 183,
+   "sighting": 468,
+   "kev": 11,
+   "other": 2974
+  }
+ },
+ "data": [
+  {
+   "timestamp": "2025-08-04T16:30:00Z",
+   "date_only": false,
+   "value": "2025-08-04T16:30:00Z",
+   "kind": "other",
+   "label": "Document generated",
+   "source": "csaf_ncscnl · NCSC-2026-0453",
+   "record": "NCSC-2026-0453",
+   "field": "document.tracking.generator.date"
+  },
+  {
+   "timestamp": "2025-09-24T14:56:56.027Z",
+   "date_only": false,
+   "value": "2025-09-24T14:56:56.027000+00:00",
+   "kind": "other",
+   "label": "Release date",
+   "source": "csaf_redhat · RHSA-2026:94459",
+   "record": "RHSA-2026:94459",
+   "field": "vulnerabilities.0.release_date"
+  },
+  {
+   "timestamp": "2025-09-24T14:56:56.027Z",
+   "date_only": false,
+   "value": "2025-09-24T14:56:56.027000+00:00",
+   "kind": "other",
+   "label": "Release date",
+   "source": "csaf_redhat · RHSA-2026:94476",
+   "record": "RHSA-2026:94476",
+   "field": "vulnerabilities.0.release_date"
+  },
+  {
+   "timestamp": "2025-09-24T16:01:46.288Z",
+   "date_only": false,
+   "value": "2025-09-24T16:01:46.288976+00:00",
+   "kind": "other",
+   "label": "Discovery date",
+   "source": "csaf_redhat · RHSA-2026:94459",
+   "record": "RHSA-2026:94459",
+   "field": "vulnerabilities.0.discovery_date"
+  },
+  {
+   "timestamp": "2025-09-24T16:01:46.288Z",
+   "date_only": false,
+   "value": "2025-09-24T16:01:46.288976+00:00",
+   "kind": "other",
+   "label": "Discovery date",
+   "source": "csaf_redhat · RHSA-2026:94476",
+   "record": "RHSA-2026:94476",
+   "field": "vulnerabilities.0.discovery_date"
+  },
+  {
+   "timestamp": "2025-10-29T22:12:57Z",
+   "date_only": false,
+   "value": "2025-10-29T22:12:57+00:00",
+   "kind": "other",
+   "label": "Release date",
+   "source": "csaf_redhat · RHSA-2026:94459",
+   "record": "RHSA-2026:94459",
+   "field": "vulnerabilities.1.release_date"
+  },
+  {
+   "timestamp": "2025-10-29T23:05:44.639Z",
+   "date_only": false,
+   "value": "2025-10-29T23:05:44.639284+00:00",
+   "kind": "other",
+   "label": "Discovery date",
+   "source": "csaf_redhat · RHSA-2026:94459",
+   "record": "RHSA-2026:94459",
+   "field": "vulnerabilities.1.discovery_date"
+  },
+  {
+   "timestamp": "2026-02-27T07:50:00Z",
+   "date_only": false,
+   "value": "2026-02-27T07:50:00.000Z",
+   "kind": "other",
+   "label": "Made public",
+   "source": "cvelistv5 / Google",
+   "record": "CVE-2026-111497",
+   "field": "containers.cna.datePublic"
+  },
+  {
+   "timestamp": "2026-04-27T00:00:00Z",
+   "date_only": false,
+   "value": "2026-04-27T00:00:00Z",
+   "kind": "milestone",
+   "label": "Published",
+   "source": "osv_almalinux · ALSA-2026:10766",
+   "record": "ALSA-2026:10766",
+   "field": "published"
+  },
+  {
+   "timestamp": "2026-04-27T10:51:33Z",
+   "date_only": false,
+   "value": "2026-04-27T10:51:33+00:00",
+   "kind": "other",
+   "label": "Advisory revision",
+   "source": "csaf_redhat · RHSA-2026:10757",
+   "record": "RHSA-2026:10757",
+   "field": "document.tracking.revision_history.0.date"
+  },
+  {
+   "timestamp": "2026-04-27T10:51:33Z",
+   "date_only": false,
+   "value": "2026-04-27T10:51:33+00:00",
+   "kind": "other",
+   "label": "Date",
+   "source": "csaf_redhat · RHSA-2026:10757",
+   "record": "RHSA-2026:10757",
+   "field": "vulnerabilities.0.remediations.0.date"
+  },
+  {
+   "timestamp": "2026-04-27T10:51:33Z",
+   "date_only": false,
+   "value": "2026-04-27T10:51:33+00:00",
+   "kind": "milestone",
+   "label": "Published",
+   "source": "csaf_redhat · RHSA-2026:10757",
+   "record": "RHSA-2026:10757",
+   "field": "document.tracking.initial_release_date"
+  },
+  {
+   "timestamp": "2026-04-27T12:20:43Z",
+   "date_only": false,
+   "value": "2026-04-27T12:20:43+00:00",
+   "kind": "other",
+   "label": "Advisory revision",
+   "source": "csaf_redhat · RHSA-2026:10767",
+   "record": "RHSA-2026:10767",
+   "field": "document.tracking.revision_history.0.date"
+  },
+  {
+   "timestamp": "2026-04-27T12:20:43Z",
+   "date_only": false,
+   "value": "2026-04-27T12:20:43+00:00",
+   "kind": "other",
+   "label": "Date",
+   "source": "csaf_redhat · RHSA-2026:10767",
+   "record": "RHSA-2026:10767",
+   "field": "vulnerabilities.0.remediations.0.date"
+  },
+  {
+   "timestamp": "2026-04-27T12:20:43Z",
+   "date_only": false,
+   "value": "2026-04-27T12:20:43+00:00",
+   "kind": "milestone",
+   "label": "Published",
+   "source": "csaf_redhat · RHSA-2026:10767",
+   "record": "RHSA-2026:10767",
+   "field": "document.tracking.initial_release_date"
+  },
+  {
+   "timestamp": "2026-04-27T12:37:03Z",
+   "date_only": false,
+   "value": "2026-04-27T12:37:03+00:00",
+   "kind": "other",
+   "label": "Advisory revision",
+   "source": "csaf_redhat · RHSA-2026:10766",
+   "record": "RHSA-2026:10766",
+   "field": "document.tracking.revision_history.0.date"
+  },
+  {
+   "timestamp": "2026-04-27T12:37:03Z",
+   "date_only": false,
+   "value": "2026-04-27T12:37:03+00:00",
+   "kind": "other",
+   "label": "Date",
+   "source": "csaf_redhat · RHSA-2026:10766",
+   "record": "RHSA-2026:10766",
+   "field": "vulnerabilities.0.remediations.0.date"
+  },
+  {
+   "timestamp": "2026-10-16T09:58:17.790Z",
+   "date_only": false,
+   "value": "2026-10-16T09:58:17.790Z",
+   "kind": "milestone",
+   "label": "Reserved",
+   "source": "cvelistv5",
+   "record": "CVE-2026-111497",
+   "field": "cveMetadata.dateReserved"
+  },
+  {
+   "timestamp": "2026-10-21T06:23:38Z",
+   "date_only": false,
+   "value": "2026-10-21T06:23:38.000000Z",
+   "kind": "sighting",
+   "label": "Seen",
+   "source": "https://www.acn.gov.it/portale/w/node.js-risolte-molteplici-vulnerabilita-1",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "38742b7c-8385-486d-a4c1-6b41d68750f8",
+   "url": "https://www.acn.gov.it/portale/w/node.js-risolte-molteplici-vulnerabilita-1"
+  },
+  {
+   "timestamp": "2026-10-21T20:44:18Z",
+   "date_only": false,
+   "value": "2026-10-21T20:44:18.000000Z",
+   "kind": "sighting",
+   "label": "Seen",
+   "source": "https://gist.github.com/example/2a38780a81509efbbb58dfb5ebaa34c2",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "a7fa4c7b-ace7-46b2-8f2b-b1b321234887",
+   "url": "https://gist.github.com/example/2a38780a81509efbbb58dfb5ebaa34c2"
+  },
+  {
+   "timestamp": "2026-10-21T23:02:34.227Z",
+   "date_only": false,
+   "value": "2026-10-21T23:02:34.227221Z",
+   "kind": "sighting",
+   "label": "Seen",
+   "source": "https://mstdn.social/users/example/statuses/117481390279849782",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "db938576-04e9-46f5-bc9a-2af3cb1c5eee",
+   "url": "https://mstdn.social/users/example/statuses/117481390279849782"
+  },
+  {
+   "timestamp": "2026-10-22T13:35:41.975Z",
+   "date_only": false,
+   "value": "2026-10-22T13:35:41.975Z",
+   "kind": "milestone",
+   "label": "Published",
+   "source": "cvelistv5",
+   "record": "CVE-2026-111497",
+   "field": "cveMetadata.datePublished"
+  },
+  {
+   "timestamp": "2026-10-22T14:17:37Z",
+   "date_only": false,
+   "value": "2026-10-22T14:17:37Z",
+   "kind": "other",
+   "label": "Nvd published at",
+   "source": "github · GHSA-9V8H-QQGM-4M35",
+   "record": "GHSA-9V8H-QQGM-4M35",
+   "field": "database_specific.nvd_published_at"
+  },
+  {
+   "timestamp": "2026-10-23T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-23T00:00:00Z",
+   "kind": "other",
+   "label": "Document generated",
+   "source": "csaf_opensuse · OPENSUSE-SU-2026:12232-1",
+   "record": "OPENSUSE-SU-2026:12232-1",
+   "field": "document.tracking.generator.date"
+  },
+  {
+   "timestamp": "2026-10-23T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-23T00:00:00Z",
+   "kind": "other",
+   "label": "Document generated",
+   "source": "csaf_opensuse · OPENSUSE-SU-2026:12248-1",
+   "record": "OPENSUSE-SU-2026:12248-1",
+   "field": "document.tracking.generator.date"
+  },
+  {
+   "timestamp": "2026-10-23T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-23T00:00:00+00:00",
+   "kind": "other",
+   "label": "Recorded",
+   "source": "cvelistv5 / CISA-ADP",
+   "record": "CVE-2026-111497",
+   "field": "containers.adp.0.metrics.0.other.content.timestamp"
+  },
+  {
+   "timestamp": "2026-10-23T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-23T00:00:00+00:00",
+   "kind": "other",
+   "label": "Recorded",
+   "source": "fkie_nvd · FKIE_CVE-2026-111497",
+   "record": "FKIE_CVE-2026-111497",
+   "field": "metrics.ssvcV203.0.ssvcData.timestamp"
+  },
+  {
+   "timestamp": "2026-10-23T00:00:00Z",
+   "date_only": true,
+   "value": "2026-10-23",
+   "kind": "other",
+   "label": "Submit Time",
+   "source": "cnvd · CNVD-2026-42986",
+   "record": "CNVD-2026-42986",
+   "field": "submitTime"
+  },
+  {
+   "timestamp": "2026-10-23T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-23T00:00:00Z",
+   "kind": "other",
+   "label": "Updated",
+   "source": "pysec · PYSEC-2026-4322",
+   "record": "PYSEC-2026-4322",
+   "field": "modified"
+  },
+  {
+   "timestamp": "2026-10-23T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-23T00:00:00Z",
+   "kind": "other",
+   "label": "Updated",
+   "source": "pysec · PYSEC-2026-4323",
+   "record": "PYSEC-2026-4323",
+   "field": "modified"
+  },
+  {
+   "timestamp": "2026-10-23T09:21:08.529Z",
+   "date_only": false,
+   "value": "2026-10-23T09:21:08.529Z",
+   "kind": "other",
+   "label": "Updated",
+   "source": "bitnami_vulndb · BIT-NODE-2026-111497",
+   "record": "BIT-NODE-2026-111497",
+   "field": "modified"
+  },
+  {
+   "timestamp": "2026-10-24T08:00:09Z",
+   "date_only": false,
+   "value": "2026-10-24T08:00:09.000000Z",
+   "kind": "sighting",
+   "label": "Published proof of concept",
+   "source": "https://t.me/example/106949",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "25af5a50-0732-41cb-b928-f5bbc3162099",
+   "url": "https://t.me/example/106949"
+  },
+  {
+   "timestamp": "2026-10-24T10:00:08Z",
+   "date_only": false,
+   "value": "2026-10-24T10:00:08.000000Z",
+   "kind": "sighting",
+   "label": "Published proof of concept",
+   "source": "https://t.me/example/106962",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "8df1ad21-9675-4b01-afaf-982a3c226433",
+   "url": "https://t.me/example/106962"
+  },
+  {
+   "timestamp": "2026-10-24T11:00:09Z",
+   "date_only": false,
+   "value": "2026-10-24T11:00:09.000000Z",
+   "kind": "sighting",
+   "label": "Published proof of concept",
+   "source": "https://t.me/example/106974",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "585307c2-92af-48e2-9ac7-606b29211971",
+   "url": "https://t.me/example/106974"
+  },
+  {
+   "timestamp": "2026-10-26T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-26T00:00:00",
+   "kind": "other",
+   "label": "Last revision date",
+   "source": "certfr_avis · CERTFR-2026-AVI-1382",
+   "record": "CERTFR-2026-AVI-1382",
+   "field": "last_revision_date"
+  },
+  {
+   "timestamp": "2026-10-26T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-26T00:00:00",
+   "kind": "other",
+   "label": "Last revision date",
+   "source": "certfr_avis · CERTFR-2026-AVI-1383",
+   "record": "CERTFR-2026-AVI-1383",
+   "field": "last_revision_date"
+  },
+  {
+   "timestamp": "2026-10-26T00:00:00Z",
+   "date_only": true,
+   "value": "2026-10-26",
+   "kind": "other",
+   "label": "Open Time",
+   "source": "cnvd · CNVD-2026-42986",
+   "record": "CNVD-2026-42986",
+   "field": "openTime"
+  },
+  {
+   "timestamp": "2026-10-26T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-26T00:00:00.000000",
+   "kind": "other",
+   "label": "Revision date",
+   "source": "certfr_avis · CERTFR-2026-AVI-1382",
+   "record": "CERTFR-2026-AVI-1382",
+   "field": "revisions.0.revision_date"
+  },
+  {
+   "timestamp": "2026-10-26T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-26T00:00:00.000000",
+   "kind": "other",
+   "label": "Revision date",
+   "source": "certfr_avis · CERTFR-2026-AVI-1383",
+   "record": "CERTFR-2026-AVI-1383",
+   "field": "revisions.0.revision_date"
+  },
+  {
+   "timestamp": "2026-10-27T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-27T00:00:00+00:00",
+   "kind": "kev",
+   "label": "Asserted",
+   "source": "cisa-kev",
+   "record": "CVE-2026-111497",
+   "field": "timestamps.asserted_at",
+   "uuid": "ea1662ce-1e27-4e77-bd1a-fbcdcd086e4d",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-27T00:00:00Z",
+   "date_only": true,
+   "value": "2026-10-27",
+   "kind": "kev",
+   "label": "Date added",
+   "source": "cisa-kev",
+   "record": "CVE-2026-111497",
+   "field": "evidence.0.details.date_added",
+   "uuid": "ea1662ce-1e27-4e77-bd1a-fbcdcd086e4d",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-27T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-27T00:00:00+00:00",
+   "kind": "kev",
+   "label": "First seen",
+   "source": "cisa-kev",
+   "record": "CVE-2026-111497",
+   "field": "timestamps.first_seen_at",
+   "uuid": "ea1662ce-1e27-4e77-bd1a-fbcdcd086e4d",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-27T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-27T00:00:00",
+   "kind": "other",
+   "label": "Last revision date",
+   "source": "certfr_avis · CERTFR-2026-AVI-1396",
+   "record": "CERTFR-2026-AVI-1396",
+   "field": "last_revision_date"
+  },
+  {
+   "timestamp": "2026-10-27T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-27T00:00:00.000000",
+   "kind": "other",
+   "label": "Revision date",
+   "source": "certfr_avis · CERTFR-2026-AVI-1396",
+   "record": "CERTFR-2026-AVI-1396",
+   "field": "revisions.0.revision_date"
+  },
+  {
+   "timestamp": "2026-10-27T00:00:00Z",
+   "date_only": false,
+   "value": "2026-10-27T00:00:00+00:00",
+   "kind": "kev",
+   "label": "Status updated",
+   "source": "cisa-kev",
+   "record": "CVE-2026-111497",
+   "field": "status.status_updated_at",
+   "uuid": "ea1662ce-1e27-4e77-bd1a-fbcdcd086e4d",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-27T14:58:42.704Z",
+   "date_only": false,
+   "value": "2026-10-27T14:58:42.704Z",
+   "kind": "other",
+   "label": "Updated",
+   "source": "cvelistv5 / Google",
+   "record": "CVE-2026-111497",
+   "field": "containers.cna.providerMetadata.dateUpdated"
+  },
+  {
+   "timestamp": "2026-10-27T20:00:01Z",
+   "date_only": false,
+   "value": "2026-10-27T20:00:01+00:00",
+   "kind": "kev",
+   "label": "Recorded",
+   "source": "cisa-kev",
+   "record": "CVE-2026-111497",
+   "field": "timestamps.recorded_at",
+   "uuid": "ea1662ce-1e27-4e77-bd1a-fbcdcd086e4d",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-27T20:00:02.796Z",
+   "date_only": false,
+   "value": "2026-10-27T20:00:02.796772Z",
+   "kind": "sighting",
+   "label": "Exploited",
+   "source": "https://db.gcve.eu/known-exploited-vulnerabilities-catalog/ea1662ce-1e27-4e77-bd1a-fbcdcd086e4d",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "dd7707da-0bc1-47ac-844d-b769dc102300",
+   "url": "https://db.gcve.eu/known-exploited-vulnerabilities-catalog/ea1662ce-1e27-4e77-bd1a-fbcdcd086e4d"
+  },
+  {
+   "timestamp": "2026-10-27T20:05:08Z",
+   "date_only": false,
+   "value": "2026-10-27T20:05:08+00:00",
+   "kind": "kev",
+   "label": "Asserted",
+   "source": "previdian",
+   "record": "CVE-2026-111497",
+   "field": "timestamps.asserted_at",
+   "uuid": "75de5c91-d9df-426f-806f-0141972ba5b4",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-27T20:05:08Z",
+   "date_only": false,
+   "value": "2026-10-27T20:05:08+00:00",
+   "kind": "kev",
+   "label": "First seen",
+   "source": "previdian",
+   "record": "CVE-2026-111497",
+   "field": "timestamps.first_seen_at",
+   "uuid": "75de5c91-d9df-426f-806f-0141972ba5b4",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-27T20:05:08Z",
+   "date_only": false,
+   "value": "2026-10-27T20:05:08+00:00",
+   "kind": "kev",
+   "label": "Status updated",
+   "source": "previdian",
+   "record": "CVE-2026-111497",
+   "field": "status.status_updated_at",
+   "uuid": "75de5c91-d9df-426f-806f-0141972ba5b4",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-27T20:05:08.466Z",
+   "date_only": false,
+   "value": "2026-10-27T20:05:08.466Z",
+   "kind": "kev",
+   "label": "Catalog added",
+   "source": "previdian",
+   "record": "CVE-2026-111497",
+   "field": "evidence.0.details.added_date",
+   "uuid": "75de5c91-d9df-426f-806f-0141972ba5b4",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-10-28T03:55:48.896Z",
+   "date_only": false,
+   "value": "2026-10-28T03:55:48.896Z",
+   "kind": "other",
+   "label": "Updated",
+   "source": "cvelistv5 / CISA-ADP",
+   "record": "CVE-2026-111497",
+   "field": "containers.adp.0.providerMetadata.dateUpdated"
+  },
+  {
+   "timestamp": "2026-10-28T07:25:59Z",
+   "date_only": false,
+   "value": "2026-10-28T07:25:59.000000Z",
+   "kind": "sighting",
+   "label": "Exploited",
+   "source": "https://t.me/thehackernews/10485",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "ced45aa7-1aba-4aad-8d24-c048db35b8c5",
+   "url": "https://t.me/thehackernews/10485"
+  },
+  {
+   "timestamp": "2026-10-28T16:42:50Z",
+   "date_only": false,
+   "value": "2026-10-28T16:42:50.000000Z",
+   "kind": "sighting",
+   "label": "Exploited",
+   "source": "https://t.me/example/2364",
+   "record": "CVE-2026-111497",
+   "field": "creation_timestamp",
+   "uuid": "3b6b5d16-9b20-49f5-b160-3206c79b96b0",
+   "url": "https://t.me/example/2364"
+  },
+  {
+   "timestamp": "2026-11-03T21:05:46.791Z",
+   "date_only": false,
+   "value": "2026-11-03T21:05:46.791Z",
+   "kind": "other",
+   "label": "Updated",
+   "source": "cvelistv5 / CVE",
+   "record": "CVE-2026-111497",
+   "field": "containers.adp.1.providerMetadata.dateUpdated"
+  },
+  {
+   "timestamp": "2026-11-04T13:00:01Z",
+   "date_only": false,
+   "value": "2026-11-04T13:00:01+00:00",
+   "kind": "kev",
+   "label": "Recorded",
+   "source": "previdian",
+   "record": "CVE-2026-111497",
+   "field": "timestamps.recorded_at",
+   "uuid": "75de5c91-d9df-426f-806f-0141972ba5b4",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  },
+  {
+   "timestamp": "2026-11-10T00:00:00Z",
+   "date_only": true,
+   "value": "2026-11-10",
+   "kind": "kev",
+   "label": "Due date",
+   "source": "cisa-kev",
+   "record": "CVE-2026-111497",
+   "field": "evidence.0.details.due_date",
+   "uuid": "ea1662ce-1e27-4e77-bd1a-fbcdcd086e4d",
+   "status": {
+    "status_reason": "confirmed",
+    "exploited": true
+   }
+  }
+ ]
+}

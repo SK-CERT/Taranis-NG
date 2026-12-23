@@ -3,7 +3,16 @@
 import time
 
 from app import create_app
-from managers import api_key_manager, auth_manager, gna_directory, notification_manager, public_web_manager, sse_manager, tagcloud_manager
+from managers import (
+    api_key_manager,
+    auth_manager,
+    gcve_manager,
+    gna_directory,
+    notification_manager,
+    public_web_manager,
+    sse_manager,
+    tagcloud_manager,
+)
 from shared.time_manager import SchedulerManager
 
 
@@ -20,6 +29,7 @@ def main() -> None:
         notification_manager.schedule(SchedulerManager, app)
         api_key_manager.schedule(SchedulerManager, app)
         gna_directory.schedule(SchedulerManager, app)
+        gcve_manager.schedule(SchedulerManager, app)
 
     # Keep scheduler running
     while True:

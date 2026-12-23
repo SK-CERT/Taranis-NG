@@ -1,6 +1,7 @@
 <template>
     <ViewLayout integrated-toolbar>
         <template #panel>
+            <AssessTabs active="news" />
             <ToolbarFilterAssess
                 ref="toolbarFilter"
                 title="nav_menu.newsitems"
@@ -59,6 +60,7 @@
     import { useI18n } from 'vue-i18n'
     import { useAssessStore } from '@/stores/assess'
     import ViewLayout from '@/components/layouts/ViewLayout.vue'
+    import AssessTabs from '@/components/assess/AssessTabs.vue'
     import ToolbarFilterAssess from '@/components/assess/ToolbarFilterAssess.vue'
     import ContentDataAssess from '@/components/assess/ContentDataAssess.vue'
     import AddNewsItemDialog from '@/components/assess/AddNewsItemDialog.vue'

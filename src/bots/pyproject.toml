@@ -2,7 +2,7 @@
 name = "taranis-ng-bots"
 version = "26.10.1"
 description = "Taranis-NG Bots service."
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 dependencies = [
     "beautifulsoup4==4.15.0",
     "flask==3.1.3",
