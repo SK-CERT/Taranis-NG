@@ -286,7 +286,7 @@ them: whoever talks to core directly can write that header and claim any address
 connecting over IPv6 through Docker's userland proxy shows up as the Docker bridge address
 (e.g. `172.18.0.1`) unless IPv6 is enabled for the network (`enable_ipv6`). The API key
 dialogs show the address core sees for you, so you can check it before relying on a list;
-an address that is not public cannot be used for one.
+an address that is not public cannot be used for one. The activity log records the same address.
 
 ### Disable or delete an API key
 

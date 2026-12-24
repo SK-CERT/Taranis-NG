@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from flask import request
+from managers import ip_allowlist
 from model.audit_record import AuditRecord
 
 if TYPE_CHECKING:
@@ -10,13 +11,12 @@ if TYPE_CHECKING:
 
 
 def resolve_ip_address() -> str | None:
-    """Return the client address of the current request.
+    """Return the client address of the current request, as the trusted proxies report it.
 
     Returns:
-        str | None: The first X-Forwarded-For address, else the peer address.
+        str | None: The address (see :func:`managers.ip_allowlist.client_ip`).
     """
-    headers_list = request.headers.getlist("X-Forwarded-For")
-    return headers_list[0] if headers_list else request.remote_addr
+    return ip_allowlist.client_ip()
 
 
 def resolve_resource() -> str:
