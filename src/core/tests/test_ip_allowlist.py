@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 from flask import Flask
-from managers import ip_allowlist
+from managers import audit_manager, ip_allowlist, log_manager
 from werkzeug.middleware.proxy_fix import ProxyFix
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 
 @pytest.mark.parametrize(
@@ -134,3 +139,23 @@ def test_the_client_address_is_the_one_the_trusted_proxy_saw_never_the_clients_o
 
 def test_there_is_no_client_address_outside_a_request() -> None:
     assert ip_allowlist.client_ip() is None
+
+
+@pytest.mark.parametrize("manager", [log_manager, audit_manager])
+def test_the_activity_log_records_the_address_the_trusted_proxy_saw(manager: ModuleType) -> None:
+    """The log took the leftmost entry: a client could choose the address its failed sign-ins were logged with."""
+    app = Flask(__name__)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+    seen = []
+
+    @app.get("/ip")
+    def show_ip() -> str:
+        seen.append(manager.resolve_ip_address())
+        return ""
+
+    client = app.test_client()
+    peer = {"REMOTE_ADDR": "172.18.0.2"}
+    client.get("/ip", headers={"X-Forwarded-For": "10.0.0.5, 198.51.100.7"}, environ_base=peer)
+    client.get("/ip", environ_base=peer)  # no proxy in between, such as a node on the Docker network
+
+    assert seen == ["198.51.100.7", "172.18.0.2"]

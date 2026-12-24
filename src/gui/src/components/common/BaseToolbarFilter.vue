@@ -46,43 +46,43 @@
             </div>
 
             <div
-                v-if="showDayRanges && (hasCustomFilters || showSort)"
-                class="toolbar-filter__separator"
-            />
-
-            <div class="toolbar-filter__custom">
-                <slot
-                    name="custom-filters"
-                    :filter="localFilter"
-                    :emit-filter="emitFilter"
-                />
-            </div>
-
-            <div
-                v-if="showSort"
-                class="toolbar-filter__sort"
+                class="toolbar-filter__actions"
+                :class="{ 'toolbar-filter__actions--separated': showDayRanges && (hasCustomFilters || showSort) }"
             >
-                <slot
-                    name="sort-buttons"
-                    :filter="localFilter"
-                    :emit-filter="emitFilter"
-                    :toggle-date-sort="toggleDateSort"
+                <div class="toolbar-filter__custom">
+                    <slot
+                        name="custom-filters"
+                        :filter="localFilter"
+                        :emit-filter="emitFilter"
+                    />
+                </div>
+
+                <div
+                    v-if="showSort"
+                    class="toolbar-filter__sort"
                 >
-                    <v-chip
-                        color="primary"
-                        variant="flat"
-                        size="small"
-                        @click="toggleDateSort"
+                    <slot
+                        name="sort-buttons"
+                        :filter="localFilter"
+                        :emit-filter="emitFilter"
+                        :toggle-date-sort="toggleDateSort"
                     >
-                        <v-tooltip
-                            activator="parent"
-                            :text="dateSortTooltip"
-                            :disabled="!dateSortTooltip"
-                        />
-                        <v-icon start>{{ ICONS.CLOCK }}</v-icon>
-                        <v-icon>{{ dateSortIcon }}</v-icon>
-                    </v-chip>
-                </slot>
+                        <v-chip
+                            color="primary"
+                            variant="flat"
+                            size="small"
+                            @click="toggleDateSort"
+                        >
+                            <v-tooltip
+                                activator="parent"
+                                :text="dateSortTooltip"
+                                :disabled="!dateSortTooltip"
+                            />
+                            <v-icon start>{{ ICONS.CLOCK }}</v-icon>
+                            <v-icon>{{ dateSortIcon }}</v-icon>
+                        </v-chip>
+                    </slot>
+                </div>
             </div>
         </div>
 
@@ -327,10 +327,14 @@
         min-width: max-content;
     }
 
+    /* The ranges, and the filters with the sort buttons. What does not fit beside the ranges goes
+       to a line of its own as a whole; only filters wider than that line wrap among themselves. */
     .toolbar-filter__controls {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 0.65rem;
+        gap: 0.3rem 1.7rem;
+        overflow-x: clip;
         min-height: 40px;
         padding: 0.3rem 0.8rem;
         border-top: 1px solid rgba(var(--v-theme-outline), 0.22);
@@ -350,15 +354,35 @@
         min-width: 0;
     }
 
-    .toolbar-filter__sort {
-        margin-inline-start: auto;
+    .toolbar-filter__actions {
+        position: relative;
+        display: flex;
+        flex: 1 1 auto;
+        align-items: flex-start;
+        gap: 0.65rem;
+        min-width: 0;
     }
 
-    .toolbar-filter__separator {
+    /* The line between the ranges and the filters. On a line of their own the filters start at
+       the edge, and it falls outside the row, where it is clipped. */
+    .toolbar-filter__actions--separated::before {
+        position: absolute;
+        align-self: center;
+        inset-inline-start: -1rem;
         width: 1px;
         height: 24px;
-        flex: 0 0 auto;
         background: rgba(var(--v-theme-outline), 0.4);
+        content: '';
+    }
+
+    .toolbar-filter__custom {
+        min-width: 0;
+    }
+
+    .toolbar-filter__sort {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        margin-inline-start: auto;
     }
 
     .toolbar-filter__controls :deep(.v-chip) {
@@ -419,17 +443,7 @@
         }
 
         .toolbar-filter__controls {
-            align-items: flex-start;
             padding: 0.3rem 0.5rem;
-            overflow-x: auto;
-        }
-
-        .toolbar-filter__ranges {
-            flex-wrap: nowrap;
-        }
-
-        .toolbar-filter__custom {
-            flex-wrap: nowrap;
         }
 
         .toolbar-filter__summary {

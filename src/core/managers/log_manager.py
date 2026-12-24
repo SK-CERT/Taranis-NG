@@ -18,6 +18,7 @@ from logging import getLogger
 from Cryptodome.Cipher import AES
 from Cryptodome.Random import get_random_bytes
 from flask import request
+from managers import ip_allowlist
 from managers.db_manager import db
 from model.log_record import LogRecord
 from shared.log import TaranisLogger
@@ -258,14 +259,17 @@ def _redact_dict(obj: object) -> object:
     return obj
 
 
-def resolve_ip_address() -> str:
+def resolve_ip_address() -> str | None:
     """Resolve the IP address of the client making the request.
 
+    It is the address the trusted proxies report (see :func:`managers.ip_allowlist.client_ip`).
+    The ``X-Forwarded-For`` header is not read here: its first entry is whatever the client sent
+    whenever a proxy appends to the header, so a client could choose the address it is logged with.
+
     Returns:
-        ip_address (str): The IP address of the client.
+        ip_address (str | None): The IP address of the client; None when it is unknown.
     """
-    headers_list = request.headers.getlist("X-Forwarded-For")
-    return headers_list[0] if headers_list else request.remote_addr
+    return ip_allowlist.client_ip()
 
 
 def resolve_method() -> str:
@@ -598,7 +602,7 @@ def _no_nul(value: str | None) -> str | None:
 
 
 def store_record(
-    ip_address: str,
+    ip_address: str | None,
     user_id: int,
     user_name: str,
     system_id: int,
@@ -611,7 +615,7 @@ def store_record(
     """Store a system activity record in the log.
 
     Args:
-        ip_address (str): IP Address (None for auto resolving).
+        ip_address (str | None): IP Address (None for auto resolving).
         user_id (int): The user ID associated with the activity.
         user_name (str): The user name associated with the activity.
         system_id (int): The ID of the system.

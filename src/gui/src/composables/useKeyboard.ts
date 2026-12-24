@@ -42,6 +42,17 @@ const DETAIL_DIALOG_CLASS = 'news-item-detail-dialog'
 // attributes / info / comments tab. Every tab stays in the DOM, so only the active one counts.
 const DETAIL_SCROLL_SELECTOR = '.pane--active[data-detail-scroll], .pane--active [data-detail-scroll]'
 
+// Shortcuts that act on the news items list only (source groups, the selection, grouping).
+const GCVE_IGNORED_KEYS = new Set<HotkeyActionType>([
+    HotkeyAction.SOURCE_GROUP_UP,
+    HotkeyAction.SOURCE_GROUP_DOWN,
+    HotkeyAction.SELECTION,
+    HotkeyAction.GROUP,
+    HotkeyAction.UNGROUP,
+    HotkeyAction.AGGREGATE_OPEN,
+    HotkeyAction.DELETE_ITEM
+])
+
 // About what the browser scrolls for one press of an arrow key.
 const DETAIL_SCROLL_STEP = 40
 
@@ -569,6 +580,9 @@ export function useKeyboard(
         }
 
         //console.info(`[Keyboard] keyAction: ${keyAlias}`)
+
+        // The GCVE tab has neither source groups nor a multi-select of news items.
+        if (state.value.target === 'gcve' && GCVE_IGNORED_KEYS.has(keyAlias)) return
 
         // just initialize focus on first keypress, ignore for source_group keys
         if (

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from http import HTTPStatus
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
 import pytest
 from api import user as user_api
@@ -19,6 +20,9 @@ from auth.base_authenticator import BaseAuthenticator
 from flask import Flask
 from managers import auth_manager, login_throttle, webauthn_manager
 from model.security_settings import SecuritySettings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 RIGHT_PASSWORD = "correct horse"
 RIGHT_CODE = "123456"
@@ -39,6 +43,12 @@ class _FakeRedis:
 
     def delete(self, key: str) -> None:
         self.store.pop(key, None)
+
+    def multi(self) -> None:
+        """Nothing runs in parallel here (test_login_throttle.py covers that): writes need no queue."""
+
+    def transaction(self, func: Callable[[_FakeRedis], None], *_watches: str) -> None:
+        func(self)
 
 
 @pytest.fixture

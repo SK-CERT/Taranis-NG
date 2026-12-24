@@ -3,10 +3,14 @@
 A failed form login (password or LDAP) or a wrong second factor increments a
 per-username counter in Redis. Once the counter passes a threshold, further
 attempts for that username are refused before any credential check happens, for
-a lockout that doubles with each additional failure (5, 10, 20 ... minutes, up
-to LOCKOUT_MAX_SECONDS). A success resets the counter, and so does a
+a lockout. Each failure once a lockout is over brings another, twice as long (5,
+10, 20 ... minutes, up to LOCKOUT_MAX_SECONDS). A success resets the counter, and so does a
 FAIL_WINDOW of quiet measured from the later of the last failure and the end of
 the last lockout.
+
+Attempts sent in parallel can all pass the gate before the first of them has
+failed. Those that fail once the lockout has begun change nothing: if each doubled
+it, one burst of wrong passwords would lock anybody whose name is known out for a day.
 
 Each step of a sign-in has a counter of its own, and a success clears only the
 counter of its own step. The first step (LOGIN, or a directory's namespace, see
@@ -32,9 +36,13 @@ every helper swallows connection errors.
 from __future__ import annotations
 
 import time
+from typing import TYPE_CHECKING
 
 from managers.cache_manager import redis_client
 from managers.log_manager import logger
+
+if TYPE_CHECKING:
+    from redis.client import Pipeline
 
 # Attempt counter: the count resets once a username goes FAIL_WINDOW seconds
 # without a new failure.
@@ -123,17 +131,6 @@ def _read(username: str, namespace: str = LOGIN) -> tuple[int, int, int]:
         return 0, 0, 0
 
 
-def _write(username: str, fails: int, last_fail: int, locked_until: int, namespace: str = LOGIN) -> None:
-    try:
-        redis_client.set(
-            _key(username, namespace),
-            _encode(fails, last_fail, locked_until),
-            ex=_ttl_for(locked_until),
-        )
-    except Exception as ex:  # Redis being down must not break login
-        logger.warning(f"Login throttle write failed for '{username}': {ex}")
-
-
 def is_locked(username: str, *, namespace: str = LOGIN) -> bool:
     """Tell whether this username is currently locked out."""
     _, _, locked_until = _read(username, namespace)
@@ -148,10 +145,18 @@ def check_lock(username: str, *, namespace: str = LOGIN) -> bool:
     return True
 
 
-def register_failure(username: str, *, namespace: str = LOGIN) -> None:
-    """Count one failed attempt, locking the account once past the threshold."""
-    fails, last_fail, locked_until = _read(username, namespace)
-    now = _now()
+def _count_failure(fails: int, last_fail: int, locked_until: int, now: int) -> tuple[int, int]:
+    """The rules of the counter: what one more failure makes of a stored entry.
+
+    Args:
+        fails (int): The failures counted so far.
+        last_fail (int): When the last of them happened.
+        locked_until (int): When the last lockout ends or ended.
+        now (int): When this failure happened.
+
+    Returns:
+        tuple: The failures including this one, and the seconds to lock the account for (0: not yet).
+    """
     # The quiet period is measured from whichever came later: the last failure,
     # or the end of a lockout. Measuring it from the last failure alone would
     # make escalation unreachable - the lockout runs at least as long as the
@@ -160,15 +165,47 @@ def register_failure(username: str, *, namespace: str = LOGIN) -> None:
     if fails and now - max(last_fail, locked_until) > FAIL_WINDOW:
         fails = 0  # a genuinely quiet window; start a fresh count
     fails += 1
-    locked_until = 0
-    if fails >= FAIL_THRESHOLD:
-        # Cap the exponent as well as the result - a long-running attack would
-        # otherwise raise 2 to an arbitrarily large power just to clamp it away.
-        overkill = min(fails - FAIL_THRESHOLD, 32)
-        lockout = min(LOCKOUT_SECONDS * (LOCKOUT_MULTIPLIER**overkill), LOCKOUT_MAX_SECONDS)
-        locked_until = now + lockout
+    if fails < FAIL_THRESHOLD:
+        return fails, 0
+    # Cap the exponent as well as the result - a long-running attack would
+    # otherwise raise 2 to an arbitrarily large power just to clamp it away.
+    overkill = min(fails - FAIL_THRESHOLD, 32)
+    return fails, min(LOCKOUT_SECONDS * (LOCKOUT_MULTIPLIER**overkill), LOCKOUT_MAX_SECONDS)
+
+
+def register_failure(username: str, *, namespace: str = LOGIN) -> None:
+    """Count one failed attempt, locking the account once past the threshold.
+
+    The entry is read and written in one Redis transaction, which starts over when another
+    request changed the entry in between. Read and written separately, failures that arrived
+    together all counted up from the same number, and only the last one was kept: guesses sent
+    in parallel cost an attacker a fraction of the attempts they made.
+
+    A failure during a running lockout is an attempt that passed the gate before it began. It is
+    not counted either: the count would make the next lockout, after a single typo, a day long.
+    """
+    key = _key(username, namespace)
+    fails = lockout = 0
+
+    def count(pipe: Pipeline) -> None:
+        nonlocal fails, lockout
+        now = _now()
+        fails, last_fail, locked_until = _decode(pipe.get(key))
+        lockout = 0  # this may be a second run, after another request changed the entry
+        if locked_until > now:
+            return
+        fails, lockout = _count_failure(fails, last_fail, locked_until, now)
+        locked_until = now + lockout if lockout else 0
+        pipe.multi()
+        pipe.set(key, _encode(fails, now, locked_until), ex=_ttl_for(locked_until))
+
+    try:
+        redis_client.transaction(count, key)
+    except Exception as ex:  # Redis being down must not break login
+        logger.warning(f"Login throttle write failed for '{username}': {ex}")
+        return
+    if lockout:
         logger.warning(f"Account locked for {lockout}s after {fails} failed login attempts: {username} ({namespace})")
-    _write(username, fails, now, locked_until, namespace)
 
 
 def register_success(username: str, *, namespace: str = LOGIN) -> None:
