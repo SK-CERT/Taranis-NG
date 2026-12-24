@@ -23,7 +23,15 @@ from functools import wraps
 from http import HTTPStatus
 
 import jwt
-from auth.base_authenticator import CREDENTIAL_CLAIM, SESSION_EXPIRED, SESSION_ID_CLAIM, BaseAuthenticator, session_credential
+from auth import session_cookie
+from auth.base_authenticator import (
+    CREDENTIAL_CLAIM,
+    SESSION_EXPIRED,
+    SESSION_ID_CLAIM,
+    BaseAuthenticator,
+    session_credential,
+    session_user,
+)
 from auth.ldap_authenticator import LDAPAuthenticator
 from auth.oauth2_authenticator import OAuth2Authenticator
 from auth.password_authenticator import PasswordAuthenticator
@@ -71,6 +79,17 @@ def _auth_generation_is_current(_jwt_header: dict, jwt_payload: dict) -> bool:
 
 
 SESSION_INVALID = ({"error": "Authentication token is no longer valid", "code": "SESSION_INVALID"}, HTTPStatus.UNAUTHORIZED)
+
+
+def _session_is_over(error: Exception) -> bool:
+    """Whether a refused token means to the GUI that its session is over (SESSION_INVALID).
+
+    Of the tokens sent in the ``Authorization`` header, only one ended on the server; an expired one
+    is no sign of that. The GUI sends no such header. Whatever is wrong with its cookies - they are
+    gone because another tab signed out, they expired, they are another installation's on the same
+    host - it has to sign in again.
+    """
+    return isinstance(error, (UserClaimsVerificationError, RevokedTokenError)) or "Authorization" not in request.headers
 
 
 def _auth_generation_rejected(_jwt_header: dict, _jwt_payload: dict) -> tuple[dict, HTTPStatus]:
@@ -163,6 +182,7 @@ def initialize(app: Flask) -> None:
     Args:
         app: The Flask application object.
     """
+    session_cookie.configure(app)
     jwt_manager = JWTManager(app)
     _configure_auth_generation_verification(jwt_manager)
 
@@ -226,6 +246,14 @@ def refresh(user: User, auth_time: object, session_id: object) -> tuple[dict, HT
     if not isinstance(session_id, str) or not session_id:
         return SESSION_INVALID
     return BaseAuthenticator.generate_jwt(user, record_login=False, auth_time=auth_time, session_id=session_id)
+
+
+def get_session() -> dict | None:
+    """The user and the seconds left of the session this request was authenticated by; None without one."""
+    user = get_user_from_jwt_token()
+    if user is None:
+        return None
+    return {"expires_in": max(0, int(get_jwt()["exp"] - time.time())), "user": session_user(user)}
 
 
 def logout(jwt_id: str, session_id: str | None = None) -> None:
@@ -1218,10 +1246,9 @@ def get_user_from_jwt_token() -> User | None:
     try:
         verify_jwt_in_request()
     # PyJWT's own errors (an expired, malformed or foreign-signed token) are not flask-jwt-extended's
-    # and escaped auth_required as a 500. They answer a plain 401 now, as from jwt_token_required:
-    # not SESSION_INVALID, since an expired token is no sign of a session ended on the server.
+    # and escaped auth_required as a 500. They answer a 401 now, as from jwt_token_required.
     except (JWTExtendedException, InvalidTokenError) as ex:
-        if isinstance(ex, (UserClaimsVerificationError, RevokedTokenError)) and has_request_context():
+        if has_request_context() and _session_is_over(ex):
             g.session_invalid = True
         log_manager.store_auth_error_activity("Missing or malformed JWT", ex)
         return None
@@ -1407,7 +1434,7 @@ def api_key_required(key_type: str | None) -> Callable[[Callable[..., Any]], Cal
 
 
 def jwt_token_required(fn: Callable[..., Any]) -> Callable[..., Any]:
-    """Check if a valid JWT is present in the request headers.
+    """Check if a valid JWT is present in the request, in its headers or in the session cookie.
 
     Args:
         fn: The function to be decorated.
@@ -1422,7 +1449,7 @@ def jwt_token_required(fn: Callable[..., Any]) -> Callable[..., Any]:
             verify_jwt_in_request()
         except (JWTExtendedException, InvalidTokenError) as ex:
             log_manager.store_auth_error_activity("Missing or malformed JWT", ex)
-            if isinstance(ex, (UserClaimsVerificationError, RevokedTokenError)):
+            if _session_is_over(ex):
                 return SESSION_INVALID
             return {"error": "authorization required"}, HTTPStatus.UNAUTHORIZED
 
@@ -1482,41 +1509,6 @@ def get_user_from_jwt() -> User:
     if uses_api_key():
         return get_user_from_api_key()
     return get_user_from_jwt_token()
-
-
-def decode_user_from_jwt(jwt_token: str) -> User | None:
-    """Decode the user from a JWT token.
-
-    Args:
-        jwt_token (str): The JWT token to decode.
-
-    Returns:
-        User | None: The user object decoded from the JWT token, or None when the token is not valid.
-    """
-    decoded = None
-    try:
-        decoded = jwt.decode(jwt_token, Config.JWT_SECRET_KEY, algorithms=["HS256"])
-    except Exception as ex:  # e.g. "Signature has expired"
-        log_manager.store_auth_error_activity(f"Invalid JWT: {ex!s}")
-    if decoded is None:
-        return None
-    if decoded.get("scope"):
-        # single-purpose tokens (MFA step, OAuth state) must never open a session
-        log_manager.store_auth_error_activity("Scoped token rejected as session JWT")
-        return None
-    if not _auth_generation_is_current({}, decoded):
-        log_manager.store_auth_error_activity("Session JWT rejected because its authentication generation is stale or missing")
-        return None
-    if not _credential_is_current(decoded):
-        log_manager.store_auth_warning_activity("Session JWT rejected: the account's password or username changed since it was issued")
-        return None
-    if _session_id(decoded) is None:
-        log_manager.store_auth_warning_activity("Session JWT rejected because it names no session")
-        return None
-    if _token_revoked({}, decoded):
-        log_manager.store_auth_warning_activity("Session JWT rejected because it was logged out")
-        return None
-    return _find_active_user(decoded["sub"])
 
 
 def decode_user_from_session(claims: dict | None) -> User | None:

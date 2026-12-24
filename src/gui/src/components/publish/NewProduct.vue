@@ -631,7 +631,6 @@
 <script setup lang="ts">
     import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
     import { useI18n } from 'vue-i18n'
-    import { useAuthStore } from '@/stores/auth'
     import ApiService from '@/services/api_service'
     import { ICONS } from '@/config/ui-constants'
     import {
@@ -787,7 +786,6 @@
     const tagsStore = useTagsStore()
     const spellcheck = useSpellcheck()
     const { checkPermission } = useAuth()
-    const authStore = useAuthStore()
 
     // Component state
     const visible = ref<boolean>(false)
@@ -1796,7 +1794,7 @@
                 return
             }
 
-            const response = await previewProduct(product.value, ctrl, authStore.jwt, productFormatId, renderLanguage.value)
+            const response = await previewProduct(product.value, ctrl, productFormatId, renderLanguage.value)
             const token = response.data.token
 
             const apiBase = import.meta.env.VITE_APP_TARANIS_NG_CORE_API || '/api/v1'
@@ -1816,7 +1814,7 @@
         if (!(await prepareProduct())) return
 
         try {
-            const response = await previewProduct(product.value, ctrl, authStore.jwt, productFormatId, renderLanguage.value)
+            const response = await previewProduct(product.value, ctrl, productFormatId, renderLanguage.value)
             const downloaded = await ApiService.download(
                 `/publish/products/preview/${response.data.token}`,
                 undefined,

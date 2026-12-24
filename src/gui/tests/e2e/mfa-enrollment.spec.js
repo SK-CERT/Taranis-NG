@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { createHmac } from 'node:crypto'
-import { login, navigateToConfig, activePanel } from '../helpers/test-helpers'
+import { login, navigateToConfig, activePanel, sessionHeaders } from '../helpers/test-helpers'
 
 /**
  * TOTP enrollment + passkey registration (self-service MFA) E2E tests.
@@ -543,17 +543,14 @@ test.describe('Self-service MFA enrollment', () => {
 
                 // Backend agrees: my-passkeys returns the same entry by name.
                 //
-                // The admin's existing session's access token goes through
-                // page.evaluate — adminHeaders(request) is unusable here because
-                // admin now has a registered passkey, which makes any new login
-                // require a WebAuthn second-factor step (mfa_manager:284 — "has_
-                // passkeys" triggers MFA_REQUIRED). The page's existing token
-                // sidesteps the MFA prompt entirely because the token is
-                // already-issued.
-                const token = await page.evaluate(() => localStorage.getItem('ACCESS_TOKEN'))
-                const listRes = await request.get(`${CORE_API}/users/my-passkeys`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                })
+                // This asks as the page's own session — adminHeaders(request) is
+                // unusable here because admin now has a registered passkey, which
+                // makes any new login require a WebAuthn second-factor step
+                // (mfa_manager:284 — "has_passkeys" triggers MFA_REQUIRED). The
+                // page's session sidesteps the MFA prompt entirely because it is
+                // already open.
+                const headers = await sessionHeaders(page)
+                const listRes = await page.request.get('/api/v1/users/my-passkeys', { headers })
                 const { items } = await listRes.json()
                 const stored = items.find((item) => item.name === passkeyName)
                 expect(stored, 'passkey must be persisted with the chosen name').toBeTruthy()
@@ -571,11 +568,9 @@ test.describe('Self-service MFA enrollment', () => {
                 // finally fails because admin login then requires MFA — the test
                 // runner has no virtual authenticator to complete the WebAuthn
                 // step, so adminHeaders() can't mint a fresh token. Using the
-                // page's localStorage token sidesteps that entirely.
+                // page's own session sidesteps that entirely.
                 if (stored?.id != null) {
-                    await request.delete(`${CORE_API}/users/my-passkeys/${stored.id}`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    })
+                    await page.request.delete(`/api/v1/users/my-passkeys/${stored.id}`, { headers })
                 }
             } finally {
                 // Tear down in the right order:

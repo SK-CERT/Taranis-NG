@@ -1,6 +1,5 @@
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/user'
-import { parseJwtClaims } from '@/services/jwt'
 import type { PermissionKey } from '@/types/permissions'
 
 const AuthService = {
@@ -8,34 +7,15 @@ const AuthService = {
      * Check if user is authenticated.
      */
     isAuthenticated(): boolean {
-        const authStore = useAuthStore()
-        const jwt = authStore.jwt
-        const data = parseJwtClaims(jwt)
-
-        if (!data || typeof data.exp !== 'number') {
-            return false
-        }
-
-        const exp = new Date(data.exp * 1000)
-        const now = new Date()
-        return now < exp
+        return Date.now() < useAuthStore().expiresAt
     },
 
     /**
-     * Check if token needs refresh (within 5 minutes of expiry).
+     * Check if the session needs a renewal (within 5 minutes of expiry).
      */
     needTokenRefresh(): boolean {
-        const authStore = useAuthStore()
-        const jwt = authStore.jwt
-        const data = parseJwtClaims(jwt)
-
-        if (!data || typeof data.exp !== 'number') {
-            return false
-        }
-
-        const exp = new Date((data.exp - 300) * 1000)
-        const now = new Date()
-        return now > exp
+        const { hasSession, expiresAt } = useAuthStore()
+        return hasSession && Date.now() > expiresAt - 300_000
     },
 
     hasPermission(permission: PermissionKey): boolean {

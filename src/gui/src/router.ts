@@ -1,7 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { useUserStore } from '@/stores/user'
 import AuthService from '@/services/auth_service'
 import Permissions from '@/services/permissions'
 import { getFirstConfigRoute } from '@/config/config-nav-links'
@@ -123,17 +121,6 @@ const routes: RouteRecordRaw[] = [
         name: 'config',
         // Redirect to the first accessible config menu item.
         redirect: () => {
-            // This redirect resolves before the global guard runs, so make sure
-            // the user (and its permissions) is hydrated from the JWT first.
-            const authStore = useAuthStore()
-            const userStore = useUserStore()
-            if (authStore.jwt && !userStore.user.id) {
-                const userData = authStore.getUserData
-                if (userData) {
-                    userStore.setUser(userData)
-                }
-            }
-
             const firstRoute = getFirstConfigRoute((permission) => AuthService.hasPermission(permission))
             return firstRoute ?? '/'
         },
@@ -353,16 +340,6 @@ const router = createRouter({
 
 // Global navigation guard for authentication and permissions.
 router.beforeEach((to) => {
-    // Initialize user from JWT if not already done.
-    const authStore = useAuthStore()
-    const userStore = useUserStore()
-    if (authStore.jwt && !userStore.user.id) {
-        const userData = authStore.getUserData
-        if (userData) {
-            userStore.setUser(userData)
-        }
-    }
-
     const requiresAuth = to.matched.some((record) => Boolean((record.meta as RouteMetaAuth).requiresAuth))
     if (requiresAuth) {
         if (!AuthService.isAuthenticated()) {

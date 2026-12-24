@@ -1,325 +1,192 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/user'
+import AuthService from '@/services/auth_service'
+import ApiService from '@/services/api_service'
+import { announceSession } from '@/services/session_channel'
+import * as authApi from '@/api/auth'
 
-// Mock dependencies
 vi.mock('@/api/auth', () => ({
+    getSession: vi.fn(),
     login: vi.fn(),
     logout: vi.fn(),
     refresh: vi.fn()
 }))
 
 vi.mock('@/services/api_service', () => ({
-    default: {
-        setHeader: vi.fn()
-    }
+    default: { dropSession: vi.fn() }
 }))
 
-// Helper: build a minimal JWT with given payload and expiry
-function makeJwt(claims = {}, expInSeconds = 3600) {
-    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-    const payload = btoa(
-        JSON.stringify({
-            sub: claims.sub || 'admin',
-            exp: Math.floor(Date.now() / 1000) + expInSeconds,
-            user_claims: {
-                id: claims.id || 1,
-                name: claims.name || 'Admin User',
-                organization_name: claims.org || 'Test Org',
-                permissions: claims.permissions || ['ASSESS_ACCESS']
-            }
-        })
-    )
-    const sig = btoa('fake-signature')
-    return `${header}.${payload}.${sig}`
-}
+vi.mock('@/services/session_channel', () => ({ announceSession: vi.fn() }))
 
-function makeExpiredJwt(claims = {}) {
-    return makeJwt(claims, -3600)
+const NOW = new Date('2026-12-24T10:00:00Z')
+
+const session = (user = {}, expires_in = 3600) => ({
+    expires_in,
+    user: { id: 1, name: 'Admin User', organization_name: 'Test Org', permissions: ['ASSESS_ACCESS'], ...user }
+})
+
+const listenTo = (event) => {
+    const listener = vi.fn()
+    window.addEventListener(event, listener)
+    cleanups.push(() => window.removeEventListener(event, listener))
+    return listener
 }
+let cleanups = []
 
 describe('Auth Store', () => {
-    let authApi
-
-    beforeEach(async () => {
-        vi.unstubAllEnvs()
+    beforeEach(() => {
+        vi.useFakeTimers()
+        vi.setSystemTime(NOW)
+        vi.resetAllMocks()
         localStorage.clear()
         setActivePinia(createPinia())
-        vi.clearAllMocks()
-        authApi = await import('@/api/auth')
     })
 
-    // ── Initial State ─────────────────────────────
-    describe('Initial State', () => {
-        it('should have empty jwt when localStorage is empty', () => {
-            const store = useAuthStore()
-            expect(store.jwt).toBe('')
-        })
-
-        it('should not be authenticated with empty jwt', () => {
-            const store = useAuthStore()
-            expect(store.isAuthenticated).toBe(false)
-        })
-
-        it('should return null getUserData with empty jwt', () => {
-            const store = useAuthStore()
-            expect(store.getUserData).toBe(null)
-        })
-
-        it('should return empty getSubjectName with empty jwt', () => {
-            const store = useAuthStore()
-            expect(store.getSubjectName).toBe('')
-        })
+    afterEach(() => {
+        cleanups.forEach((cleanup) => cleanup())
+        cleanups = []
+        vi.useRealTimers()
     })
 
-    // ── JWT Parsing ───────────────────────────────
-    describe('JWT Parsing', () => {
-        it('should parse user_claims from a valid JWT', () => {
-            localStorage.ACCESS_TOKEN = makeJwt({ id: 42, name: 'Test', org: 'Org1' })
-            const store = useAuthStore()
-            expect(store.getUserData).toMatchObject({
-                id: 42,
-                name: 'Test',
-                organization_name: 'Org1'
-            })
+    it('starts without a session, and forgets the token an earlier version stored', () => {
+        localStorage.setItem('ACCESS_TOKEN', 'a.stored.token')
+
+        const store = useAuthStore()
+
+        expect(store.hasSession).toBe(false)
+        expect(store.isAuthenticated).toBe(false)
+        expect(localStorage.getItem('ACCESS_TOKEN')).toBe(null)
+    })
+
+    describe('how long a session holds', () => {
+        it('counts from the seconds core gave, not from its clock', () => {
+            useAuthStore().setSession(session({}, 3600))
+
+            expect(AuthService.isAuthenticated()).toBe(true)
+            expect(AuthService.needTokenRefresh()).toBe(false)
+
+            vi.setSystemTime(NOW.getTime() + 3301_000)
+            expect(AuthService.isAuthenticated()).toBe(true)
+            expect(AuthService.needTokenRefresh()).toBe(true)
+
+            vi.setSystemTime(NOW.getTime() + 3600_000)
+            expect(AuthService.isAuthenticated()).toBe(false)
         })
 
-        it('should parse sub from JWT as subject name', () => {
-            localStorage.ACCESS_TOKEN = makeJwt({ sub: 'testuser' })
-            const store = useAuthStore()
-            expect(store.getSubjectName).toBe('testuser')
-        })
-
-        it('should return null getUserData for malformed JWT', () => {
-            localStorage.ACCESS_TOKEN = 'not.a.jwt'
-            const store = useAuthStore()
-            expect(store.getUserData).toBe(null)
-        })
-
-        it('should return empty string getSubjectName for malformed JWT', () => {
-            localStorage.ACCESS_TOKEN = 'bad-token'
-            const store = useAuthStore()
-            expect(store.getSubjectName).toBe('')
+        it('needs no renewal without a session', () => {
+            expect(AuthService.isAuthenticated()).toBe(false)
+            expect(AuthService.needTokenRefresh()).toBe(false)
         })
     })
 
-    // ── isAuthenticated ───────────────────────────
-    describe('isAuthenticated', () => {
-        it('should be true for a valid, non-expired JWT', () => {
-            localStorage.ACCESS_TOKEN = makeJwt()
-            const store = useAuthStore()
-            expect(store.isAuthenticated).toBe(true)
-        })
-
-        it('should be false for an expired JWT', () => {
-            localStorage.ACCESS_TOKEN = makeExpiredJwt()
-            const store = useAuthStore()
-            expect(store.isAuthenticated).toBe(false)
-        })
-
-        it('should be false for a JWT with fewer than 3 parts', () => {
-            localStorage.ACCESS_TOKEN = 'only.two'
-            const store = useAuthStore()
-            expect(store.isAuthenticated).toBe(false)
-        })
-
-        it('should be false for empty string', () => {
-            const store = useAuthStore()
-            expect(store.isAuthenticated).toBe(false)
-        })
-    })
-
-    // ── Login ─────────────────────────────────────
     describe('login', () => {
-        it('should store JWT from successful login response', async () => {
-            const token = makeJwt({ sub: 'admin' })
-            vi.mocked(authApi.login).mockResolvedValue({
-                data: { access_token: token }
-            })
-
+        it('takes the user and the lifetime from the answer, and tells the app and the other tabs', async () => {
+            const loggedIn = listenTo('logged-in')
+            authApi.login.mockResolvedValue({ data: session({ id: 42, name: 'Alice' }) })
             const store = useAuthStore()
-            await store.login({ username: 'admin', password: 'pass' })
 
-            expect(store.jwt).toBe(token)
+            await store.login({ username: 'alice', password: 'pass' })
+
             expect(store.isAuthenticated).toBe(true)
-            expect(localStorage.ACCESS_TOKEN).toBe(token)
+            expect(useUserStore().user).toMatchObject({ id: 42, name: 'Alice', permissions: ['ASSESS_ACCESS'] })
+            expect(loggedIn).toHaveBeenCalledTimes(1)
+            expect(announceSession).toHaveBeenCalledExactlyOnceWith({ type: 'signed-in', userId: 42 })
         })
 
-        it('should set API header after login', async () => {
-            const { default: ApiService } = await import('@/services/api_service')
-            const token = makeJwt()
-            vi.mocked(authApi.login).mockResolvedValue({
-                data: { access_token: token }
-            })
-
+        it('leaves nobody signed in when it is refused', async () => {
+            const loggedIn = listenTo('logged-in')
+            authApi.login.mockRejectedValue(new Error('401'))
             const store = useAuthStore()
-            await store.login({ username: 'admin', password: 'pass' })
 
-            expect(ApiService.setHeader).toHaveBeenCalled()
-        })
-
-        it('should clear JWT on failed login', async () => {
-            vi.mocked(authApi.login).mockRejectedValue(new Error('401'))
-
-            const store = useAuthStore()
             await expect(store.login({ username: 'bad', password: 'bad' })).rejects.toThrow('401')
 
-            expect(store.jwt).toBe('')
-            expect(store.isAuthenticated).toBe(false)
-        })
-
-        it('should dispatch logged-in window event', async () => {
-            const token = makeJwt()
-            vi.mocked(authApi.login).mockResolvedValue({
-                data: { access_token: token }
-            })
-
-            const handler = vi.fn()
-            window.addEventListener('logged-in', handler)
-
-            const store = useAuthStore()
-            await store.login({ username: 'admin', password: 'pass' })
-
-            expect(handler).toHaveBeenCalledTimes(1)
-            window.removeEventListener('logged-in', handler)
+            expect(store.hasSession).toBe(false)
+            expect(loggedIn).not.toHaveBeenCalled()
         })
     })
 
-    // ── Logout ────────────────────────────────────
+    describe('restoreSession', () => {
+        it('takes over the session the browser holds, without announcing a sign-in', async () => {
+            const loggedIn = listenTo('logged-in')
+            authApi.getSession.mockResolvedValue({ status: 200, data: session({ id: 7 }, 600) })
+            const store = useAuthStore()
+
+            expect(await store.restoreSession()).toBe(true)
+
+            expect(store.isAuthenticated).toBe(true)
+            expect(useUserStore().userId).toBe(7)
+            expect(loggedIn).not.toHaveBeenCalled()
+            expect(announceSession).not.toHaveBeenCalled()
+        })
+
+        it('finds none when core answers with an empty 204', async () => {
+            authApi.getSession.mockResolvedValue({ status: 204, data: '' })
+            const store = useAuthStore()
+
+            expect(await store.restoreSession()).toBe(false)
+            expect(store.hasSession).toBe(false)
+        })
+
+        it('does not keep the app from starting while core does not answer', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {})
+            authApi.getSession.mockRejectedValue(new Error('Network Error'))
+
+            expect(await useAuthStore().restoreSession()).toBe(false)
+        })
+    })
+
     describe('logout', () => {
-        it('should clear JWT and localStorage', async () => {
-            localStorage.ACCESS_TOKEN = makeJwt()
+        it('ends the session here and in the other tabs before core has answered', async () => {
+            const order = []
+            authApi.logout.mockImplementation(() => {
+                order.push('request')
+                return Promise.reject(new Error('Server unavailable'))
+            })
+            ApiService.dropSession.mockImplementation(() => order.push('drop'))
+            const loggedOut = listenTo('logged-out')
             const store = useAuthStore()
-            expect(store.jwt).not.toBe('')
-
-            await store.logout()
-
-            expect(store.jwt).toBe('')
-            expect(localStorage.ACCESS_TOKEN).toBe('')
-            expect(store.isAuthenticated).toBe(false)
-        })
-
-        it('should clear getUserData after logout', async () => {
-            localStorage.ACCESS_TOKEN = makeJwt({ id: 1, name: 'Admin' })
-            const store = useAuthStore()
-            expect(store.getUserData).not.toBe(null)
-
-            await store.logout()
-
-            expect(store.getUserData).toBe(null)
-        })
-
-        it('should invalidate the local session even when server logout fails', async () => {
-            localStorage.ACCESS_TOKEN = makeJwt()
-            vi.mocked(authApi.logout).mockRejectedValue(new Error('Server unavailable'))
-            const store = useAuthStore()
-            const userStore = useUserStore()
-            userStore.setUser({ id: 1, name: 'Admin', permissions: ['ASSESS_ACCESS'] })
-            const loggedOut = vi.fn()
-            window.addEventListener('logged-out', loggedOut)
+            store.setSession(session())
 
             const request = store.logout()
 
-            expect(store.jwt).toBe('')
-            expect(userStore.user.id).toBe('')
+            // The request needs the cookie that is then dropped, so that a reload does not bring back
+            // a session core could not be told to end.
+            expect(order).toEqual(['request', 'drop'])
+            expect(store.hasSession).toBe(false)
+            expect(useUserStore().userId).toBe('')
             expect(loggedOut).toHaveBeenCalledTimes(1)
+            expect(announceSession).toHaveBeenCalledExactlyOnceWith({ type: 'signed-out' })
             await expect(request).rejects.toThrow('Server unavailable')
-            window.removeEventListener('logged-out', loggedOut)
         })
     })
 
-    // ── Token Refresh ─────────────────────────────
     describe('refreshToken', () => {
-        it('should update JWT from refresh response', async () => {
-            const oldToken = makeJwt({ sub: 'admin' })
-            const newToken = makeJwt({ sub: 'admin', name: 'Refreshed' })
-            localStorage.ACCESS_TOKEN = oldToken
-
-            vi.mocked(authApi.refresh).mockResolvedValue({
-                data: { access_token: newToken }
-            })
-
+        it('goes on with the renewed lifetime and the current permissions', async () => {
+            authApi.refresh.mockResolvedValue({ data: session({ permissions: ['PUBLISH_ACCESS'] }, 7200) })
             const store = useAuthStore()
+            store.setSession(session({}, 60))
+
             await store.refreshToken()
 
-            expect(store.jwt).toBe(newToken)
-            expect(store.isAuthenticated).toBe(true)
+            expect(store.expiresAt).toBe(NOW.getTime() + 7200_000)
+            expect(useUserStore().permissions).toEqual(['PUBLISH_ACCESS'])
         })
 
-        it('should clear JWT on failed refresh', async () => {
-            localStorage.ACCESS_TOKEN = makeJwt()
-            vi.mocked(authApi.refresh).mockRejectedValue(new Error('Token expired'))
-
+        it('ends the session of this page when it fails, but not that of the other tabs', async () => {
+            const loggedOut = listenTo('logged-out')
+            authApi.refresh.mockRejectedValue(new Error('Network Error'))
             const store = useAuthStore()
-            const userStore = useUserStore()
-            userStore.setUser({ id: 1, name: 'Admin', permissions: ['ASSESS_ACCESS'] })
-            const loggedOut = vi.fn()
-            window.addEventListener('logged-out', loggedOut)
-            await expect(store.refreshToken()).rejects.toThrow('Token expired')
+            store.setSession(session())
 
-            expect(store.jwt).toBe('')
-            expect(store.isAuthenticated).toBe(false)
-            expect(userStore.user.id).toBe('')
+            await expect(store.refreshToken()).rejects.toThrow('Network Error')
+
+            expect(store.hasSession).toBe(false)
+            expect(useUserStore().userId).toBe('')
             expect(loggedOut).toHaveBeenCalledTimes(1)
-            window.removeEventListener('logged-out', loggedOut)
-        })
-    })
-
-    // ── setToken ──────────────────────────────────
-    describe('setToken', () => {
-        it('should set JWT directly without dispatching logged-in event', () => {
-            const handler = vi.fn()
-            window.addEventListener('logged-in', handler)
-
-            const token = makeJwt({ id: 5, name: 'External' })
-            const store = useAuthStore()
-            store.setToken(token)
-
-            expect(store.jwt).toBe(token)
-            expect(store.isAuthenticated).toBe(true)
-            expect(handler).not.toHaveBeenCalled()
-            window.removeEventListener('logged-in', handler)
-        })
-    })
-
-    // ── setJwtToken / clearJwtToken ───────────────
-    describe('setJwtToken / clearJwtToken', () => {
-        it('setJwtToken should persist to localStorage and update ref', () => {
-            const store = useAuthStore()
-            const token = makeJwt()
-            store.setJwtToken(token)
-
-            expect(store.jwt).toBe(token)
-            expect(localStorage.ACCESS_TOKEN).toBe(token)
-        })
-
-        it('clearJwtToken should empty both ref and localStorage', () => {
-            const store = useAuthStore()
-            store.setJwtToken(makeJwt())
-            store.clearJwtToken()
-
-            expect(store.jwt).toBe('')
-            expect(localStorage.ACCESS_TOKEN).toBe('')
-        })
-    })
-
-    // ── Persistence (localStorage → jwt on init) ─
-    describe('Persistence', () => {
-        it('should restore JWT from localStorage.ACCESS_TOKEN on store creation', () => {
-            const token = makeJwt({ id: 7, name: 'Persisted' })
-            localStorage.ACCESS_TOKEN = token
-
-            const store = useAuthStore()
-            expect(store.jwt).toBe(token)
-            expect(store.getUserData).toMatchObject({ id: 7, name: 'Persisted' })
-        })
-
-        it('should default to empty string when ACCESS_TOKEN was never set', () => {
-            // localStorage.clear() in beforeEach ensures ACCESS_TOKEN is unset
-            const store = useAuthStore()
-            expect(store.jwt).toBe('')
-            expect(store.isAuthenticated).toBe(false)
+            expect(announceSession).not.toHaveBeenCalled()
+            expect(ApiService.dropSession).not.toHaveBeenCalled()
         })
     })
 })

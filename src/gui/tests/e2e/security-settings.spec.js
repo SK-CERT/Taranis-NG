@@ -127,7 +127,7 @@ test.describe('Security settings (passkey relying party)', () => {
         expect(methods.passkey_enabled).toBe(true)
         expect(methods.passkey_login_enabled).toBe(false)
 
-        await page.evaluate(() => localStorage.clear())
+        await page.context().clearCookies()
         await page.goto('/login')
         await expect(page.locator('[data-test="login-passkey"]')).toHaveCount(0)
         await expect(page.locator('[data-test="login-username"]')).toBeVisible()
@@ -166,7 +166,7 @@ test.describe('Security settings (passkey relying party)', () => {
         expect(methods.passkey_enabled).toBe(true)
 
         // an authenticated visit to /login redirects to the dashboard, so drop the session first
-        await page.evaluate(() => localStorage.clear())
+        await page.context().clearCookies()
         await page.goto('/login')
         await expect(page.locator('[data-test="login-passkey"]')).toBeVisible()
 

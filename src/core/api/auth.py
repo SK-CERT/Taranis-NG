@@ -4,7 +4,7 @@ import urllib.parse
 import uuid
 from http import HTTPStatus
 
-from auth import saml_authenticator, saml_federation
+from auth import saml_authenticator, saml_federation, session_cookie
 from auth.base_authenticator import AUTH_TIME_CLAIM, SESSION_ID_CLAIM, ProviderConfigurationError
 from config import Config
 from flask import Response, make_response, redirect
@@ -51,48 +51,74 @@ def sign_in_body_limit(path: str) -> int | None:
 class Login(Resource):
     """A resource for handling user login."""
 
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Handle POST requests for authentication.
 
         This method parses the required credentials from the JSON payload of the request,
         and then attempts to authenticate the user using these credentials.
 
         Returns:
-            Response: The result of the authentication attempt.
+            Response: The result of the authentication attempt. Its token is in the body, or in an
+                HttpOnly cookie when the request asks for it with ``"session": "cookie"``; the
+                other endpoints that complete a sign-in do the same.
         """
         parser = reqparse.RequestParser()
         for credential in auth_manager.get_required_credentials():
             parser.add_argument(credential, location="json")
         credentials = parser.parse_args()
 
-        return auth_manager.authenticate(credentials)
+        return session_cookie.hand_over(auth_manager.authenticate(credentials), as_cookie=session_cookie.requested())
 
 
 class Refresh(Resource):
     """A resource for handling token refresh requests."""
 
     @jwt_token_required
-    def get(self) -> tuple[dict, HTTPStatus]:
+    def get(self) -> Response | tuple[dict, HTTPStatus]:
         """Handle GET request to refresh the authentication token.
 
         This method retrieves the current user from the JWT (JSON Web Token) and
         refreshes their authentication token using the auth_manager.
 
         Returns:
-            dict: A dictionary containing the refreshed authentication token.
+            dict: A dictionary containing the refreshed authentication token; for a session kept in
+                the cookie, the token is only in the new cookie.
         """
         claims = get_jwt()
-        return auth_manager.refresh(auth_manager.get_user_from_jwt(), claims.get(AUTH_TIME_CLAIM), claims.get(SESSION_ID_CLAIM))
+        result = auth_manager.refresh(auth_manager.get_user_from_jwt(), claims.get(AUTH_TIME_CLAIM), claims.get(SESSION_ID_CLAIM))
+        if not session_cookie.in_use() or result[1] == HTTPStatus.OK:
+            return session_cookie.hand_over(result, as_cookie=session_cookie.in_use())
+        # The session cannot go on (its maximum length): a reloaded page must not pick it up again.
+        response = make_response(*result)
+        session_cookie.clear(response)
+        return response
+
+
+class Session(Resource):
+    """What a page may know of the session its browser keeps in the cookie."""
+
+    @no_auth
+    def get(self) -> Response | tuple[dict, HTTPStatus]:
+        """Return the signed-in user and the seconds left, for a page that was just loaded.
+
+        Returns:
+            dict: ``user`` and ``expires_in``, as a sign-in returns them; an empty 204 response
+                without a session, which is no error: everyone starts without one.
+        """
+        session = auth_manager.get_session() if session_cookie.SESSION_COOKIE in request.cookies else None
+        response = make_response(session, HTTPStatus.OK) if session else make_response("", HTTPStatus.NO_CONTENT)
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
 
 class Logout(Resource):
     """A resource for handling user logout requests."""
 
     @jwt_token_required
-    def post(self) -> Response | tuple[dict, HTTPStatus]:
+    def post(self) -> Response:
         """Handle the POST request for logging out a user.
 
-        Blacklists the current token and its sign-in, and clears the SSE cookie.
+        Blacklists the current token and its sign-in, and clears the session and SSE cookies.
 
         Returns:
             Response: An empty 200 response.
@@ -119,9 +145,10 @@ class Logout(Resource):
         except Exception as ex:
             msg = "Logout failed"
             logger.exception(f"{msg}: {ex}")
-            return {"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR
-        else:
-            return resp
+            resp = make_response({"error": msg}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        # Also when the token could not be revoked: this browser at least forgets it.
+        session_cookie.clear(resp)
+        return resp
 
 
 class LoginMethods(Resource):
@@ -353,7 +380,8 @@ class AuthRedemption(Resource):
             # non-disclosure the 401 was there for and is preserved here.
             response = make_response("", HTTPStatus.NO_CONTENT)
         else:
-            response = make_response(response_data, HTTPStatus.OK)
+            # Only a browser gets here, so a token always goes into the cookie.
+            response = make_response(session_cookie.hand_over((response_data, HTTPStatus.OK), as_cookie=True))
         response.delete_cookie(REDIRECT_REDEMPTION_COOKIE, path="/api/v1/auth/redeem")
         response.headers["Cache-Control"] = "no-store"
         return response
@@ -659,47 +687,50 @@ class MfaTotp(Resource):
     """Second login step: verify a TOTP code."""
 
     @no_auth
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Verify the TOTP code and issue the access token.
 
         Returns:
             dict: The login response.
         """
         data = request.json or {}
-        return auth_manager.complete_mfa_totp(data.get("mfa_token", ""), data.get("code", ""))
+        result = auth_manager.complete_mfa_totp(data.get("mfa_token", ""), data.get("code", ""))
+        return session_cookie.hand_over(result, as_cookie=session_cookie.requested())
 
 
 class MfaTotpEnroll(Resource):
     """Forced TOTP enrollment during login (provider requires MFA)."""
 
     @no_auth
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Begin (no code) or confirm (with code) the TOTP enrollment.
 
         Returns:
             dict: The otpauth URI to render as QR code, or the login response.
         """
         data = request.json or {}
-        return auth_manager.complete_totp_enrollment(data.get("enroll_token", ""), data.get("code"))
+        result = auth_manager.complete_totp_enrollment(data.get("enroll_token", ""), data.get("code"))
+        return session_cookie.hand_over(result, as_cookie=session_cookie.requested())
 
 
 class MfaWebauthnEnroll(Resource):
     """Forced enrollment during login, satisfied with a passkey instead of TOTP."""
 
     @no_auth
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Begin (no credential) or complete (with credential) a passkey enrollment.
 
         Returns:
             dict: The WebAuthn creation options, or the login response.
         """
         data = request.json or {}
-        return auth_manager.complete_passkey_enrollment(
+        result = auth_manager.complete_passkey_enrollment(
             data.get("enroll_token", ""),
             data.get("challenge_id"),
             data.get("credential"),
             data.get("name", ""),
         )
+        return session_cookie.hand_over(result, as_cookie=session_cookie.requested())
 
 
 class MfaWebauthnBegin(Resource):
@@ -720,14 +751,15 @@ class MfaWebauthnFinish(Resource):
     """Second login step: verify the passkey assertion."""
 
     @no_auth
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Verify the assertion and issue the access token.
 
         Returns:
             dict: The login response.
         """
         data = request.json or {}
-        return auth_manager.complete_mfa_passkey(data.get("mfa_token", ""), data.get("challenge_id", ""), data.get("credential") or {})
+        result = auth_manager.complete_mfa_passkey(data.get("mfa_token", ""), data.get("challenge_id", ""), data.get("credential") or {})
+        return session_cookie.hand_over(result, as_cookie=session_cookie.requested())
 
 
 class WebauthnLoginBegin(Resource):
@@ -747,14 +779,15 @@ class WebauthnLoginFinish(Resource):
     """Passwordless passkey login: verify the assertion and log the user in."""
 
     @no_auth
-    def post(self) -> tuple[dict, HTTPStatus]:
+    def post(self) -> Response | tuple[dict, HTTPStatus]:
         """Verify the assertion and issue the access token.
 
         Returns:
             dict: The login response.
         """
         data = request.json or {}
-        return auth_manager.complete_passkey_login(data.get("challenge_id", ""), data.get("credential") or {})
+        result = auth_manager.complete_passkey_login(data.get("challenge_id", ""), data.get("credential") or {})
+        return session_cookie.hand_over(result, as_cookie=session_cookie.requested())
 
 
 def initialize(api: Api) -> None:
@@ -767,6 +800,7 @@ def initialize(api: Api) -> None:
     - MFA endpoints (TOTP, TOTP enrollment, passkey second factor)
     - Passwordless passkey login endpoints
     - Refresh: Endpoint for refreshing authentication tokens at "/api/v1/auth/refresh"
+    - Session: The session of a browser that keeps its token in the cookie, at "/api/v1/auth/session"
     - Logout: Endpoint for user logout at "/api/v1/auth/logout"
     Args:
         api (flask_restful.Api): The Flask-RESTful API object to which the resources will be added.
@@ -788,4 +822,5 @@ def initialize(api: Api) -> None:
     api.add_resource(WebauthnLoginBegin, "/api/v1/auth/webauthn/login/begin")
     api.add_resource(WebauthnLoginFinish, "/api/v1/auth/webauthn/login/finish")
     api.add_resource(Refresh, "/api/v1/auth/refresh")
+    api.add_resource(Session, "/api/v1/auth/session")
     api.add_resource(Logout, "/api/v1/auth/logout")

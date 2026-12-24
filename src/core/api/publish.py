@@ -496,7 +496,7 @@ class ProductGetPreview(Resource):
 
         # Chrome does not process the Content-Disposition filename on POST requests -> therefore, GET is used.
         # This is the one document the API serves without a JWT: the preview opens in a browser tab,
-        # and a navigation cannot carry the Authorization header. The JWT and PUBLISH_ACCESS were
+        # and a navigation cannot carry the header a session needs. The JWT and PUBLISH_ACCESS were
         # checked when the ticket was issued; the ticket is an unguessable uuid4 that expires and may
         # be redeemed PREVIEW_TICKET_MAX_REDEMPTIONS times. Because whoever holds the URL gets the
         # document, the response is kept out of caches and out of Referer headers, and an HTML preview
@@ -560,28 +560,14 @@ class ProductSetPreview(Resource):
         Resource (class): The base class for creating API resources.
     """
 
+    @auth_required("PUBLISH_ACCESS", allow_api_key=False)
     def post(self) -> tuple[dict, HTTPStatus]:
         """Generate fresh preview for product data without saving to database, return token.
 
         Returns:
             tuple: A JSON response with the token and HTTPStatus.
         """
-        err_msg = None
-        user = None
-
-        jwt = request.json.get("jwt") if isinstance(request.json, dict) else None
-        if not jwt:
-            err_msg = "Missing JWT"
-        else:
-            user = auth_manager.decode_user_from_jwt(jwt)
-            if user is None:
-                err_msg = "Invalid JWT"
-            elif "PUBLISH_ACCESS" not in user.get_permissions():
-                err_msg = "Insufficient permissions"
-
-        if err_msg:
-            log_manager.store_auth_error_activity(err_msg)
-            return {"error": err_msg}, HTTPStatus.UNAUTHORIZED
+        user = auth_manager.get_user_from_jwt()
 
         try:
             product_data = request.json.get("product")

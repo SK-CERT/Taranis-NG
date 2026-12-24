@@ -70,6 +70,9 @@ async function mountLogin(methods = METHODS, passkeyEnabled = true, passkeyLogin
     return { wrapper, authStore }
 }
 
+/** What core answers to the step that completes a sign-in. */
+const SESSION = { expires_in: 3600, user: { id: 1, name: 'Admin', organization_name: '', permissions: ['ASSESS_ACCESS'] } }
+
 /** Build a rejected login promise carrying a backend error payload. */
 function loginRejection(data) {
     const error = new Error('request failed')
@@ -217,7 +220,7 @@ describe('Login page', () => {
     it('completes the login with a valid TOTP code', async () => {
         const { wrapper, authStore } = await mountLogin()
         authStore.finishLogin = vi.fn()
-        mfaTotp.mockResolvedValue({ data: { access_token: 'jwt-token' } })
+        mfaTotp.mockResolvedValue({ data: SESSION })
 
         wrapper.vm.step = 'mfa'
         wrapper.vm.mfaToken = 'mfa-token-1'
@@ -225,7 +228,7 @@ describe('Login page', () => {
         await wrapper.vm.handleTotpSubmit()
 
         expect(mfaTotp).toHaveBeenCalledWith('mfa-token-1', '123456')
-        expect(authStore.finishLogin).toHaveBeenCalledWith('jwt-token')
+        expect(authStore.finishLogin).toHaveBeenCalledWith(SESSION)
         expect(push).toHaveBeenCalled()
     })
 
@@ -336,7 +339,7 @@ describe('Login page', () => {
         authStore.finishLogin = vi.fn()
         mfaWebauthnEnroll
             .mockResolvedValueOnce({ data: { options: { challenge: 'abc' }, challenge_id: 'chal-1' } })
-            .mockResolvedValueOnce({ data: { access_token: 'jwt-after-passkey-enroll' } })
+            .mockResolvedValueOnce({ data: SESSION })
 
         wrapper.vm.step = 'enroll'
         wrapper.vm.enrollToken = 'enroll-1'
@@ -345,13 +348,13 @@ describe('Login page', () => {
         expect(mfaWebauthnEnroll).toHaveBeenNthCalledWith(1, 'enroll-1')
         expect(mfaWebauthnEnroll).toHaveBeenNthCalledWith(2, 'enroll-1', 'chal-1', { id: 'new-passkey-1' }, 'Passkey')
         // no TOTP code is asked for: the authenticator has just verified the user
-        expect(authStore.finishLogin).toHaveBeenCalledWith('jwt-after-passkey-enroll')
+        expect(authStore.finishLogin).toHaveBeenCalledWith(SESSION)
     })
 
     it('activates the enrollment with a confirmation code and logs in', async () => {
         const { wrapper, authStore } = await mountLogin()
         authStore.finishLogin = vi.fn()
-        mfaTotpEnroll.mockResolvedValue({ data: { access_token: 'jwt-after-enroll' } })
+        mfaTotpEnroll.mockResolvedValue({ data: SESSION })
 
         wrapper.vm.step = 'enroll'
         wrapper.vm.enrollToken = 'enroll-1'
@@ -359,20 +362,19 @@ describe('Login page', () => {
         await wrapper.vm.handleEnrollSubmit()
 
         expect(mfaTotpEnroll).toHaveBeenCalledWith('enroll-1', '123456')
-        expect(authStore.finishLogin).toHaveBeenCalledWith('jwt-after-enroll')
+        expect(authStore.finishLogin).toHaveBeenCalledWith(SESSION)
     })
 
     // ── One-time redirect redemption (OIDC/OAuth2/SAML) ──
-    it('redeems a redirect login and adopts the returned access token', async () => {
+    it('redeems a redirect login and goes on to the page it was for', async () => {
         routeQuery = { redirect: '/assess' }
-        redeemRedirectLogin.mockResolvedValue({ data: { access_token: 'jwt-from-idp' } })
+        redeemRedirectLogin.mockResolvedValue({ data: SESSION })
 
         const { authStore } = await mountLogin()
 
         expect(redeemRedirectLogin).toHaveBeenCalledTimes(1)
-        expect(authStore.jwt).toBe('jwt-from-idp')
+        expect(authStore.isAuthenticated).toBe(true)
         expect(push).toHaveBeenCalledWith('/assess')
-        expect(document.cookie).not.toContain('jwt-from-idp')
     })
 
     it('challenges for TOTP when the redeemed login still owes a second factor', async () => {
@@ -432,7 +434,7 @@ describe('Login page', () => {
         const { wrapper, authStore } = await mountLogin()
 
         expect(wrapper.vm.step).toBe('credentials')
-        expect(authStore.jwt).toBe('')
+        expect(authStore.hasSession).toBe(false)
     })
 
     // ── Passkeys ──────────────────────────────────
@@ -440,13 +442,13 @@ describe('Login page', () => {
         const { wrapper, authStore } = await mountLogin()
         authStore.finishLogin = vi.fn()
         passkeyLoginBegin.mockResolvedValue({ data: { options: { challenge: 'abc' }, challenge_id: 'chal-1' } })
-        passkeyLoginFinish.mockResolvedValue({ data: { access_token: 'jwt-passkey' } })
+        passkeyLoginFinish.mockResolvedValue({ data: SESSION })
 
         await wrapper.vm.handlePasskeyLogin()
 
         expect(passkeyLoginBegin).toHaveBeenCalled()
         expect(passkeyLoginFinish).toHaveBeenCalledWith('chal-1', { id: 'credential-1' })
-        expect(authStore.finishLogin).toHaveBeenCalledWith('jwt-passkey')
+        expect(authStore.finishLogin).toHaveBeenCalledWith(SESSION)
     })
 
     it('asks for the TOTP code when a passkey sign-in still owes a second factor', async () => {

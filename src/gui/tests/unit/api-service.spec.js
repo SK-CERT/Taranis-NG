@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import axios from 'axios'
-import ApiService, { SESSION_INVALID_EVENT } from '@/services/api_service'
+import ApiService, { CSRF_COOKIE, SESSION_INVALID_EVENT } from '@/services/api_service'
 
 vi.mock('axios', async () => {
     const fn = vi.fn()
@@ -28,10 +28,15 @@ describe('ApiService', () => {
             expect(axios.defaults.baseURL).toBe('https://api.example.com')
         })
 
-        it('should call setHeader after init', () => {
-            const spy = vi.spyOn(ApiService, 'setHeader')
+        it('sends the session cookie, and the value of the CSRF cookie in the header core expects', () => {
             ApiService.init('https://api.example.com')
-            expect(spy).toHaveBeenCalled()
+
+            expect(axios.defaults).toMatchObject({
+                withCredentials: true,
+                withXSRFToken: true,
+                xsrfCookieName: 'taranis_csrf',
+                xsrfHeaderName: 'X-CSRF-TOKEN'
+            })
         })
     })
 
@@ -68,19 +73,14 @@ describe('ApiService', () => {
         })
     })
 
-    // ── setHeader ─────────────────────────────────
-    describe('setHeader', () => {
-        it('should set Authorization header when ACCESS_TOKEN exists', () => {
-            localStorage.ACCESS_TOKEN = 'my-jwt'
-            ApiService.setHeader()
-            expect(axios.defaults.headers.common['Authorization']).toBe('Bearer my-jwt')
-        })
+    // ── dropSession ───────────────────────────────
+    it('dropSession deletes the CSRF cookie, without which core refuses the session', () => {
+        document.cookie = `${CSRF_COOKIE}=value; Path=/`
+        expect(document.cookie).toContain(CSRF_COOKIE)
 
-        it('should clear headers when no ACCESS_TOKEN', () => {
-            axios.defaults.headers.common['Authorization'] = 'leftover'
-            ApiService.setHeader()
-            expect(axios.defaults.headers.common).toEqual({})
-        })
+        ApiService.dropSession()
+
+        expect(document.cookie).not.toContain(CSRF_COOKIE)
     })
 
     // ── HTTP Methods ──────────────────────────────

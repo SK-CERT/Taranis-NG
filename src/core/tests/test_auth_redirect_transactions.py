@@ -124,8 +124,9 @@ def test_oauth_callback_and_redirect_result_are_each_redeemable_once(monkeypatch
     monkeypatch.setattr(
         auth_manager,
         "provision_and_issue_jwt",
-        lambda _provider, _identity: ({"access_token": "full.jwt.secret"}, HTTPStatus.OK),
+        lambda _provider, _identity: ({"access_token": "full.jwt.secret", "expires_in": 60, "user": {"id": 7}}, HTTPStatus.OK),
     )
+    monkeypatch.setattr(auth.session_cookie, "get_csrf_token", lambda _token: "csrf-1")
 
     with app.test_request_context(
         f"/api/v1/auth/oauth/corporate/callback?state={state}&code=authorization-code",
@@ -160,9 +161,13 @@ def test_oauth_callback_and_redirect_result_are_each_redeemable_once(monkeypatch
     ):
         redemption_response = auth.AuthRedemption.post.__wrapped__(auth.AuthRedemption())
     assert redemption_response.status_code == HTTPStatus.OK
-    assert redemption_response.get_json() == {"access_token": "full.jwt.secret"}
+    assert redemption_response.get_json() == {"expires_in": 60, "user": {"id": 7}}
     assert redemption_response.headers["Cache-Control"] == "no-store"
-    assert f"{auth.REDIRECT_REDEMPTION_COOKIE}=;" in redemption_response.headers["Set-Cookie"]
+    cookies = redemption_response.headers.getlist("Set-Cookie")
+    session = next(entry for entry in cookies if entry.startswith("taranis_session=full.jwt.secret;"))
+    assert "HttpOnly" in session
+    assert "Secure" in session
+    assert any(entry.startswith(f"{auth.REDIRECT_REDEMPTION_COOKIE}=;") for entry in cookies)
 
     with app.test_request_context(
         "/api/v1/auth/redeem",

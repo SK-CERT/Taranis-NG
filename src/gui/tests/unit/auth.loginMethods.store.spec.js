@@ -12,26 +12,9 @@ vi.mock('@/api/auth', () => ({
 
 vi.mock('@/services/api_service', () => ({
     default: {
-        setHeader: vi.fn()
+        dropSession: vi.fn()
     }
 }))
-
-function makeJwt(claims = {}, expInSeconds = 3600) {
-    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-    const payload = btoa(
-        JSON.stringify({
-            sub: claims.sub || 'admin',
-            exp: Math.floor(Date.now() / 1000) + expInSeconds,
-            user_claims: {
-                id: claims.id || 1,
-                name: claims.name || 'Admin User',
-                organization_name: claims.org || 'Test Org',
-                permissions: claims.permissions || ['ASSESS_ACCESS']
-            }
-        })
-    )
-    return `${header}.${payload}.${btoa('fake-signature')}`
-}
 
 const METHODS = [
     { id: 1, name: 'Local accounts', kind: 'local', form: true, login_url: null },
@@ -108,7 +91,7 @@ describe('Auth store - login methods', () => {
     })
 
     it('login sends the selected provider_id along with the credentials', async () => {
-        authApi.login.mockResolvedValue({ data: { access_token: makeJwt() } })
+        authApi.login.mockResolvedValue({ data: { expires_in: 3600, user: { id: 1, name: 'Admin User' } } })
         const store = useAuthStore()
 
         await store.login({ username: 'admin', password: 'admin', provider_id: 2 })
@@ -116,15 +99,14 @@ describe('Auth store - login methods', () => {
         expect(authApi.login).toHaveBeenCalledWith({ username: 'admin', password: 'admin', provider_id: 2 })
     })
 
-    it('finishLogin stores the token from a multi-step (MFA/passkey) login and hydrates the user', () => {
+    it('finishLogin takes over the session of a multi-step (MFA/passkey) login and hydrates the user', () => {
         const store = useAuthStore()
         const userStore = useUserStore()
         const dispatched = vi.spyOn(window, 'dispatchEvent')
 
-        store.finishLogin(makeJwt({ name: 'Second Factor User', permissions: ['CONFIG_ACCESS'] }))
+        store.finishLogin({ expires_in: 3600, user: { id: 2, name: 'Second Factor User', permissions: ['CONFIG_ACCESS'] } })
 
         expect(store.isAuthenticated).toBe(true)
-        expect(localStorage.getItem('ACCESS_TOKEN')).toBeTruthy()
         expect(userStore.permissions).toContain('CONFIG_ACCESS')
         // App.vue listens for this to start SSE / settings after login
         expect(dispatched).toHaveBeenCalledWith(expect.objectContaining({ type: 'logged-in' }))

@@ -174,15 +174,15 @@ def test_a_message_whose_attachment_failed_is_not_mailed(monkeypatch: pytest.Mon
 
 def test_a_preview_still_shows_the_error_to_the_templates_author(monkeypatch: pytest.MonkeyPatch) -> None:
     cached: dict[str, str] = {}
-    user = types.SimpleNamespace(get_permissions=lambda: ["PUBLISH_ACCESS"])
+    user = types.SimpleNamespace(id=1)
     product = types.SimpleNamespace(product_preset=types.SimpleNamespace(formats=[types.SimpleNamespace(id=1, title="HTML")]))
-    monkeypatch.setattr(publish.auth_manager, "decode_user_from_jwt", lambda _jwt: user)
+    monkeypatch.setattr(publish.auth_manager, "get_user_from_jwt", lambda: user)
     monkeypatch.setattr(publish, "load_product", lambda *_args: ({}, HTTPStatus.OK, product, None))
     monkeypatch.setattr(publish, "render_product", lambda *_args: ({}, HTTPStatus.OK, dict(FAILED)))
     monkeypatch.setattr(publish, "redis_client", types.SimpleNamespace(set=lambda key, value, **_kwargs: cached.update({key: value})))
 
-    with Flask(__name__).test_request_context(json={"jwt": "token", "product": {"id": 7, "title": "Advisory"}}):
-        body, status = publish.ProductSetPreview().post()
+    with Flask(__name__).test_request_context(json={"product": {"id": 7, "title": "Advisory"}}):
+        body, status = publish.ProductSetPreview.post.__wrapped__(publish.ProductSetPreview())
 
     assert status == HTTPStatus.OK
     (stored,) = cached.values()

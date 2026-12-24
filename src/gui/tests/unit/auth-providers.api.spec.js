@@ -77,6 +77,7 @@ describe('Auth provider config API', () => {
     })
 })
 
+// Every call that completes a sign-in asks for the session cookie; a call that only begins one has nothing to put there.
 describe('Auth API (login methods, MFA, passkeys)', () => {
     beforeEach(() => {
         vi.clearAllMocks()
@@ -87,14 +88,18 @@ describe('Auth API (login methods, MFA, passkeys)', () => {
         expect(ApiService.get).toHaveBeenCalledWith('/auth/methods')
     })
 
-    it('redeems redirect login state with the HttpOnly cookie included', () => {
+    it('redeems redirect login state', () => {
         redeemRedirectLogin()
-        expect(ApiService.post).toHaveBeenCalledWith('/auth/redeem', null, { withCredentials: true })
+        expect(ApiService.post).toHaveBeenCalledWith('/auth/redeem', null)
     })
 
     it('submits a TOTP code with the scoped MFA token', () => {
         mfaTotp('mfa-token', '123456')
-        expect(ApiService.post).toHaveBeenCalledWith('/auth/mfa/totp', { mfa_token: 'mfa-token', code: '123456' })
+        expect(ApiService.post).toHaveBeenCalledWith('/auth/mfa/totp', {
+            mfa_token: 'mfa-token',
+            code: '123456',
+            session: 'cookie'
+        })
     })
 
     it('begins forced TOTP enrollment without a code, confirms with one', () => {
@@ -102,7 +107,11 @@ describe('Auth API (login methods, MFA, passkeys)', () => {
         expect(ApiService.post).toHaveBeenCalledWith('/auth/mfa/totp/enroll', { enroll_token: 'enroll-token' })
 
         mfaTotpEnroll('enroll-token', '654321')
-        expect(ApiService.post).toHaveBeenCalledWith('/auth/mfa/totp/enroll', { enroll_token: 'enroll-token', code: '654321' })
+        expect(ApiService.post).toHaveBeenCalledWith('/auth/mfa/totp/enroll', {
+            enroll_token: 'enroll-token',
+            code: '654321',
+            session: 'cookie'
+        })
     })
 
     it('runs the passkey second-factor ceremony', () => {
@@ -113,7 +122,8 @@ describe('Auth API (login methods, MFA, passkeys)', () => {
         expect(ApiService.post).toHaveBeenCalledWith('/auth/mfa/webauthn/finish', {
             mfa_token: 'mfa-token',
             challenge_id: 'chal-1',
-            credential: { id: 'cred' }
+            credential: { id: 'cred' },
+            session: 'cookie'
         })
     })
 
@@ -122,7 +132,11 @@ describe('Auth API (login methods, MFA, passkeys)', () => {
         expect(ApiService.post).toHaveBeenCalledWith('/auth/webauthn/login/begin', {})
 
         passkeyLoginFinish('chal-2', { id: 'cred' })
-        expect(ApiService.post).toHaveBeenCalledWith('/auth/webauthn/login/finish', { challenge_id: 'chal-2', credential: { id: 'cred' } })
+        expect(ApiService.post).toHaveBeenCalledWith('/auth/webauthn/login/finish', {
+            challenge_id: 'chal-2',
+            credential: { id: 'cred' },
+            session: 'cookie'
+        })
     })
 })
 

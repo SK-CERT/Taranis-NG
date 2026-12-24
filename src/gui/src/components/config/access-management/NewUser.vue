@@ -704,8 +704,8 @@
 
             if (isEdit.value) {
                 const response = await updateUser(payload)
-                // Changing one's own password or username ends one's sessions; core sends a new token.
-                if (response?.data?.access_token) useAuthStore().setToken(response.data.access_token)
+                // Changing one's own password or username ends one's sessions; core renews this one.
+                if (response?.data?.expires_in) useAuthStore().setSession(response.data)
                 window.dispatchEvent(
                     new CustomEvent('notification', {
                         detail: { type: 'success', loc: 'common.updated_successfully' }

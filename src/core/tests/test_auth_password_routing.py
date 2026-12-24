@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from http import HTTPStatus
 from types import SimpleNamespace
 
@@ -9,6 +10,7 @@ import pytest
 from api import auth
 from auth import base_authenticator
 from auth.base_authenticator import BaseAuthenticator
+from auth.session_cookie import csrf_token
 from flask import Flask
 from managers import auth_manager
 
@@ -72,12 +74,13 @@ def test_refresh_keeps_access_token_response_shape(monkeypatch: pytest.MonkeyPat
     )
     monkeypatch.setattr(auth, "get_jwt", lambda: {"auth_time": 1700000000, "sid": "session-1"})
 
-    response = auth.Refresh.get.__wrapped__(auth.Refresh())
+    with app.test_request_context("/api/v1/auth/refresh"):
+        response = auth.Refresh.get.__wrapped__(auth.Refresh())
 
     assert response == ({"access_token": "refreshed-token-for-alice-1700000000-session-1"}, HTTPStatus.OK)
 
 
-def test_issued_access_token_keeps_user_claims(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_user_s_details_go_beside_the_token_not_into_it(monkeypatch: pytest.MonkeyPatch) -> None:
     user = SimpleNamespace(
         username="alice",
         id=7,
@@ -100,9 +103,16 @@ def test_issued_access_token_keeps_user_claims(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(base_authenticator, "session_seconds_left", lambda _auth_time, _now: None)  # no maximum length
     monkeypatch.setattr(base_authenticator.time, "time", lambda: 1700000000.5)
 
-    response = BaseAuthenticator.generate_jwt(user)
+    monkeypatch.setattr(base_authenticator, "_default_token_seconds", lambda: 14400)
 
-    assert response == ({"access_token": "encoded-jwt"}, HTTPStatus.OK)
+    body, status = BaseAuthenticator.generate_jwt(user)
+
+    assert status == HTTPStatus.OK
+    assert body == {
+        "access_token": "encoded-jwt",
+        "expires_in": 14400,
+        "user": {"id": 7, "name": "Alice Example", "organization_name": "Example Org", "permissions": ["ANALYZE_ACCESS"]},
+    }
     session_id = captured["additional_claims"].pop("sid")  # a new sign-in: a new, random session id
     assert isinstance(session_id, str)
     assert len(session_id) == 32
@@ -112,12 +122,7 @@ def test_issued_access_token_keeps_user_claims(monkeypatch: pytest.MonkeyPatch) 
             "auth_generation": 3,
             "cred": base_authenticator.session_credential(user),
             "auth_time": 1700000000,
-            "user_claims": {
-                "id": 7,
-                "name": "Alice Example",
-                "organization_name": "Example Org",
-                "permissions": ["ANALYZE_ACCESS"],
-            },
+            "csrf": csrf_token(session_id),
         },
-        "expires_delta": None,
+        "expires_delta": timedelta(seconds=14400),
     }

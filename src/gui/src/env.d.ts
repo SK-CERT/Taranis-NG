@@ -4,7 +4,6 @@ interface ImportMetaEnv {
     readonly VITE_APP_TARANIS_NG_CORE_API?: string
     readonly VITE_APP_TARANIS_NG_CORE_SSE?: string
     readonly VITE_APP_TARANIS_NG_LOCALE?: string
-    readonly VITE_APP_TARANIS_NG_TESTING_TOKEN?: string
 }
 
 interface ImportMeta {

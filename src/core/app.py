@@ -205,11 +205,11 @@ def _install_security_headers(app: Flask) -> None:
       product. The shipped templates carry no script any more (the charts of
       template_osint.html are SVG drawn by the presenter), so the policy has
       no ``script-src`` and sandboxes the document without ``allow-scripts``:
-      no script runs, the document gets an opaque origin of its own, cannot
-      read the GUI's storage (the session token) and cannot call the API as
-      the viewer, whatever a template lets through. A link cannot open a new
-      tab either (no ``allow-popups``), and the policy still denies loading
-      anything over the network, framing, and form submission. A template that
+      no script runs, the document gets an opaque origin of its own and
+      cannot call the API as the viewer, whatever a template lets through.
+      A link cannot open a new tab either (no ``allow-popups``), and the
+      policy still denies loading anything over the network, framing, and
+      form submission. A template that
       still relies on a script - a customised one, or an old copy kept in the
       presenters' templates volume - previews without what the script drew.
     * Non-HTML previews (PDF above all) are handed to a browser's built-in

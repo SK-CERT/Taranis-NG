@@ -220,7 +220,7 @@ _SENSITIVE_JSON_KEYS = {
     "otp",
     # Completes MFA enrollment and so a login, for five minutes.
     "enroll_token",
-    # A bearer token: the product preview takes the session's token in its body.
+    # A bearer token: clients of the product preview used to send theirs in its body.
     "jwt",
     # The feedback mail password of a public web (its config, and the test mail).
     "smtp_password",
