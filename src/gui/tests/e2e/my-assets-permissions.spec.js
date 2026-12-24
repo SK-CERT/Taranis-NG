@@ -1,31 +1,27 @@
 import { test, expect } from '@playwright/test'
-import { Buffer } from 'node:buffer'
 
-const encodeJwtPart = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
-
-const tokenWithPermissions = (permissions) => {
-    const header = encodeJwtPart({ alg: 'none', typ: 'JWT' })
-    const payload = encodeJwtPart({
-        exp: Math.floor(Date.now() / 1000) + 3600,
-        sub: 'my-assets-permission-test',
-        user_claims: {
-            id: 'my-assets-permission-test',
-            name: 'My Assets permission test',
-            organization_name: 'Test organization',
-            permissions
-        }
-    })
-    return `${header}.${payload}.test-signature`
-}
-
-const authenticateWith = async (page, permissions) => {
-    await page.addInitScript((token) => localStorage.setItem('ACCESS_TOKEN', token), tokenWithPermissions(permissions))
-}
-
-const mockAuthenticatedApis = async (page) => {
+const mockAuthenticatedApis = async (page, permissions) => {
     await page.route('**/sse', (route) => route.abort())
     await page.route('**/api/v1/**', async (route) => {
         const url = new URL(route.request().url())
+
+        // The page asks core who is signed in before it shows anything.
+        if (url.pathname.endsWith('/auth/session')) {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    expires_in: 3600,
+                    user: {
+                        id: 'my-assets-permission-test',
+                        name: 'My Assets permission test',
+                        organization_name: 'Test organization',
+                        permissions
+                    }
+                })
+            })
+            return
+        }
 
         if (url.pathname.endsWith('/my-assets/asset-groups')) {
             await route.fulfill({
@@ -72,8 +68,7 @@ const mockAuthenticatedApis = async (page) => {
 
 test.describe('My Assets permission boundaries', () => {
     test('hides My Assets and redirects its route without access permission', async ({ page }) => {
-        await authenticateWith(page, ['ASSESS_ACCESS'])
-        await mockAuthenticatedApis(page)
+        await mockAuthenticatedApis(page, ['ASSESS_ACCESS'])
 
         await page.goto('/myassets')
 
@@ -82,8 +77,7 @@ test.describe('My Assets permission boundaries', () => {
     })
 
     test('allows read-only access while hiding or disabling mutations', async ({ page }) => {
-        await authenticateWith(page, ['MY_ASSETS_ACCESS'])
-        await mockAuthenticatedApis(page)
+        await mockAuthenticatedApis(page, ['MY_ASSETS_ACCESS'])
 
         await page.goto('/myassets')
 

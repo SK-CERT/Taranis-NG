@@ -2,7 +2,7 @@
 name = "taranis-ng-publishers"
 version = "26.10.1"
 description = "Taranis-NG Publishers service."
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 dependencies = [
     "beautifulsoup4==4.15.0",
     "envelope==2.5.0",

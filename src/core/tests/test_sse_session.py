@@ -78,7 +78,7 @@ def _init(redis: FakeRedis, monkeypatch: pytest.MonkeyPatch, expires_in: int = 3
         "auth_generation": 1,
         "sid": SID,
         "cred": "cred-1",
-        "user_claims": {"permissions": ["X"]},
+        "csrf": "csrf-1",
         **changes,
     }
     monkeypatch.setattr(sse, "get_jwt", lambda: claims)

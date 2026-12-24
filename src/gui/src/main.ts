@@ -10,8 +10,8 @@ import 'vuetify/styles'
 import App from './App.vue'
 import router from './router'
 import ApiService from './services/api_service'
+import { useAuthStore } from './stores/auth'
 import { messages, pluralRules, resolveLocale, synchronizeLocalePresentation, vuetifyMessages, vuetifyRtlLocales } from './i18n'
-import { bootstrapTestingToken } from './services/testing_auth'
 import { buildVuetifyThemes, DEFAULT_THEME_FAMILY, themeName } from './themes'
 
 // Wait for stylesheets to be applied before mounting.
@@ -118,17 +118,13 @@ const pinia = createPinia()
 const app = createApp(App)
 
 app.use(pinia)
-
-// Keep the explicit E2E-only token hook without placing credentials in cookies.
-// Redirect authentication itself is completed by Login.vue through /auth/redeem.
-bootstrapTestingToken(pinia)
-
-app.use(router)
 app.use(vuetify)
 app.use(i18n)
 
-// Wait for styles to be ready, then mount.
-waitForStylesReady().then(() => {
+// Installing the router starts the first navigation, and its guards need to know who is signed in.
+// Redirect authentication is completed later, by Login.vue through /auth/redeem.
+Promise.all([waitForStylesReady(), useAuthStore(pinia).restoreSession()]).then(() => {
+    app.use(router)
     app.mount('#app')
 
     // Log environment info in development.

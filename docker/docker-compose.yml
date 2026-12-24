@@ -72,6 +72,9 @@ services:
       # absolute API base on another port, so the browser treats every call as
       # cross-origin. docker/.env.e2e sets this for the E2E stack.
       TARANIS_NG_CORS_ORIGINS: "${TARANIS_NG_CORS_ORIGINS:-}"
+      # How many reverse proxies stand in front of core: 1, the bundled Traefik. The
+      # client address in the activity log and for IP allowlists depends on it.
+      TRUSTED_PROXY_HOPS: "${TRUSTED_PROXY_HOPS:-1}"
 
       GUNICORN_WORKERS: "AUTO"
 

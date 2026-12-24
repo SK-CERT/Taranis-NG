@@ -7,19 +7,14 @@ export interface UserClaims {
     permissions: PermissionKey[]
 }
 
-export interface JwtClaims {
-    exp: number
-    sub?: string
-    user_claims?: UserClaims
-    [key: string]: unknown
-}
-
-export interface AuthStoreState {
-    jwt: string
-}
-
-export interface AuthTokenResponse {
-    access_token: string
+/**
+ * What core tells the GUI about a session: at sign-in, at every renewal and to a page that was just
+ * loaded. The access token itself is in a cookie that no script can read.
+ */
+export interface SessionResponse {
+    user: UserClaims
+    /** Seconds until the session has to be renewed. */
+    expires_in: number
 }
 
 export interface LoginPayload {
@@ -27,10 +22,6 @@ export interface LoginPayload {
     password?: string
     provider_id?: number | null
     [key: string]: unknown
-}
-
-export interface TokenPayload {
-    access_token: string
 }
 
 export interface LoginMethod {

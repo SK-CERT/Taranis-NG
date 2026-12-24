@@ -4,6 +4,7 @@ import { defineComponent, nextTick } from 'vue'
 import { useLocale } from 'vuetify'
 import { mountWithPlugins } from '../helpers/mount-helpers'
 import App from '@/App.vue'
+import { cancelPendingLogout } from '@/api/auth'
 
 const mockConnect = vi.fn()
 const mockDisconnect = vi.fn()
@@ -15,18 +16,16 @@ const mockNeedTokenRefresh = vi.fn()
 const mockRouterReplace = vi.fn()
 
 const mockAuthStore = {
-    jwt: '',
+    hasSession: false,
     isAuthenticated: false,
-    getUserData: null,
     refreshToken: vi.fn(),
+    restoreSession: vi.fn(),
     logout: vi.fn(),
-    setToken: vi.fn(),
     clearSession: vi.fn()
 }
 
 const mockUserStore = {
-    user: { id: '' },
-    setUser: vi.fn()
+    userId: ''
 }
 
 const mockSettingsStore = {
@@ -61,6 +60,16 @@ vi.mock('@/composables/useAuth', () => ({
         needTokenRefresh: mockNeedTokenRefresh
     })
 }))
+
+let tellTheApp
+vi.mock('@/services/session_channel', () => ({
+    onSessionMessage: (handler) => {
+        tellTheApp = handler
+        return () => {}
+    }
+}))
+
+vi.mock('@/api/auth', () => ({ cancelPendingLogout: vi.fn() }))
 
 vi.mock('@/stores/auth', () => ({
     useAuthStore: () => mockAuthStore
@@ -97,15 +106,12 @@ describe('App SSE boot flow', () => {
         mockIsAuthenticated.mockReturnValue(true)
         mockNeedTokenRefresh.mockReturnValue(false)
 
-        mockAuthStore.jwt = 'stored-token'
+        mockAuthStore.hasSession = true
         mockAuthStore.isAuthenticated = true
-        mockAuthStore.getUserData = { id: 1, name: 'Admin', permissions: [] }
         mockAuthStore.refreshToken.mockResolvedValue({})
-        mockAuthStore.logout.mockReturnValue(undefined)
-        mockAuthStore.setToken.mockReturnValue(undefined)
+        mockAuthStore.restoreSession.mockResolvedValue(false)
 
-        mockUserStore.user = { id: 1 }
-        mockUserStore.setUser.mockReturnValue(undefined)
+        mockUserStore.userId = 1
 
         mockSettingsStore.getSettings = [{ id: 1, key: 'DARK_THEME' }]
         mockSettingsStore.spellcheck = false
@@ -153,6 +159,7 @@ describe('App SSE boot flow', () => {
         })
         expect(mockSubscribe.mock.calls.map(([eventName]) => eventName)).toEqual([
             'news-items-updated',
+            'gcve-items-updated',
             'report-items-updated',
             'report-item-updated',
             'report-item-translation-progress',
@@ -161,11 +168,10 @@ describe('App SSE boot flow', () => {
         ])
     })
 
-    it('should not start a session when the stored token is absent', async () => {
+    it('should not start a session when nobody is signed in', async () => {
         // Session bootstrap happens before App mounts, so App only sees store state.
-        mockAuthStore.jwt = ''
+        mockAuthStore.hasSession = false
         mockAuthStore.isAuthenticated = false
-        mockAuthStore.getUserData = null
         mockIsAuthenticated.mockReturnValue(false)
 
         wrapper = mountWithPlugins(App, {
@@ -247,24 +253,85 @@ describe('App SSE boot flow', () => {
         expect(mockRouterReplace).toHaveBeenCalledWith({ path: '/login', query: { login_error: 'session_expired' } })
     })
 
-    it('should leave protected content immediately when the stored token expires', async () => {
-        mockIsAuthenticated.mockReturnValue(false)
-        mockAuthStore.logout.mockResolvedValue(undefined)
+    const mountApp = async () => {
+        wrapper = mountWithPlugins(App, { global: { stubs: { MainMenu: true, NotificationSnackbar: true } } })
+        await flushPromises()
+    }
 
-        wrapper = mountWithPlugins(App, {
-            global: {
-                stubs: {
-                    MainMenu: true,
-                    NotificationSnackbar: true
-                }
-            }
+    /** The page's own clock says that the session ran out. */
+    const expire = async () => {
+        mockIsAuthenticated.mockReturnValue(false)
+        await mountApp()
+        vi.advanceTimersByTime(5000)
+        await flushPromises()
+    }
+
+    it('should leave protected content when the session has expired', async () => {
+        await expire()
+
+        expect(mockAuthStore.clearSession).toHaveBeenCalledTimes(1)
+        expect(mockRouterReplace).toHaveBeenCalledWith('/login')
+    })
+
+    it('goes on with the session another tab renewed while this one slept', async () => {
+        mockAuthStore.restoreSession.mockResolvedValue(true)
+
+        await expire()
+
+        // Signing out here used to be harmless; the tabs share one session now.
+        expect(mockAuthStore.logout).not.toHaveBeenCalled()
+        expect(mockAuthStore.clearSession).not.toHaveBeenCalled()
+        expect(mockRouterReplace).not.toHaveBeenCalled()
+        expect(mockReconnect).toHaveBeenCalledTimes(1)
+    })
+
+    describe('what another tab does with the session', () => {
+        const reload = vi.fn()
+
+        beforeEach(async () => {
+            vi.stubGlobal('location', { ...window.location, reload })
+            await mountApp()
         })
 
-        await flushPromises()
-        vi.advanceTimersByTime(5000)
+        it('starts over when somebody else signed in there', () => {
+            tellTheApp({ type: 'signed-in', userId: 2 })
 
-        expect(mockAuthStore.logout).toHaveBeenCalledTimes(1)
-        expect(mockRouterReplace).toHaveBeenCalledWith('/login')
+            expect(reload).toHaveBeenCalledTimes(1)
+        })
+
+        it('goes on when the same person did', () => {
+            tellTheApp({ type: 'signed-in', userId: 1 })
+
+            expect(reload).not.toHaveBeenCalled()
+            expect(mockAuthStore.clearSession).not.toHaveBeenCalled()
+        })
+
+        it('shows the login page once it signed out', () => {
+            tellTheApp({ type: 'signed-out' })
+
+            expect(mockAuthStore.clearSession).toHaveBeenCalledTimes(1)
+            expect(mockRouterReplace).toHaveBeenCalledWith('/login')
+        })
+
+        it('does not let the late answer to its own sign-out delete the cookies of a new sign-in', () => {
+            mockAuthStore.hasSession = false // it has just signed out, and core has not answered yet
+
+            tellTheApp({ type: 'signed-out' })
+            expect(cancelPendingLogout).not.toHaveBeenCalled()
+
+            tellTheApp({ type: 'signed-in', userId: 2 })
+            expect(cancelPendingLogout).toHaveBeenCalledTimes(1)
+        })
+
+        it('leaves a page alone on which nobody is signed in', () => {
+            mockAuthStore.hasSession = false
+
+            tellTheApp({ type: 'signed-in', userId: 2 })
+            tellTheApp({ type: 'signed-out' })
+
+            expect(reload).not.toHaveBeenCalled()
+            expect(mockAuthStore.clearSession).not.toHaveBeenCalled()
+        })
     })
 
     it('should initialize authenticated session when logged-in event fires', async () => {
@@ -286,7 +353,7 @@ describe('App SSE boot flow', () => {
 
         await vi.waitFor(() => {
             expect(mockConnect).toHaveBeenCalledTimes(1)
-            expect(mockSubscribe).toHaveBeenCalledTimes(6)
+            expect(mockSubscribe).toHaveBeenCalledTimes(7)
         })
     })
 

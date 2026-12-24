@@ -5,10 +5,24 @@ const abortControllers = {}
 /** Dispatched when core says the session no longer holds (password changed, logged out elsewhere). */
 export const SESSION_INVALID_EVENT = 'session-invalid'
 
+/**
+ * The readable half of the session (src/core/auth/session_cookie.py). The access token is in an
+ * HttpOnly cookie that no script can read, and core accepts it only from a request that repeats this
+ * cookie's value in the X-CSRF-TOKEN header.
+ */
+export const CSRF_COOKIE = 'taranis_csrf'
+const CSRF_HEADER = 'X-CSRF-TOKEN'
+
 const ApiService = {
     init(baseURL) {
         axios.defaults.baseURL = baseURL
-        ApiService.setHeader()
+        // Also when a development GUI calls core on another port, which is another origin.
+        axios.defaults.withCredentials = true
+        // axios reads the cookie some time after the call where it can (Cookie Store). Reading it at
+        // the call is no better: right after a sign-in, Safari's document.cookie may still lack it.
+        axios.defaults.withXSRFToken = true
+        axios.defaults.xsrfCookieName = CSRF_COOKIE
+        axios.defaults.xsrfHeaderName = CSRF_HEADER
         // Only this code ends the session here: a plain 401 can also mean a missing permission.
         axios.interceptors.response.use(undefined, (error) => {
             if (error?.response?.status === 401 && error.response.data?.code === 'SESSION_INVALID') {
@@ -18,12 +32,18 @@ const ApiService = {
         })
     },
 
-    setHeader() {
-        if (localStorage['ACCESS_TOKEN']) {
-            axios.defaults.headers.common['Authorization'] = `Bearer ${localStorage['ACCESS_TOKEN']}`
-        } else {
-            axios.defaults.headers.common = {}
-        }
+    /** The CSRF header as of now, for the request that dropSession() follows: axios would find no cookie. */
+    csrfHeader(): Record<string, string> {
+        const cookie = document.cookie.split('; ').find((item) => item.startsWith(`${CSRF_COOKIE}=`))
+        return cookie ? { [CSRF_HEADER]: cookie.slice(CSRF_COOKIE.length + 1) } : {}
+    },
+
+    /**
+     * Makes the session unusable from this browser without core's help: signing out must work while
+     * core does not answer, and the token's own cookie is out of reach here.
+     */
+    dropSession() {
+        document.cookie = `${CSRF_COOKIE}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/`
     },
 
     get(resource, data = {}) {

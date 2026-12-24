@@ -30,7 +30,8 @@ async function mintTicket(request, token) {
     if (!productPreset) return null
 
     const response = await request.post(`${CORE_API}/publish/products/preview-ticket`, {
-        data: { jwt: token, product: { product_preset_id: productPreset.id, title: 'E2E preview', description: 'E2E' } }
+        headers: { Authorization: `Bearer ${token}` },
+        data: { product: { product_preset_id: productPreset.id, title: 'E2E preview', description: 'E2E' } }
     })
     if (!response.ok()) return null
     return (await response.json()).token

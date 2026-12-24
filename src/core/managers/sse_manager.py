@@ -303,6 +303,10 @@ class SSEManager:
         """Publish an event indicating that news items have been updated."""
         self.sse.publish({}, event="news-items-updated")
 
+    def gcve_items_updated(self) -> None:
+        """Publish an event indicating that GCVE vulnerabilities have been updated."""
+        self.sse.publish({}, event="gcve-items-updated")
+
     def report_items_updated(self) -> None:
         """Publish an event indicating that report items have been updated."""
         self.sse.publish({}, event="report-items-updated")

@@ -38,6 +38,32 @@
                     {{ asDataProviderItem(item).api_key_set ? '••••••••' : '' }}
                 </template>
 
+                <template #item.sync_status="{ item }">
+                    <template v-if="asDataProviderItem(item).api_type === 'GCVE'">
+                        <v-chip
+                            size="small"
+                            :color="gcveEnabled(asDataProviderItem(item)) ? 'success' : 'default'"
+                            variant="tonal"
+                            data-test="gcve-sync-state"
+                        >
+                            {{ gcveEnabled(asDataProviderItem(item)) ? t('data_providers.gcve.on') : t('data_providers.gcve.off') }}
+                        </v-chip>
+                        <div
+                            v-if="lastSync(asDataProviderItem(item))"
+                            class="text-body-small text-grey"
+                        >
+                            <bdi dir="auto">{{ formatUpdatedAt(lastSync(asDataProviderItem(item))) }}</bdi>
+                        </div>
+                        <v-icon
+                            v-if="syncErrors(asDataProviderItem(item)) > 0"
+                            color="error"
+                            size="small"
+                            :title="t('data_providers.gcve.sync_errors', { count: syncErrors(asDataProviderItem(item)) })"
+                            >mdi-alert-circle</v-icon
+                        >
+                    </template>
+                </template>
+
                 <template #item.updated_at="{ item }">
                     <bdi dir="auto">{{ formatUpdatedAt(asDataProviderItem(item).updated_at) }}</bdi>
                 </template>
@@ -122,12 +148,20 @@
         { title: t('settings.api_key'), key: 'api_key', sortable: false },
         { title: t('data_providers.data.user_agent'), key: 'user_agent' },
         { title: t('data_providers.data.web_url'), key: 'web_url' },
+        { title: t('data_providers.gcve.sync_column'), key: 'sync_status', sortable: false },
         { title: t('settings.updated_by'), key: 'updated_by' },
         { title: t('settings.updated_at'), key: 'updated_at', sortable: false },
         { title: t('settings.actions'), key: 'actions', sortable: false, align: 'end', cellProps: { class: 'config-table__actions' } }
     ]
 
     const asDataProviderItem = (item: unknown): DataProviderItem => item as DataProviderItem
+
+    // The GCVE provider is the one that runs on its own; the table says whether it does.
+    const gcveEnabled = (item: DataProviderItem): boolean => Boolean((item['config'] as { enabled?: boolean } | null)?.enabled)
+    const lastSync = (item: DataProviderItem): string =>
+        String(((item['sync_status'] as { last_success_at?: string } | null) ?? {}).last_success_at ?? '')
+    const syncErrors = (item: DataProviderItem): number =>
+        (((item['sync_status'] as { errors?: unknown[] } | null) ?? {}).errors ?? []).length
 
     const formatUpdatedAt = (value: unknown): string => {
         if (typeof value !== 'string' && typeof value !== 'number') return ''

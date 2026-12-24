@@ -97,20 +97,6 @@ def test_a_resource_answers_401_not_500_for_a_logged_out_token(monkeypatch: pyte
     assert response.status_code == HTTPStatus.UNAUTHORIZED
 
 
-def test_decoding_a_session_token_refuses_a_logged_out_one(revoked: set[str]) -> None:
-    app = _app()
-    held: dict = {}
-    token = _token(app, held)
-    revoked.add(held["jti"])
-
-    original = auth_manager.Config.JWT_SECRET_KEY
-    try:
-        auth_manager.Config.JWT_SECRET_KEY = SECRET
-        assert auth_manager.decode_user_from_jwt(token) is None
-    finally:
-        auth_manager.Config.JWT_SECRET_KEY = original
-
-
 @pytest.mark.parametrize("module", ["user.py", "dashboard.py", "config.py"])
 def test_no_endpoint_uses_a_bare_jwt_required(module: str) -> None:
     tree = ast.parse((API / module).read_text())

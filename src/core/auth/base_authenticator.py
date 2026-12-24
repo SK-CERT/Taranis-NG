@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from http import HTTPStatus
 
+from auth.session_cookie import CSRF_CLAIM, csrf_token
 from config import Config
 from flask import current_app
 from flask_jwt_extended import create_access_token
@@ -70,6 +71,20 @@ def session_credential(user: User) -> str:
     """
     message = f"{user.id}:{user.username}:{user.password or ''}".encode()
     return hmac.new(str(Config.JWT_SECRET_KEY).encode(), message, hashlib.sha256).hexdigest()[:32]
+
+
+def session_user(user: User) -> dict:
+    """What the GUI shows of the signed-in user, and the permissions it picks its menus by.
+
+    It goes beside the token, not into it: the permissions of an administrator alone are longer
+    than the 4 KB a browser keeps in a cookie. Core never read them from the token.
+    """
+    return {
+        "id": user.id,
+        "name": user.name,
+        "organization_name": user.get_current_organization_name(),
+        "permissions": user.get_permissions(),
+    }
 
 
 class ProviderConfigurationError(Exception):
@@ -190,8 +205,9 @@ class BaseAuthenticator:
                 ``auth_time``; a new sign-in mints its own.
 
         Returns:
-            tuple: A tuple containing a dictionary with the access token and an HTTP status code.
-                   If the user is not active, or the session has run its course, an error response.
+            tuple: The access token, its lifetime in seconds (``expires_in``) and the ``user``, with an
+                   HTTP status code. If the user is not active, or the session has run its course,
+                   an error response.
         """
         status_error = BaseAuthenticator.check_user_status(user)
         if status_error:
@@ -206,7 +222,7 @@ class BaseAuthenticator:
         seconds_left = session_seconds_left(auth_time, now)
         if seconds_left is not None and seconds_left < MIN_SESSION_LEFT_SECONDS:
             return SESSION_EXPIRED
-        expires = None if seconds_left is None else timedelta(seconds=min(seconds_left, _default_token_seconds()))
+        lifetime = _default_token_seconds() if seconds_left is None else min(seconds_left, _default_token_seconds())
         log_manager.store_user_activity(user, "LOGIN", "Successful")
         if record_login:
             user.touch_login()
@@ -217,14 +233,9 @@ class BaseAuthenticator:
                 CREDENTIAL_CLAIM: session_credential(user),
                 AUTH_TIME_CLAIM: auth_time,
                 SESSION_ID_CLAIM: session_id,
-                "user_claims": {
-                    "id": user.id,
-                    "name": user.name,
-                    "organization_name": user.get_current_organization_name(),
-                    "permissions": user.get_permissions(),
-                },
+                CSRF_CLAIM: csrf_token(session_id),
             },
-            expires_delta=expires,
+            expires_delta=timedelta(seconds=lifetime),
         )
 
-        return {"access_token": access_token}, HTTPStatus.OK
+        return {"access_token": access_token, "expires_in": lifetime, "user": session_user(user)}, HTTPStatus.OK

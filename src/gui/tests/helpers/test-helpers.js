@@ -59,6 +59,20 @@ export async function login(page, username = 'admin', password = 'admin') {
 }
 
 /**
+ * Headers for an API call made as the user who is signed in on the page.
+ *
+ * The session is in an HttpOnly cookie, which `page.request` shares with the page, so call core
+ * through the page's own host (`/api/v1/...`): a cookie of localhost does not go to 127.0.0.1. Core
+ * accepts the cookie only together with the value of its readable counterpart in this header.
+ * @param {import('@playwright/test').Page} page - Playwright page object
+ */
+export async function sessionHeaders(page) {
+    const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'taranis_csrf')
+    if (!csrf) throw new Error('No taranis_csrf cookie - is the page still signed in?')
+    return { 'X-CSRF-TOKEN': csrf.value }
+}
+
+/**
  * Logout helper
  * @param {import('@playwright/test').Page} page - Playwright page object
  */

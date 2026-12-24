@@ -154,8 +154,8 @@
         try {
             if (editing.value) {
                 const response = await updateExternalUser(payload)
-                // Changing one's own password or username ends one's sessions; core sends a new token.
-                if (response?.data?.access_token) useAuthStore().setToken(response.data.access_token)
+                // Changing one's own password or username ends one's sessions; core renews this one.
+                if (response?.data?.expires_in) useAuthStore().setSession(response.data)
             } else await createNewExternalUser(payload)
             notify('success', editing.value ? 'external_user.successful_edit' : 'external_user.successful')
             emit('saved')

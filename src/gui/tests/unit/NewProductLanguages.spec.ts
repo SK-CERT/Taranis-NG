@@ -573,7 +573,7 @@ describe('NewProduct languages', () => {
         await wrapper.vm.handlePreview()
         await flushPromises()
 
-        expect(previewProduct).toHaveBeenCalledWith(expect.any(Object), false, '', undefined, 'sk')
+        expect(previewProduct).toHaveBeenCalledWith(expect.any(Object), false, undefined, 'sk')
     })
 
     it('asks before previewing outdated translations, once per language', async () => {
@@ -594,7 +594,7 @@ describe('NewProduct languages', () => {
             .find((dialog) => dialog.props('titleKey') === 'product.outdated_confirmation')!
             .vm.$emit('confirm')
         await flushPromises()
-        expect(previewProduct).toHaveBeenCalledWith(expect.any(Object), false, '', undefined, 'en')
+        expect(previewProduct).toHaveBeenCalledWith(expect.any(Object), false, undefined, 'en')
 
         vi.mocked(previewProduct).mockClear()
         await wrapper.vm.handlePreview()

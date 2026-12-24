@@ -84,8 +84,9 @@ def test_a_sign_in_records_its_time(issued: list[dict], alice: SimpleNamespace) 
 def test_a_refresh_keeps_the_sign_in_time_and_never_outlives_the_session(issued: list[dict], alice: SimpleNamespace) -> None:
     signed_in = NOW - 22 * HOUR
 
-    assert auth_manager.refresh(alice, signed_in, SESSION_ID)[1] == HTTPStatus.OK
+    body, status = auth_manager.refresh(alice, signed_in, SESSION_ID)
 
+    assert (status, body["expires_in"]) == (HTTPStatus.OK, 2 * HOUR)
     assert issued[0]["auth_time"] == signed_in
     assert issued[0]["expires_delta"] == timedelta(hours=2)
 
@@ -111,7 +112,7 @@ def test_zero_hours_means_no_limit(issued: list[dict], alice: SimpleNamespace, m
     monkeypatch.setattr(SecuritySettings, "get_session_max_hours", classmethod(lambda _cls: 0))
 
     assert auth_manager.refresh(alice, NOW - 1000 * HOUR, SESSION_ID)[1] == HTTPStatus.OK
-    assert issued[0]["expires_delta"] is None
+    assert issued[0]["expires_delta"] == timedelta(hours=4)  # a token's own lifetime
 
 
 # --- the setting --------------------------------------------------------------------------------

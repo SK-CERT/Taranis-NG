@@ -34,20 +34,7 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.config.from_object("config.Config")
 
-    # Honor X-Forwarded-* headers from the reverse proxy (Traefik terminates
-    # TLS and forwards to core over plain HTTP). Without this, request.scheme
-    # resolves to "http" and request.host to the internal address, which
-    # breaks places that build absolute URLs from the request (e.g. the OAuth2
-    # redirect_uri and SAML ACS URLs, and the Secure flag on the login cookie).
-    #
-    # SECURITY: this trusts exactly the last TRUSTED_PROXY_HOPS proxies to have
-    # set these headers. The default of 1 matches the bundled single-Traefik
-    # topology. If you add another reverse proxy / load balancer / CDN in front,
-    # raise it to the real number of trusted hops - and never expose core such
-    # that a client can reach it directly, or X-Forwarded-Host/-Proto become
-    # spoofable and poison every request-derived URL.
-    proxy_hops = int(os.getenv("TRUSTED_PROXY_HOPS", "1"))
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_hops, x_proto=proxy_hops, x_host=proxy_hops, x_prefix=proxy_hops)
+    _trust_proxies(app)
 
     # Before api_manager registers its own request hook, which reads a JSON body.
     _install_body_limits(app)
@@ -82,6 +69,31 @@ def create_app() -> Flask:
         _install_security_headers(app)
 
     return app
+
+
+def _trust_proxies(app: Flask) -> None:
+    """Honor the X-Forwarded-* headers of the reverse proxies in front of core.
+
+    Traefik terminates TLS and forwards to core over plain HTTP. Without this, request.scheme
+    resolves to "http" and request.host to the internal address, which breaks places that build
+    absolute URLs from the request (e.g. the OAuth2 redirect_uri and SAML ACS URLs, and the
+    Secure flag on the login cookie).
+
+    Every proxy appends the address it was called from to X-Forwarded-For, so the client's is as
+    many entries from the end as there are proxies. The scheme, host and prefix are not lists of
+    hops: Traefik passes on the value of a proxy it trusts and adds none of its own. ProxyFix
+    ignores a header with fewer values than it is told to count, so counting hops there too made
+    every request look like plain HTTP behind a second proxy. The last value is the right one.
+
+    SECURITY: this trusts exactly the last TRUSTED_PROXY_HOPS proxies to have set these headers.
+    The default of 1 matches the bundled single-Traefik topology. If you add another reverse
+    proxy / load balancer / CDN in front, raise it to the real number of trusted hops - and never
+    expose core such that a client can reach it directly, or X-Forwarded-Host/-Proto become
+    spoofable and poison every request-derived URL.
+    """
+    hops = int(os.getenv("TRUSTED_PROXY_HOPS", "1"))
+    single = min(hops, 1)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=single, x_host=single, x_prefix=single)
 
 
 def _install_body_limits(app: Flask) -> None:
@@ -193,11 +205,11 @@ def _install_security_headers(app: Flask) -> None:
       product. The shipped templates carry no script any more (the charts of
       template_osint.html are SVG drawn by the presenter), so the policy has
       no ``script-src`` and sandboxes the document without ``allow-scripts``:
-      no script runs, the document gets an opaque origin of its own, cannot
-      read the GUI's storage (the session token) and cannot call the API as
-      the viewer, whatever a template lets through. A link cannot open a new
-      tab either (no ``allow-popups``), and the policy still denies loading
-      anything over the network, framing, and form submission. A template that
+      no script runs, the document gets an opaque origin of its own and
+      cannot call the API as the viewer, whatever a template lets through.
+      A link cannot open a new tab either (no ``allow-popups``), and the
+      policy still denies loading anything over the network, framing, and
+      form submission. A template that
       still relies on a script - a customised one, or an old copy kept in the
       presenters' templates volume - previews without what the script drew.
     * Non-HTML previews (PDF above all) are handed to a browser's built-in

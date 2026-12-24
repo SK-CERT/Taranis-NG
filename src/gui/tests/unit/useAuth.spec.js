@@ -15,19 +15,6 @@ vi.mock('@/services/auth_service', () => ({
     }
 }))
 
-// Helper: build a JWT with given expiry
-function makeJwt(expInSeconds = 3600) {
-    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-    const payload = btoa(
-        JSON.stringify({
-            sub: 'admin',
-            exp: Math.floor(Date.now() / 1000) + expInSeconds,
-            user_claims: { id: 1, name: 'Admin', permissions: ['ASSESS_ACCESS'] }
-        })
-    )
-    return `${header}.${payload}.${btoa('sig')}`
-}
-
 describe('useAuth composable', () => {
     let AuthService
 
@@ -60,9 +47,7 @@ describe('useAuth composable', () => {
             const auth = useAuth()
             expect(auth.isAuth.value).toBe(false)
 
-            // Set a valid JWT
-            const authStore = useAuthStore()
-            authStore.setJwtToken(makeJwt())
+            useAuthStore().setSession({ expires_in: 3600, user: { id: 1, name: 'Admin', permissions: [] } })
             expect(auth.isAuth.value).toBe(true)
         })
     })

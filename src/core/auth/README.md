@@ -508,6 +508,31 @@ existing sessions on their next request.
   public `/auth/methods` endpoint reports it as a `passkey_enabled` flag rather
   than as a login method.
 
+## The session: a cookie for browsers, a token for scripts
+
+- **In a browser the access token is in an HttpOnly cookie** (`taranis_session`),
+  where no script on the page can read it. The GUI asks for it by sending
+  `"session": "cookie"` with the call that completes a sign-in, and gets back who
+  signed in and for how long, never the token itself. See
+  [session_cookie](session_cookie.py).
+- **The cookie alone authenticates nothing.** A browser adds it to every request,
+  also to one that a link or an image in a news item causes. Every call, reads
+  included, must therefore repeat the value of the readable `taranis_csrf` cookie
+  in the `X-CSRF-TOKEN` header. Without it the answer is 401.
+- **Scripts sign in as before**: without `"session"` the answer of `/auth/login`
+  carries `access_token`, to be sent as `Authorization: Bearer <token>`. An API
+  key is still the better choice for anything that runs unattended.
+- `GET /auth/session` tells a page that was just loaded whose session the browser
+  holds, or answers 204. The user's name and permissions are only there and in the
+  answer to a sign-in or a refresh, no longer in the token.
+- The tabs of a browser share one session. Signing out in one signs out all.
+- **The GUI and the API must be reached under the same host name.** The cookies
+  are `SameSite=Strict` and belong to one host. Another port is fine, which is
+  what a development GUI uses; `localhost` with `127.0.0.1` is not.
+- The cookies are marked `Secure` when the request came over HTTPS. A proxy in
+  front of Traefik has to pass that on, see `TRUSTED_PROXY_HOPS` in
+  `docker/.env.example`.
+
 ## Removed environment-based configuration
 
 The environment-selected authenticators are gone. Core ignores

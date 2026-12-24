@@ -1,35 +1,25 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import ApiService from '@/services/api_service'
-import { getLoginMethods, login as loginApi, logout as logoutApi, refresh } from '@/api/auth'
-import { parseJwtClaims } from '@/services/jwt'
+import { announceSession } from '@/services/session_channel'
+import { getLoginMethods, getSession, login as loginApi, logout as logoutApi, refresh } from '@/api/auth'
 import { useUserStore } from './user'
-import type { AuthTokenResponse, JwtClaims, LoginMethod, LoginMethodsResponse, LoginPayload, UserClaims } from '@/types/auth'
+import type { LoginMethod, LoginMethodsResponse, LoginPayload, SessionResponse } from '@/types/auth'
 
 type ApiResponse<T> = {
     data: T
 }
 
-const getStoredAccessToken = (): string => {
-    const tokenFromItem = localStorage.getItem('ACCESS_TOKEN')
-    if (tokenFromItem) {
-        return tokenFromItem
-    }
-
-    const tokenFromProp = (localStorage as unknown as { ACCESS_TOKEN?: unknown }).ACCESS_TOKEN
-    return typeof tokenFromProp === 'string' ? tokenFromProp : ''
-}
-
-const setStoredAccessToken = (value: string): void => {
-    localStorage.setItem('ACCESS_TOKEN', value)
-    ;(localStorage as unknown as { ACCESS_TOKEN?: string }).ACCESS_TOKEN = value
-}
-
-const parseJwtPayload = (token: string): JwtClaims | null => parseJwtClaims(token)
-
+/**
+ * The signed-in session as far as a page may know it: until when it holds, and (in the user store)
+ * whose it is. The access token is in an HttpOnly cookie, which the browser adds to every request.
+ */
 export const useAuthStore = defineStore('auth', () => {
-    // State - Initialize from localStorage if available
-    const jwt = ref(getStoredAccessToken())
+    // Versions before the session cookie kept the token here.
+    localStorage.removeItem('ACCESS_TOKEN')
+
+    // When the session runs out unless it is renewed, in milliseconds since the epoch; 0 without one.
+    const expiresAt = ref(0)
 
     // Enabled login methods (providers) fetched from the backend for the login page
     const loginMethods = ref<LoginMethod[]>([])
@@ -42,100 +32,72 @@ export const useAuthStore = defineStore('auth', () => {
     const passkeyLoginEnabled = ref(false)
 
     // Getters
-    const getUserData = computed(() => {
-        if (!jwt.value) return null
-        const data = parseJwtPayload(jwt.value)
-        return data?.user_claims ?? null
-    })
-
-    const getSubjectName = computed(() => {
-        if (!jwt.value) return ''
-        const data = parseJwtPayload(jwt.value)
-        return data?.sub ?? ''
-    })
-
-    const getJWT = computed(() => jwt.value)
-
-    const isAuthenticated = computed(() => {
-        if (!jwt.value || jwt.value.split('.').length < 3) {
-            return false
-        }
-        const data = parseJwtPayload(jwt.value)
-        if (!data) {
-            return false
-        }
-        const exp = new Date((data.exp || 0) * 1000)
-        const now = new Date()
-        return now < exp
-    })
+    const hasSession = computed(() => expiresAt.value > 0)
+    const isAuthenticated = computed(() => Date.now() < expiresAt.value)
 
     // Actions
-    function setJwtToken(access_token: string): void {
-        setStoredAccessToken(access_token)
-        ApiService.setHeader()
-        jwt.value = access_token
-    }
-
-    function clearJwtToken(): void {
-        setStoredAccessToken('')
-        ApiService.setHeader()
-        jwt.value = ''
+    function setSession(session: SessionResponse): void {
+        expiresAt.value = Date.now() + session.expires_in * 1000
+        useUserStore().setUser(session.user)
     }
 
     function clearSession(): void {
-        clearJwtToken()
+        expiresAt.value = 0
         useUserStore().clearUser()
         window.dispatchEvent(new Event('logged-out'))
     }
 
-    async function login(userData: LoginPayload): Promise<ApiResponse<AuthTokenResponse>> {
+    /** Take over the session a completed sign-in (password, second factor, passkey, redirect) opened. */
+    function finishLogin(session: SessionResponse): void {
+        setSession(session)
+        announceSession({ type: 'signed-in', userId: session.user.id })
+
+        // Dispatch event to trigger settings initialization in App.vue
+        window.dispatchEvent(new Event('logged-in'))
+    }
+
+    async function login(userData: LoginPayload): Promise<ApiResponse<SessionResponse>> {
+        const response = (await loginApi(userData)) as ApiResponse<SessionResponse>
+        finishLogin(response.data)
+        return response
+    }
+
+    /**
+     * Ask core for the session this browser holds. A page that was just loaded does not know, and in
+     * one that slept for hours another tab may have renewed it.
+     */
+    async function restoreSession(): Promise<boolean> {
         try {
-            const response = (await loginApi(userData)) as ApiResponse<AuthTokenResponse>
-            setJwtToken(response.data.access_token)
-
-            const userStore = useUserStore()
-            userStore.setUser(getUserData.value)
-
-            // Dispatch event to trigger settings initialization in App.vue
-            window.dispatchEvent(new Event('logged-in'))
-            return response
+            const response = (await getSession()) as ApiResponse<SessionResponse | ''>
+            if (!response.data) return false
+            setSession(response.data)
+            return true
         } catch (error) {
-            clearJwtToken()
-            throw error
+            console.error('[Auth] Failed to restore the session:', error)
+            return false
         }
     }
 
     async function logout(): Promise<void> {
-        // Start the authenticated request before removing the local token, but
-        // invalidate the browser session immediately. A slow or failed server
-        // logout must never leave protected UI mounted with stale credentials.
+        // Start the request while it can still be authenticated, but end the session in this browser
+        // immediately. A slow or failed server logout must never leave protected UI mounted, or a
+        // session that a reload would bring back.
         const logoutRequest = logoutApi()
+        ApiService.dropSession()
         clearSession()
+        announceSession({ type: 'signed-out' })
         await logoutRequest
     }
 
-    async function refreshToken(): Promise<ApiResponse<AuthTokenResponse>> {
+    async function refreshToken(): Promise<ApiResponse<SessionResponse>> {
         try {
-            const response = (await refresh()) as ApiResponse<AuthTokenResponse>
-            setJwtToken(response.data.access_token)
-
-            const userStore = useUserStore()
-            userStore.setUser(getUserData.value)
-
+            const response = (await refresh()) as ApiResponse<SessionResponse>
+            setSession(response.data)
             return response
         } catch (error) {
             clearSession()
             throw error
         }
-    }
-
-    function setToken(access_token: string): void {
-        setJwtToken(access_token)
-
-        const userStore = useUserStore()
-        userStore.setUser(getUserData.value)
-
-        // Don't dispatch logged-in event here - it's handled after cookie processing in App.vue
     }
 
     async function loadLoginMethods(): Promise<LoginMethod[]> {
@@ -157,19 +119,9 @@ export const useAuthStore = defineStore('auth', () => {
         return loginMethods.value
     }
 
-    // Complete a multi-step login (MFA / passkey) with the received access token.
-    function finishLogin(access_token: string): void {
-        setJwtToken(access_token)
-
-        const userStore = useUserStore()
-        userStore.setUser(getUserData.value)
-
-        window.dispatchEvent(new Event('logged-in'))
-    }
-
     return {
         // State
-        jwt,
+        expiresAt,
         loginMethods,
         loginMethodsLoaded,
         loginMethodsError,
@@ -177,20 +129,17 @@ export const useAuthStore = defineStore('auth', () => {
         passkeyLoginEnabled,
 
         // Getters
-        getUserData,
-        getSubjectName,
-        getJWT,
+        hasSession,
         isAuthenticated,
 
         // Actions
         login,
+        finishLogin,
+        restoreSession,
         refreshToken,
-        setToken,
-        logout,
-        setJwtToken,
-        clearJwtToken,
+        setSession,
         clearSession,
-        loadLoginMethods,
-        finishLogin
+        logout,
+        loadLoginMethods
     }
 })

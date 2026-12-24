@@ -298,7 +298,7 @@
         passkeyLoginFinish,
         redeemRedirectLogin
     } from '@/api/auth'
-    import type { LoginErrorResponse, LoginMethod } from '@/types/auth'
+    import type { LoginErrorResponse, LoginMethod, SessionResponse } from '@/types/auth'
     import lightLogo from '@/assets/taranis-logo-nav.svg'
     import darkLogo from '@/assets/taranis-logo-nav-dark.svg'
 
@@ -467,8 +467,8 @@
         router.push(redirectQuery() || '/')
     }
 
-    const finishLoginWithToken = (accessToken: string): void => {
-        authStore.finishLogin(accessToken)
+    const finishLogin = (session: SessionResponse): void => {
+        authStore.finishLogin(session)
         showLoginError.value = false
         redirectAfterLogin()
     }
@@ -487,9 +487,9 @@
      *
      * Returns true when the payload was a verdict this view has consumed.
      */
-    const applyLoginVerdict = async (data: LoginErrorResponse & { access_token?: string }): Promise<boolean> => {
-        if (data.access_token) {
-            finishLoginWithToken(data.access_token)
+    const applyLoginVerdict = async (data: LoginErrorResponse & Partial<SessionResponse>): Promise<boolean> => {
+        if (data.user && data.expires_in) {
+            finishLogin({ user: data.user, expires_in: data.expires_in })
             return true
         }
 
@@ -565,8 +565,8 @@
             return
         }
         try {
-            const response = (await mfaTotp(mfaToken.value, totpCode.value)) as { data: { access_token: string } }
-            finishLoginWithToken(response.data.access_token)
+            const response = (await mfaTotp(mfaToken.value, totpCode.value)) as { data: SessionResponse }
+            finishLogin(response.data)
         } catch (error) {
             const data = extractErrorData(error)
             showError(data.code || 'totp_invalid')
@@ -591,8 +591,8 @@
             return
         }
         try {
-            const response = (await mfaTotpEnroll(enrollToken.value, totpCode.value)) as { data: { access_token: string } }
-            finishLoginWithToken(response.data.access_token)
+            const response = (await mfaTotpEnroll(enrollToken.value, totpCode.value)) as { data: SessionResponse }
+            finishLogin(response.data)
         } catch (error) {
             const data = extractErrorData(error)
             showError(data.code || 'totp_invalid')
@@ -604,7 +604,7 @@
      * Satisfy a forced enrollment by registering a passkey instead of TOTP.
      *
      * Registering the passkey *is* the second factor - the authenticator has just
-     * verified the user - so the backend answers with the access token and the login
+     * verified the user - so the backend answers with the new session and the login
      * completes here, with no further code to type.
      */
     const handleEnrollPasskey = async (): Promise<void> => {
@@ -617,8 +617,8 @@
                 beginResponse.data.challenge_id,
                 credential,
                 t('login.enroll_passkey_name')
-            )) as { data: { access_token: string } }
-            finishLoginWithToken(finishResponse.data.access_token)
+            )) as { data: SessionResponse }
+            finishLogin(finishResponse.data)
         } catch (error) {
             console.error('[Login] Passkey enrollment error:', error)
             showError(extractErrorData(error).code)
@@ -631,9 +631,9 @@
             const beginResponse = (await mfaWebauthnBegin(mfaToken.value)) as { data: { options: never; challenge_id: string } }
             const assertion = await startAuthentication({ optionsJSON: beginResponse.data.options })
             const finishResponse = (await mfaWebauthnFinish(mfaToken.value, beginResponse.data.challenge_id, assertion)) as {
-                data: { access_token: string }
+                data: SessionResponse
             }
-            finishLoginWithToken(finishResponse.data.access_token)
+            finishLogin(finishResponse.data)
         } catch (error) {
             console.error('[Login] Passkey MFA error:', error)
             showError(extractErrorData(error).code)
@@ -653,10 +653,8 @@
         try {
             const beginResponse = (await passkeyLoginBegin()) as { data: { options: never; challenge_id: string } }
             const assertion = await startAuthentication({ optionsJSON: beginResponse.data.options })
-            const finishResponse = (await passkeyLoginFinish(beginResponse.data.challenge_id, assertion)) as {
-                data: { access_token: string }
-            }
-            finishLoginWithToken(finishResponse.data.access_token)
+            const finishResponse = (await passkeyLoginFinish(beginResponse.data.challenge_id, assertion)) as { data: SessionResponse }
+            finishLogin(finishResponse.data)
         } catch (error) {
             if (await applyLoginVerdict(extractErrorData(error))) {
                 return
@@ -687,14 +685,14 @@
 
     /**
      * Redeem the opaque, HttpOnly handle left after an OIDC/OAuth2/SAML login.
-     * The returned verdict uses the same access-token/MFA/enrollment payloads as
+     * The returned verdict uses the same session/MFA/enrollment payloads as
      * form login; no credential or scoped token is exposed through document.cookie.
      */
     const redeemRedirectLoginState = async (): Promise<boolean> => {
         try {
             // 204 (nothing to redeem) is the normal answer on a plain visit to
             // /login and carries an empty body, so the verdict falls through.
-            const response = (await redeemRedirectLogin()) as { data?: LoginErrorResponse & { access_token?: string } }
+            const response = (await redeemRedirectLogin()) as { data?: LoginErrorResponse & Partial<SessionResponse> }
             if (await applyLoginVerdict(response.data || {})) {
                 return true
             }

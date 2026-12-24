@@ -101,16 +101,6 @@ def test_a_token_without_the_credential_is_refused(app: Flask, account: SimpleNa
     assert _get(app, "/me", _token(app, account, cred=None)).status_code == HTTPStatus.UNAUTHORIZED
 
 
-def test_decoding_a_token_for_sse_or_previews_checks_it_too(app: Flask, account: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(auth_manager.Config, "JWT_SECRET_KEY", SECRET)
-    token = _token(app, account)
-    assert auth_manager.decode_user_from_jwt(token) is account
-
-    account.password = "hash-2"
-
-    assert auth_manager.decode_user_from_jwt(token) is None
-
-
 def test_changing_one_s_own_password_hands_back_a_new_token(account: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
     issued: list = []
 
@@ -120,6 +110,7 @@ def test_changing_one_s_own_password_hands_back_a_new_token(account: SimpleNames
 
     monkeypatch.setattr(base_authenticator.BaseAuthenticator, "generate_jwt", staticmethod(generate_jwt))
     monkeypatch.setattr(config_api, "get_jwt", lambda: {"auth_time": 1700000000, "sid": "session-1"})
+    monkeypatch.setattr(config_api.session_cookie, "in_use", lambda: False)  # see test_session_cookie.py for a browser
     before = session_credential(account)
 
     monkeypatch.setattr(config_api, "get_user_from_jwt", lambda: account)

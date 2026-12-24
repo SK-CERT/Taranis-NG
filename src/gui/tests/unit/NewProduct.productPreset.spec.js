@@ -343,7 +343,7 @@ describe('NewProduct product presets', () => {
         await items[2].trigger('click')
         await flushPromises()
 
-        expect(previewProduct).toHaveBeenCalledWith(expect.objectContaining({ product_preset_id: 3 }), false, '', 4, null)
+        expect(previewProduct).toHaveBeenCalledWith(expect.objectContaining({ product_preset_id: 3 }), false, 4, null)
     })
 
     it('shows a plain preview button for a single format', async () => {

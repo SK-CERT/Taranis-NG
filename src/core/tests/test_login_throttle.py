@@ -2,16 +2,53 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 from managers import login_throttle
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+
+class _FakePipeline:
+    """A transaction in the making: reads at once, writes kept until it is executed."""
+
+    def __init__(self, redis: _FakeRedis) -> None:
+        self.redis = redis
+        self.writes: list[tuple[str, str, int]] = []
+
+    def get(self, key: str) -> str | None:
+        return self.redis.get(key)
+
+    def multi(self) -> None:
+        """From here on commands are queued; ``set`` below always is."""
+
+    def set(self, key: str, value: str, ex: int = 0) -> None:
+        self.writes.append((key, value, ex))
+
 
 class _FakeRedis:
-    """Just enough Redis: get/set(TTL)/delete keyed by string."""
+    """Just enough Redis: get/set(TTL)/delete keyed by string, and a transaction watching its keys."""
 
     def __init__(self) -> None:
         self.store: dict[str, str] = {}
         self.ttls: dict[str, int] = {}
+        # What other requests do between the reads and the writes of the next transactions.
+        self.meanwhile: list[Callable[[], None]] = []
+
+    def transaction(self, func: Callable[[_FakePipeline], None], *watches: str) -> None:
+        while True:
+            watched = [self.store.get(key) for key in watches]
+            pipe = _FakePipeline(self)
+            func(pipe)
+            if self.meanwhile:
+                self.meanwhile.pop()()
+            if [self.store.get(key) for key in watches] != watched:
+                continue  # a watched key changed: Redis refuses the writes, redis-py starts over
+            for key, value, ex in pipe.writes:
+                self.set(key, value, ex=ex)
+            return
 
     def get(self, key: str) -> str | None:
         return self.store.get(key)
@@ -45,15 +82,62 @@ def test_threshold_failure_locks_the_account() -> None:
     assert login_throttle.check_lock("alice") is False
 
 
+def test_failures_that_arrive_together_are_all_counted(fake_redis: _FakeRedis) -> None:
+    """Read and written separately, the counter kept one of the guesses that were sent in parallel."""
+    fake_redis.meanwhile = [lambda: login_throttle.register_failure("alice")] * (login_throttle.FAIL_THRESHOLD - 1)
+
+    login_throttle.register_failure("alice")
+
+    assert login_throttle._read("alice")[0] == login_throttle.FAIL_THRESHOLD
+    assert login_throttle.is_locked("alice") is True
+
+
+def test_a_burst_of_failures_locks_for_the_first_lockout_only(fake_redis: _FakeRedis, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Attempts sent in parallel all pass the gate; 14 wrong passwords at once locked their owner out for a day."""
+    clock = {"now": 1_000_000}
+    monkeypatch.setattr(login_throttle, "_now", lambda: clock["now"])
+    fake_redis.meanwhile = [lambda: login_throttle.register_failure("alice")] * 30
+
+    login_throttle.register_failure("alice")
+
+    locked_until = clock["now"] + login_throttle.LOCKOUT_SECONDS
+    assert login_throttle._read("alice") == (login_throttle.FAIL_THRESHOLD, clock["now"], locked_until)
+
+    # one that took longer to fail does not move the end of the lockout either
+    clock["now"] += login_throttle.LOCKOUT_SECONDS - 1
+    login_throttle.register_failure("alice")
+    assert login_throttle._read("alice")[2] == locked_until
+
+    # nor did the burst count towards the next one: a typo after the wait costs one step, not a day
+    clock["now"] = locked_until
+    assert login_throttle.check_lock("alice") is True
+    login_throttle.register_failure("alice")
+    assert login_throttle._read("alice")[2] == locked_until + login_throttle.LOCKOUT_SECONDS * login_throttle.LOCKOUT_MULTIPLIER
+
+
+def test_a_failure_during_a_lockout_is_not_logged_as_another_lockout(fake_redis: _FakeRedis, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Also when the lockout begins between the read and the write, and the count is done a second time."""
+    logged: list[str] = []
+    monkeypatch.setattr(login_throttle.logger, "warning", logged.append)
+    for _ in range(login_throttle.FAIL_THRESHOLD - 1):
+        login_throttle.register_failure("alice")
+    fake_redis.meanwhile = [lambda: login_throttle.register_failure("alice")]
+
+    login_throttle.register_failure("alice")
+
+    lockouts = [message for message in logged if message.startswith("Account locked")]
+    assert len(lockouts) == 1
+    assert lockouts[0].startswith(f"Account locked for {login_throttle.LOCKOUT_SECONDS}s after {login_throttle.FAIL_THRESHOLD} failed")
+
+
 @pytest.mark.usefixtures("fake_redis")
 def test_lockout_duration_grows_with_each_extra_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     """Escalation must survive the wait it imposes.
 
-    An attacker never gets to fail again *during* a lockout - the gate refuses
-    them before any credential check - so the only way to reach the sixth
-    failure is to wait the lockout out. A frozen clock therefore proves nothing:
-    it tests a state production cannot reach. This advances time exactly the way
-    an attacker would experience it.
+    The gate refuses an attempt made *during* a lockout before any credential
+    check, and one that was already under way is not counted, so the only way to
+    reach the sixth failure is to wait the lockout out. This advances time
+    exactly the way an attacker would experience it.
     """
     clock = {"now": 1_000_000}
     monkeypatch.setattr(login_throttle, "_now", lambda: clock["now"])

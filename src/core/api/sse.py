@@ -92,9 +92,9 @@ class SseResource(Resource):
     def get(self) -> Response | tuple[str, HTTPStatus]:
         """Get Response."""
         try:
-            # EventSource cannot send an Authorization header, so JWT info can only travel by cookie.
-            # We don't want to send it as a URL parameter for security reasons.
-            # JWT token is also big to fit in cookie, so we use JWT guid.
+            # EventSource cannot send a header, neither Authorization nor the session cookie's CSRF
+            # value, so the stream has a cookie of its own. It names the session the page opened
+            # with /sse-init; the token itself stays out of it, and out of the URL.
             jwt_id = request.cookies.get("jwt_id")
             api_key = request.headers.get("Authorization", "").replace("ApiKey ", "")
 

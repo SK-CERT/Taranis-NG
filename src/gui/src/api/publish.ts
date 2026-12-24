@@ -107,11 +107,10 @@ export function checkProductLanguage(product: unknown, language: string | null) 
 }
 
 /** Preview a product in one format of its product preset (the first when omitted), in `language`. */
-export function previewProduct(data, ctrl_key, jwt, product_format_id?: number, language: string | null = null) {
+export function previewProduct(data, ctrl_key, product_format_id?: number, language: string | null = null) {
     return ApiService.post('/publish/products/preview-ticket', {
         product: data,
         ctrl: ctrl_key,
-        jwt,
         product_format_id,
         language
     })

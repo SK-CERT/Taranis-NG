@@ -4,7 +4,16 @@ import { generateKeyPairSync } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { login, navigateToConfig, openDialog, saveDialog, generateTestName, findRowByName, activePanel } from '../helpers/test-helpers'
+import {
+    login,
+    navigateToConfig,
+    openDialog,
+    saveDialog,
+    generateTestName,
+    findRowByName,
+    activePanel,
+    sessionHeaders
+} from '../helpers/test-helpers'
 
 /**
  * Login Methods (identity providers) E2E Tests.
@@ -162,8 +171,8 @@ test.describe('Login Methods', () => {
         await expect(row).toContainText('OpenID Connect')
 
         // The secret must never come back to the browser: the list API only reports has_secret.
-        const listResponse = await page.request.get(`${CORE_API}/config/auth-providers?search=${encodeURIComponent(name)}`, {
-            headers: { Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem('ACCESS_TOKEN'))}` }
+        const listResponse = await page.request.get(`/api/v1/config/auth-providers?search=${encodeURIComponent(name)}`, {
+            headers: await sessionHeaders(page)
         })
         const body = await listResponse.json()
         const created = body.items.find((item) => item.name === name)
@@ -268,9 +277,8 @@ test.describe('Login Methods', () => {
         await expect(row).toContainText('SAML 2.0')
 
         // the SP publishes metadata an identity provider can register
-        const token = await page.evaluate(() => localStorage.getItem('ACCESS_TOKEN'))
-        const listResponse = await page.request.get(`${CORE_API}/config/auth-providers?search=${encodeURIComponent(name)}`, {
-            headers: { Authorization: `Bearer ${token}` }
+        const listResponse = await page.request.get(`/api/v1/config/auth-providers?search=${encodeURIComponent(name)}`, {
+            headers: await sessionHeaders(page)
         })
         const created = (await listResponse.json()).items.find((item) => item.name === name)
 

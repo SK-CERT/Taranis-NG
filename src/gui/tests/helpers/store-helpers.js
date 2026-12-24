@@ -13,7 +13,7 @@ import { createPinia, setActivePinia } from 'pinia'
  * @returns {{ store: ReturnType<useStore>, pinia: Pinia }}
  *
  * @example
- *   const { store } = createTestStore(useAuthStore, { jwt: 'tok' })
+ *   const { store } = createTestStore(useAuthStore, { loginMethodsLoaded: true })
  */
 export function createTestStore(useStore, initialState = {}) {
     const pinia = createPinia()

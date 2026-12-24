@@ -1,0 +1,458 @@
+{
+ "dataType": "CVE_RECORD",
+ "dataVersion": "5.2",
+ "cveMetadata": {
+  "cveId": "CVE-2026-111497",
+  "assignerOrgId": "14ed7db2-1595-443d-9d34-6215bf890778",
+  "state": "PUBLISHED",
+  "assignerShortName": "Google",
+  "dateReserved": "2026-10-16T09:58:17.790Z",
+  "datePublished": "2026-10-22T13:35:41.975Z",
+  "dateUpdated": "2026-11-06T15:39:57.176Z"
+ },
+ "containers": {
+  "cna": {
+   "providerMetadata": {
+    "orgId": "14ed7db2-1595-443d-9d34-6215bf890778",
+    "shortName": "Google",
+    "dateUpdated": "2026-10-27T14:58:42.704Z"
+   },
+   "title": "Out-of-Bounds Write in Google Brotli Decoder",
+   "datePublic": "2026-02-27T07:50:00.000Z",
+   "problemTypes": [
+    {
+     "descriptions": [
+      {
+       "lang": "en",
+       "cweId": "CWE-787",
+       "description": "CWE-787 Out-of-bounds Write",
+       "type": "CWE"
+      }
+     ]
+    },
+    {
+     "descriptions": [
+      {
+       "lang": "en",
+       "cweId": "CWE-252",
+       "description": "CWE-252 Unchecked Return Value",
+       "type": "CWE"
+      }
+     ]
+    }
+   ],
+   "impacts": [
+    {
+     "capecId": "CAPEC-100",
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "CAPEC-100 Overflow Buffers"
+      }
+     ]
+    }
+   ],
+   "affected": [
+    {
+     "vendor": "Google",
+     "product": "Brotli",
+     "packageName": "github.com/google/brotli",
+     "repo": "https://github.com/google/brotli",
+     "versions": [
+      {
+       "status": "affected",
+       "version": "1.0.3",
+       "lessThan": "1.0.10",
+       "versionType": "semver"
+      },
+      {
+       "status": "affected",
+       "version": "1.1.0",
+       "lessThan": "1.1.1",
+       "versionType": "semver"
+      },
+      {
+       "status": "affected",
+       "version": "1.2.0",
+       "lessThan": "1.2.1",
+       "versionType": "semver"
+      }
+     ],
+     "defaultStatus": "unaffected"
+    }
+   ],
+   "descriptions": [
+    {
+     "lang": "en",
+     "value": "A buffer overflow vulnerability in the Brotli decoder (c/dec/decode.c) in Google Brotli versions 1.0.3 through 1.2.0 on all platforms allows a remote unauthenticated attacker to corrupt adjacent decoder state memory, disclose sensitive memory contents, cause a denial of service, or potentially execute arbitrary code using a crafted Brotli-compressed stream.\n\n\n\n\n\nUsers need to update any Brotli libraries or binaries between 1.0.3 through 1.2.0 to the latest available version: 1.0.10 or 1.1.1 or 1.2.1."
+    }
+   ],
+   "references": [
+    {
+     "url": "https://nodejs.org/en/blog/vulnerability/october-2026-security-releases#nodejs-brotli-decoder-out-of-bounds-write-permits-remote-code-execution-cve-2026-111497---high",
+     "tags": [
+      "patch"
+     ]
+    },
+    {
+     "url": "https://github.com/example/brotli/releases/tag/v1.2.7",
+     "tags": [
+      "release-notes",
+      "third-party-advisory"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "format": "CVSS",
+     "scenarios": [
+      {
+       "lang": "en",
+       "value": "GENERAL"
+      }
+     ],
+     "cvssV4_0": {
+      "attackVector": "NETWORK",
+      "attackComplexity": "LOW",
+      "attackRequirements": "PRESENT",
+      "privilegesRequired": "NONE",
+      "userInteraction": "NONE",
+      "vulnConfidentialityImpact": "HIGH",
+      "subConfidentialityImpact": "NONE",
+      "vulnIntegrityImpact": "HIGH",
+      "subIntegrityImpact": "NONE",
+      "vulnAvailabilityImpact": "HIGH",
+      "subAvailabilityImpact": "NONE",
+      "exploitMaturity": "NOT_DEFINED",
+      "Safety": "NOT_DEFINED",
+      "Automatable": "NOT_DEFINED",
+      "Recovery": "NOT_DEFINED",
+      "valueDensity": "NOT_DEFINED",
+      "vulnerabilityResponseEffort": "NOT_DEFINED",
+      "providerUrgency": "NOT_DEFINED",
+      "version": "4.0",
+      "baseSeverity": "CRITICAL",
+      "baseScore": 9.2,
+      "vectorString": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+     }
+    }
+   ],
+   "solutions": [
+    {
+     "lang": "en",
+     "value": "Update any Brotli libraries or binaries between 1.0.3 through 1.2.0 to the latest available version: 1.0.10 or 1.1.1 or 1.2.1."
+    }
+   ],
+   "credits": [
+    {
+     "lang": "en",
+     "value": "Example Researcher and Example Analyst",
+     "type": "finder"
+    }
+   ],
+   "source": {
+    "discovery": "EXTERNAL"
+   },
+   "x_gcve": [
+    {
+     "vulnId": "CVE-2026-111497",
+     "recordType": "advisory"
+    }
+   ]
+  },
+  "adp": [
+   {
+    "metrics": [
+     {
+      "other": {
+       "type": "ssvc",
+       "content": {
+        "timestamp": "2026-10-23T00:00:00+00:00",
+        "options": [
+         {
+          "Exploitation": "active"
+         },
+         {
+          "Automatable": "no"
+         },
+         {
+          "Technical Impact": "total"
+         }
+        ],
+        "role": "CISA Coordinator",
+        "version": "2.0.3",
+        "id": "CVE-2026-111497"
+       }
+      }
+     }
+    ],
+    "references": [
+     {
+      "url": "https://ellio.tech/en/blog/node2shell-cve-2026-111497-rce-on-stock-nodejs-builds/",
+      "tags": [
+       "third-party-advisory"
+      ]
+     },
+     {
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-111497",
+      "tags": [
+       "government-resource"
+      ]
+     }
+    ],
+    "title": "CISA ADP Vulnrichment",
+    "providerMetadata": {
+     "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+     "shortName": "CISA-ADP",
+     "dateUpdated": "2026-10-28T03:55:48.896Z"
+    }
+   },
+   {
+    "providerMetadata": {
+     "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+     "shortName": "CVE",
+     "dateUpdated": "2026-11-03T21:05:46.791Z"
+    },
+    "references": [
+     {
+      "url": "https://github.com/advisories/GHSA-9v8h-qqgm-4m35"
+     },
+     {
+      "url": "http://www.openwall.com/lists/oss-security/2026/10/23/25"
+     }
+    ],
+    "title": "CVE Program Container",
+    "x_generator": {
+     "engine": "ADPogram 0.0.1"
+    }
+   },
+   {
+    "x_adpType": "supplier",
+    "providerMetadata": {
+     "orgId": "0b142b55-0307-4c5a-b3c9-f314f3fb7c5e",
+     "shortName": "siemens-SADP",
+     "dateUpdated": "2026-11-06T15:39:57.176Z"
+    },
+    "affected": [
+     {
+      "vendor": "Siemens",
+      "product": "Cloud Connector Configurator",
+      "versions": [
+       {
+        "status": "affected",
+        "version": "0",
+        "lessThan": "V1.24.3",
+        "versionType": "custom"
+       }
+      ],
+      "defaultStatus": "unknown"
+     },
+     {
+      "vendor": "Siemens",
+      "product": "Common Configurator (CC on IEM)",
+      "versions": [
+       {
+        "status": "affected",
+        "version": "0",
+        "lessThan": "*",
+        "versionType": "custom"
+       }
+      ],
+      "defaultStatus": "unknown"
+     }
+    ],
+    "references": [
+     {
+      "url": "https://cert-portal.siemens.com/productcert/html/ssa-898633.html"
+     },
+     {
+      "url": "https://cert-portal.siemens.com/productcert/html/ssa-443410.html"
+     }
+    ]
+   }
+  ]
+ },
+ "vulnerability-lookup:meta": {
+  "epss": {
+   "cve": "CVE-2026-111497",
+   "date": "2026-11-06",
+   "epss": "0.82641",
+   "percentile": "0.99669"
+  },
+  "microsoft_vex": {
+   "current_release_date": "2026-10-26T07:00:00.000Z",
+   "cve": "CVE-2026-111497",
+   "id": "msrc_CVE-2026-111497",
+   "initial_release_date": "2026-10-25T07:00:00.000Z",
+   "product_status:fixed": "21",
+   "product_status:known_affected": "21",
+   "source": "Microsoft CSAF VEX",
+   "status": "final",
+   "title": "Google: CVE-2026-111497 Buffer overflow vulnerability in the Brotli decoder",
+   "url": "https://msrc.microsoft.com/csaf/vex/2026/msrc_cve-2026-111497.json",
+   "version": "2"
+  },
+  "redhat_vex": {
+   "aggregate_severity": "Important",
+   "current_release_date": "2026-11-06T22:11:27+00:00",
+   "cve": "CVE-2026-111497",
+   "id": "CVE-2026-111497",
+   "initial_release_date": "2026-10-22T13:35:41.975000+00:00",
+   "product_status:fixed": "1682",
+   "product_status:known_affected": "21",
+   "product_status:known_not_affected": "2501",
+   "source": "Red Hat CSAF VEX",
+   "status": "final",
+   "title": "brotli: Out-of-Bounds Write in Google Brotli Decoder",
+   "url": "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-111497.json",
+   "version": "3"
+  },
+  "nvd": {
+   "cve": {
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "cve-coordination@google.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "vectorString": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+        "baseScore": 9.2,
+        "baseSeverity": "CRITICAL",
+        "attackVector": "NETWORK",
+        "attackComplexity": "LOW",
+        "attackRequirements": "PRESENT",
+        "privilegesRequired": "NONE",
+        "userInteraction": "NONE",
+        "vulnConfidentialityImpact": "HIGH",
+        "vulnIntegrityImpact": "HIGH",
+        "vulnAvailabilityImpact": "HIGH",
+        "subConfidentialityImpact": "NONE",
+        "subIntegrityImpact": "NONE",
+        "subAvailabilityImpact": "NONE",
+        "exploitMaturity": "NOT_DEFINED",
+        "confidentialityRequirement": "NOT_DEFINED",
+        "integrityRequirement": "NOT_DEFINED",
+        "availabilityRequirement": "NOT_DEFINED",
+        "modifiedAttackVector": "NOT_DEFINED",
+        "modifiedAttackComplexity": "NOT_DEFINED",
+        "modifiedAttackRequirements": "NOT_DEFINED",
+        "modifiedPrivilegesRequired": "NOT_DEFINED",
+        "modifiedUserInteraction": "NOT_DEFINED",
+        "modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+        "modifiedVulnIntegrityImpact": "NOT_DEFINED",
+        "modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+        "modifiedSubConfidentialityImpact": "NOT_DEFINED",
+        "modifiedSubIntegrityImpact": "NOT_DEFINED",
+        "modifiedSubAvailabilityImpact": "NOT_DEFINED",
+        "Safety": "NOT_DEFINED",
+        "Automatable": "NOT_DEFINED",
+        "Recovery": "NOT_DEFINED",
+        "valueDensity": "NOT_DEFINED",
+        "vulnerabilityResponseEffort": "NOT_DEFINED",
+        "providerUrgency": "NOT_DEFINED"
+       }
+      }
+     ],
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "baseScore": 9.8,
+        "baseSeverity": "CRITICAL",
+        "attackVector": "NETWORK",
+        "attackComplexity": "LOW",
+        "privilegesRequired": "NONE",
+        "userInteraction": "NONE",
+        "scope": "UNCHANGED",
+        "confidentialityImpact": "HIGH",
+        "integrityImpact": "HIGH",
+        "availabilityImpact": "HIGH"
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 5.9
+      }
+     ],
+     "ssvcV203": [
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "ssvcData": {
+        "timestamp": "2026-10-23T00:00:00+00:00",
+        "id": "CVE-2026-111497",
+        "options": [
+         {
+          "exploitation": "active"
+         },
+         {
+          "automatable": "no"
+         },
+         {
+          "technicalImpact": "total"
+         }
+        ],
+        "role": "CISA Coordinator",
+        "version": "2.0.3"
+       }
+      }
+     ]
+    },
+    "weaknesses": [
+     {
+      "source": "cve-coordination@google.com",
+      "type": "Secondary",
+      "description": [
+       {
+        "lang": "en",
+        "value": "CWE-252"
+       },
+       {
+        "lang": "en",
+        "value": "CWE-787"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "vulnrichment": {
+   "containers": {
+    "adp": [
+     {
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2026-10-22T19:00:18.440Z"
+      },
+      "metrics": [
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "id": "CVE-2026-111497",
+          "role": "CISA Coordinator",
+          "options": [
+           {
+            "Exploitation": "none"
+           },
+           {
+            "Automatable": "no"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "version": "2.0.3",
+          "timestamp": "2026-10-24T03:55:17.316095Z"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

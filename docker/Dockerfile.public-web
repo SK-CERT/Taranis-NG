@@ -9,7 +9,7 @@
 # ../shared for local development. In the image that path does not exist (it would be
 # /shared), and current uv honours the table in `uv pip install .` too, so the install
 # below passes --no-sources and takes the wheel built here via --find-links instead.
-FROM python:3.14-alpine3.24 AS build_shared
+FROM python:3.15-alpine3.24 AS build_shared
 
 WORKDIR /build_shared/
 
@@ -18,7 +18,7 @@ COPY ./src/shared/. .
 RUN uv build
 
 
-FROM python:3.14-alpine3.24 AS production
+FROM python:3.15-alpine3.24 AS production
 
 ARG HTTP_PROXY=""
 ARG HTTPS_PROXY=""

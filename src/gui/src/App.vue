@@ -47,7 +47,9 @@
     import { useI18n } from 'vue-i18n'
     import { useLocale, useTheme } from 'vuetify'
     import { useRouter } from 'vue-router'
+    import { cancelPendingLogout } from '@/api/auth'
     import { SESSION_INVALID_EVENT } from '@/services/api_service'
+    import { onSessionMessage, type SessionMessage } from '@/services/session_channel'
     import { useAuthStore } from '@/stores/auth'
     import { useUserStore } from '@/stores/user'
     import { useSettingsStore } from '@/stores/settings'
@@ -195,6 +197,10 @@
             window.dispatchEvent(new CustomEvent('news-items-updated', { detail: data }))
         })
 
+        subscribe('gcve-items-updated', (data) => {
+            window.dispatchEvent(new CustomEvent('gcve-items-updated', { detail: data }))
+        })
+
         subscribe('report-items-updated', (data) => {
             // console.log('[SSE] Report items updated:', data)
             window.dispatchEvent(new CustomEvent('report-items-updated', { detail: data }))
@@ -248,9 +254,44 @@
      * end it here too instead of leaving a page where every call fails.
      */
     const handleSessionInvalid = (): void => {
-        if (!authStore.jwt) return
+        if (!authStore.hasSession) return
         authStore.clearSession()
         navigateToLogin()
+    }
+
+    /**
+     * Another tab signed out, or signed in as somebody else. Everything on this page was loaded for
+     * the earlier user, so for a new one it starts over.
+     */
+    const handleSessionMessage = (message: SessionMessage): void => {
+        // The tabs share the cookies, so a late answer to this tab's sign-out would delete the new ones.
+        if (message.type === 'signed-in') cancelPendingLogout()
+        if (!authStore.hasSession) return
+        if (message.type === 'signed-out') {
+            authStore.clearSession()
+            navigateToLogin()
+        } else if (message.userId !== userStore.userId) {
+            window.location.reload()
+        }
+    }
+    let stopListening: (() => void) | null = null
+
+    /**
+     * This page's session ran out by its own clock. While it slept, another tab may have renewed the
+     * session they share: then it goes on, and signing out here would have ended it for both.
+     */
+    const handleSessionExpired = async (): Promise<void> => {
+        const userId = userStore.userId
+        if (!(await authStore.restoreSession())) {
+            console.log('[App] Session expired')
+            handleSessionInvalid()
+        } else if (userStore.userId !== userId) {
+            window.location.reload()
+        } else {
+            await reconnect().catch(() => {
+                console.info('[App] SSE reconnect failed - real-time updates disabled')
+            })
+        }
     }
 
     /**
@@ -280,13 +321,8 @@
                             navigateToLogin(expired ? 'session_expired' : undefined)
                         })
                 }
-            } else if (authStore.jwt) {
-                console.log('[App] Token expired, logging out...')
-                const logoutRequest = authStore.logout()
-                navigateToLogin()
-                logoutRequest.catch((error) => {
-                    console.error('[App] Logout after token expiry failed:', error)
-                })
+            } else if (authStore.hasSession) {
+                void handleSessionExpired()
             }
         }, 5000)
     }
@@ -295,18 +331,10 @@
      * Component mount
      */
     onMounted(async () => {
+        stopListening = onSessionMessage(handleSessionMessage)
+
         console.log('[App] API:', import.meta.env.VITE_APP_TARANIS_NG_CORE_API)
         console.log('[App] SSE:', import.meta.env.VITE_APP_TARANIS_NG_CORE_SSE)
-
-        // Initialize from the stored token.
-        if (authStore.jwt && !userStore.user.id) {
-            // Token exists but user data not loaded - restore from JWT
-            const userData = authStore.getUserData
-            if (userData) {
-                userStore.setUser(userData)
-                console.log('[App] Restored user session from stored token')
-            }
-        }
 
         if (isAuthenticated()) {
             await initializeAuthenticatedSession()
@@ -337,6 +365,7 @@
         window.removeEventListener('logged-out', handleLoggedOut)
         window.removeEventListener('nav-clicked', handleNavClicked)
         window.removeEventListener(SESSION_INVALID_EVENT, handleSessionInvalid)
+        stopListening?.()
     })
 </script>
 

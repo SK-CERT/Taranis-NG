@@ -11,8 +11,8 @@ The GUI repeats the check (``components/common/api-keys/apiKeys.ts``); keep the 
 
 The address checked is ``request.remote_addr``. ProxyFix (``app.py``) has rewritten it from the
 ``X-Forwarded-For`` entries of the ``TRUSTED_PROXY_HOPS`` trusted proxies, so a client cannot
-choose it. ``log_manager.resolve_ip_address()`` is not usable here: it returns the leftmost
-``X-Forwarded-For`` entry, which the client sends itself.
+choose it. Never read the header itself: behind a proxy that appends to it, its leftmost entry is
+what the client sent. The activity log records the same address (:func:`client_ip`).
 """
 
 from __future__ import annotations

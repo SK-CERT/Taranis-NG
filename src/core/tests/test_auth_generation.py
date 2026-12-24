@@ -223,16 +223,3 @@ def test_refresh_cannot_resurrect_a_stale_token(
     assert len(issued) == 1
     with app.app_context():
         assert decode_token(current_response.get_json()["access_token"])[auth_manager.AUTH_GENERATION_CLAIM] == 3
-
-
-@pytest.mark.parametrize("payload", [{"sub": "alice"}, {"sub": "alice", "auth_generation": 1}])
-def test_manual_session_jwt_consumers_also_reject_missing_or_stale_generation(
-    monkeypatch: pytest.MonkeyPatch,
-    payload: dict,
-) -> None:
-    monkeypatch.setattr(auth_manager.jwt, "decode", lambda *_args, **_kwargs: payload)
-    monkeypatch.setattr(SecuritySettings, "get_auth_generation", lambda: 2)
-    monkeypatch.setattr(auth_manager, "_find_active_user", lambda _username: pytest.fail("stale token reached user lookup"))
-    monkeypatch.setattr(auth_manager.log_manager, "store_auth_error_activity", lambda *_args: None)
-
-    assert auth_manager.decode_user_from_jwt("encoded-token") is None

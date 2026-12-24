@@ -12,7 +12,7 @@ import os
 from http import HTTPStatus
 
 import requests
-from auth import oauth2_authenticator, saml_authenticator, saml_federation, saml_metadata
+from auth import oauth2_authenticator, saml_authenticator, saml_federation, saml_metadata, session_cookie
 from auth import url_guard as saml_url_guard
 from auth.base_authenticator import AUTH_TIME_CLAIM, SESSION_ID_CLAIM, BaseAuthenticator, session_credential
 from flask import Response, request, send_file
@@ -1684,7 +1684,7 @@ class UsersResource(Resource):
         return None
 
 
-def _own_session_renewed(target: user.User | None, credential_before: str | None) -> tuple[dict, HTTPStatus] | None:
+def _own_session_renewed(target: user.User | None, credential_before: str | None) -> Response | tuple[dict, HTTPStatus] | None:
     """A fresh token when someone changed their own password or username.
 
     Such a change ends every session of the account (the token's credential no longer matches),
@@ -1695,8 +1695,8 @@ def _own_session_renewed(target: user.User | None, credential_before: str | None
         credential_before (str | None): Its session credential before the edit.
 
     Returns:
-        (dict, HTTPStatus) | None: ``{"access_token": ...}`` for the editor's own changed
-            account, None otherwise.
+        Response | (dict, HTTPStatus) | None: The new token for the editor's own changed account,
+            in the session cookie when the request came with it; None otherwise.
     """
     # An API key has no session to renew; it keeps working (it is not tied to the password).
     if auth_manager.uses_api_key():
@@ -1715,7 +1715,7 @@ def _own_session_renewed(target: user.User | None, credential_before: str | None
     )
     # The change is saved either way. A session too close to its maximum length gets no new
     # token: the save still answers as a success, and the next request signs the person out.
-    return renewed if renewed[1] == HTTPStatus.OK else None
+    return session_cookie.hand_over(renewed, as_cookie=session_cookie.in_use()) if renewed[1] == HTTPStatus.OK else None
 
 
 def _notify_password_change(target: user.User | None, password_before: str | None) -> None:
@@ -1731,7 +1731,7 @@ class UserResource(Resource):
     """User API endpoint."""
 
     @auth_required("CONFIG_USER_UPDATE")
-    def put(self, user_id: int) -> tuple[dict, HTTPStatus] | None:
+    def put(self, user_id: int) -> Response | tuple[dict, HTTPStatus] | None:
         """Update a user.
 
         Args:
@@ -2013,7 +2013,7 @@ class ExternalUserResource(Resource):
     """External user API endpoint."""
 
     @auth_required("MY_ASSETS_CONFIG")
-    def put(self, user_id: int) -> tuple[dict, HTTPStatus] | None:
+    def put(self, user_id: int) -> Response | tuple[dict, HTTPStatus] | None:
         """Update an external user.
 
         Args:
