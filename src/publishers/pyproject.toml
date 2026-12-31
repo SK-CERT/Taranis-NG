@@ -15,7 +15,7 @@ dependencies = [
     "marshmallow==4.4.0",
     "mastodon.py==2.4.0",
     "paramiko==5.1.0",
-    "python-dotenv==1.2.4",
+    "python-dotenv==1.2.5",
     "requests==2.34.2",
     "urllib3==2.8.1",
     "pymisp==3.0.0",
