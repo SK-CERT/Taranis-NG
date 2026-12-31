@@ -12,6 +12,7 @@ __all__ = [
     "collectors_node",
     "cve_assignment",
     "cve_services_account",
+    "gcve",
     "gcve_assignment",
     "log_record",
     "news_item",

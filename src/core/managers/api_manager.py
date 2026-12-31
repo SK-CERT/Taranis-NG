@@ -11,6 +11,7 @@ from api import (
     collectors,
     config,
     dashboard,
+    gcve,
     isalive,
     notifications,
     organization_gcve,
@@ -170,3 +171,4 @@ def initialize(app: object) -> None:
     traefik.initialize(api)
     notifications.initialize(api)
     organization_gcve.initialize(api)
+    gcve.initialize(api)

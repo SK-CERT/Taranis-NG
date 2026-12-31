@@ -1,0 +1,112 @@
+{
+ "schema_version": "1.7.0",
+ "id": "ALSA-2026:95618",
+ "summary": "Moderate: glibc security update",
+ "affected": [
+  {
+   "package": {
+    "ecosystem": "AlmaLinux:9",
+    "name": "glibc"
+   },
+   "ranges": [
+    {
+     "type": "ECOSYSTEM",
+     "events": [
+      {
+       "introduced": "0"
+      },
+      {
+       "fixed": "2.34-284.el9_8.4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "package": {
+    "ecosystem": "AlmaLinux:9",
+    "name": "glibc-all-langpacks"
+   },
+   "ranges": [
+    {
+     "type": "ECOSYSTEM",
+     "events": [
+      {
+       "introduced": "0"
+      },
+      {
+       "fixed": "2.34-284.el9_8.4"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "upstream": [
+  "CVE-2026-8674",
+  "CVE-2026-86805",
+  "CVE-2026-89092",
+  "CVE-2026-95818"
+ ],
+ "related": [
+  "CVE-2026-8674",
+  "CVE-2026-86805",
+  "CVE-2026-89092",
+  "CVE-2026-95818"
+ ],
+ "published": "2026-11-05T00:00:00Z",
+ "modified": "2026-11-06T09:40:01Z",
+ "details": "The glibc packages provide the standard C libraries (libc), POSIX thread libraries (libpthread), standard math libraries (libm), and the name service cache daemon (nscd) used by multiple programs on the system. Without these libraries, the Linux system cannot function correctly.  \n\nSecurity Fix(es):  \n\n  * glibc: nscd stack overflow leads to degraded DNS resolution (CVE-2026-89092)\n  * glibc: glibc DNS stub resolver: Denial of Service via long search domain in configuration (CVE-2026-8674)\n  * glibc: glibc: Privilege escalation and arbitrary code execution via TOCTOU race condition in dynamic loader (CVE-2026-86805)\n  * glibc: glibc: Local attacker can cause denial of service and information disclosure via stack-based buffer overflow. (CVE-2026-95818)\n\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.\n",
+ "references": [
+  {
+   "url": "https://access.redhat.com/errata/RHSA-2026:95618",
+   "type": "ADVISORY"
+  },
+  {
+   "url": "https://access.redhat.com/security/cve/CVE-2026-8674",
+   "type": "REPORT"
+  },
+  {
+   "url": "https://access.redhat.com/security/cve/CVE-2026-86805",
+   "type": "REPORT"
+  },
+  {
+   "url": "https://access.redhat.com/security/cve/CVE-2026-89092",
+   "type": "REPORT"
+  },
+  {
+   "url": "https://access.redhat.com/security/cve/CVE-2026-95818",
+   "type": "REPORT"
+  },
+  {
+   "url": "https://bugzilla.redhat.com/2531725",
+   "type": "REPORT"
+  },
+  {
+   "url": "https://bugzilla.redhat.com/2536382",
+   "type": "REPORT"
+  },
+  {
+   "url": "https://bugzilla.redhat.com/2538209",
+   "type": "REPORT"
+  },
+  {
+   "url": "https://bugzilla.redhat.com/2538306",
+   "type": "REPORT"
+  },
+  {
+   "url": "https://errata.almalinux.org/9/ALSA-2026-95618.html",
+   "type": "ADVISORY"
+  }
+ ],
+ "containers": {
+  "cna": {
+   "x_gcve": [
+    {
+     "vulnId": "alsa-2026:95618",
+     "recordType": "advisory"
+    }
+   ]
+  }
+ }
+}

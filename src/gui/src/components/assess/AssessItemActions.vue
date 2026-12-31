@@ -10,7 +10,7 @@
             :href="safeItemLink"
             target="_blank"
             rel="noopener noreferrer"
-            :aria-label="t('assess.tooltip.open_source')"
+            :aria-label="openTitle || t('assess.tooltip.open_source')"
             :data-action="Action.OPEN"
             @click.stop
         >
@@ -19,7 +19,7 @@
             </v-icon>
             <v-tooltip
                 activator="parent"
-                :text="t('assess.tooltip.open_source')"
+                :text="openTitle || t('assess.tooltip.open_source')"
             />
         </v-btn>
 
@@ -43,25 +43,27 @@
             />
         </v-btn>
 
-        <!-- Create Report (Single Item Only) -->
-        <v-btn
-            v-if="showCreateReport && canCreateReport"
-            icon
-            :disabled="disabled"
-            :size="size"
-            :variant="variant"
-            :aria-label="t('assess.tooltip.analyze_item')"
-            :data-action="Action.CREATE_REPORT"
-            @click.stop="$emit('action', Action.CREATE_REPORT)"
-        >
-            <v-icon :size="iconSize">
-                {{ ICONS.ANALYZE }}
-            </v-icon>
+        <!-- Create Report (Single Item Only). A disabled button still shows its tooltip through
+             the wrapping span, which is what tells the user why it does nothing yet. -->
+        <span v-if="showCreateReport && canCreateReport">
+            <v-btn
+                icon
+                :disabled="disabled || createReportDisabled"
+                :size="size"
+                :variant="variant"
+                :aria-label="createReportTitle || t('assess.tooltip.analyze_item')"
+                :data-action="Action.CREATE_REPORT"
+                @click.stop="$emit('action', Action.CREATE_REPORT)"
+            >
+                <v-icon :size="iconSize">
+                    {{ ICONS.ANALYZE }}
+                </v-icon>
+            </v-btn>
             <v-tooltip
                 activator="parent"
-                :text="t('assess.tooltip.analyze_item')"
+                :text="createReportTitle || t('assess.tooltip.analyze_item')"
             />
-        </v-btn>
+        </span>
 
         <!-- Like -->
         <v-btn
@@ -171,7 +173,7 @@
 
         <!-- Delete -->
         <ActionButton
-            v-if="canDelete"
+            v-if="showDelete && canDelete"
             action="delete"
             :disabled="disabled"
             :size="size"
@@ -184,6 +186,7 @@
         <!-- Delete Confirmation Dialog. The dialog's own heading asks the question, so the
              message names the item the user is about to delete - as every other card does. -->
         <ConfirmationDialog
+            v-if="showDelete"
             v-model="showDeleteDialog"
             :message="itemTitle"
             max-width="600px"
@@ -238,6 +241,12 @@
             showCounts?: boolean
             showOpenLink?: boolean
             disabled?: boolean
+            // For items that live elsewhere (GCVE vulnerabilities): no delete, another open
+            // tooltip, and a create-report button that is shown but not wired up yet.
+            showDelete?: boolean
+            openTitle?: string
+            createReportDisabled?: boolean
+            createReportTitle?: string
         }>(),
         {
             size: 'small',
@@ -247,7 +256,9 @@
             showUngroup: false,
             showCounts: false,
             showOpenLink: true,
-            disabled: false
+            disabled: false,
+            showDelete: true,
+            createReportDisabled: false
         }
     )
 

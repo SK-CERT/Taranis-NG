@@ -1,0 +1,342 @@
+{
+ "containers": {
+  "cna": {
+   "affected": [
+    {
+     "defaultStatus": "unaffected",
+     "product": "Neo",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0400",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Neo 2",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0500",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "DJI Flip",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.1200",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Air 3",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.1600",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Air 3S",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.1400",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Avata 2",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0400",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Avata 360",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0300",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mavic 3",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.1400",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mavic 3 Classic",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0800",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mavic 3 Pro",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.01.0700",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mavic 4 Pro",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0500",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mini 2",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.07.0200",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mini 3",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0500",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mini 3 Pro",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0900",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mini 4 Pro",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.1100",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    },
+    {
+     "defaultStatus": "unaffected",
+     "product": "Mini 5 Pro",
+     "vendor": "DJI",
+     "versions": [
+      {
+       "lessThanOrEqual": "01.00.0600",
+       "status": "affected",
+       "version": "0",
+       "versionType": "semver"
+      }
+     ]
+    }
+   ],
+   "credits": [
+    {
+     "lang": "en",
+     "type": "finder",
+     "value": "Example Researcher"
+    },
+    {
+     "lang": "en",
+     "type": "finder",
+     "value": "Example Analyst"
+    },
+    {
+     "lang": "en",
+     "type": "finder",
+     "value": "Example Finder, Example Organization"
+    }
+   ],
+   "descriptions": [
+    {
+     "lang": "en",
+     "value": "DJI drones transmit DUML (DJI Universal Markup Language) protocol messages over BLE (Bluetooth Low Energy) without encryption. When a client attempts to connect to the drone over Wi-Fi, or when the drone is switched to QuickTransfer mode, the DJI Fly application exchanges DUML messages with the drone over BLE, including the Wi-Fi credentials. An attacker within BLE range can passively sniff this traffic and recover the credentials in cleartext, including the drone's Wi-Fi PSK, SSID, and trusted identifier UUID. Obtaining these credentials allows the attacker to join the drone's internal Wi-Fi network, interact with network services exposed by the drone, and decrypt Wi-Fi traffic exchanged between the drone and the legitimate user.\n\n* An attacker within BLE range recovers the Wi-Fi SSID and PSK in cleartext, and can then join the drone's network \n* The same capture also exposes the session UUID identifier, which is the only thing the drone uses to tell a trusted client from an unknown one, so the attacker can replay it and skip the physical confirmation of new connected devices.\n* The credentials do not change between sessions unless the operator manually resets the Wi-Fi settings, so one capture stays valid indefinitely\n* The attack is fully passive, with nothing transmitted and no connection made, so neither the operator nor the drone has any indication the session was observed\n* A BLE sniffer and presence during one normal DJI Fly connection are needed\n\nAffected models are DJI Neo until 01.00.0400, DJI Neo 2 until 01.00.0500, DJI Flip until 01.00.1200, DJI Air 3 until 01.00.1600, DJI Air 3S until 01.00.1400, DJI Avata 2 until 01.00.0400, DJI Avata 360 until 01.00.0300, DJI Mavic 3 until 01.00.1400, DJI Mavic 3 Classic until 01.00.0800, DJI Mavic 3 Pro until 01.01.0700, DJI Mavic 4 Pro until 01.00.0500, DJI Mini 2 until 01.07.0200, DJI Mini 3 until 01.00.0500, DJI Mini 3 Pro until 01.00.0900, DJI Mini 4 Pro until 01.00.1100, and DJI Mini 5 Pro until 01.00.0600.\n\nRemediation requires a firmware update from the vendor. There is no user-side mitigation that fully addresses the vulnerability without upgrading."
+    }
+   ],
+   "impacts": [
+    {
+     "capecId": "CAPEC-115",
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "CAPEC-115 Authentication Bypass"
+      }
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "cvssV4_0": {
+      "Automatable": "NOT_DEFINED",
+      "Recovery": "NOT_DEFINED",
+      "Safety": "NOT_DEFINED",
+      "attackComplexity": "LOW",
+      "attackRequirements": "NONE",
+      "attackVector": "ADJACENT",
+      "baseScore": 9.4,
+      "baseSeverity": "CRITICAL",
+      "privilegesRequired": "NONE",
+      "providerUrgency": "NOT_DEFINED",
+      "subAvailabilityImpact": "HIGH",
+      "subConfidentialityImpact": "HIGH",
+      "subIntegrityImpact": "HIGH",
+      "userInteraction": "NONE",
+      "valueDensity": "NOT_DEFINED",
+      "vectorString": "CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+      "version": "4.0",
+      "vulnAvailabilityImpact": "HIGH",
+      "vulnConfidentialityImpact": "HIGH",
+      "vulnIntegrityImpact": "HIGH",
+      "vulnerabilityResponseEffort": "NOT_DEFINED"
+     },
+     "format": "CVSS",
+     "scenarios": [
+      {
+       "lang": "en",
+       "value": "GENERAL"
+      }
+     ]
+    }
+   ],
+   "problemTypes": [
+    {
+     "descriptions": [
+      {
+       "cweId": "CWE-311",
+       "description": "CWE-311 Missing Encryption of Sensitive Data",
+       "lang": "en",
+       "type": "CWE"
+      }
+     ]
+    }
+   ],
+   "providerMetadata": {
+    "orgId": "00000000-0000-4000-9000-000000000000"
+   },
+   "references": [
+    {
+     "tags": [
+      "technical-description"
+     ],
+     "url": "https://support.dji.com/help/content?customId=en-us03400011149&amp;spaceId=34&amp;re=US&amp;lang=en"
+    },
+    {
+     "tags": [
+      "technical-description"
+     ],
+     "url": "https://github.com/example/CVE-2026-77812"
+    },
+    {
+     "tags": [
+      "technical-description"
+     ],
+     "url": "https://cyber-defence-campus.github.io/projects/vulnerabilities/CVE-2026-77812/"
+    }
+   ],
+   "source": {
+    "discovery": "UNKNOWN"
+   },
+   "title": "Cleartext Exposure of DJI Drone Wi-Fi Credentials via BLE",
+   "x_gcve": [
+    {
+     "recordType": "advisory",
+     "vulnId": "gcve-1-2026-20157"
+    }
+   ]
+  }
+ },
+ "cveMetadata": {
+  "assignerOrgId": "00000000-0000-4000-9000-000000000000",
+  "cveId": "CVE-2026-77812",
+  "datePublished": "2026-08-21T14:06:00.000Z",
+  "dateReserved": "2026-08-21T14:06:00.000Z",
+  "dateUpdated": "2026-11-06T11:18:30.981592Z",
+  "requesterUserId": "00000000-0000-4000-9000-000000000000",
+  "serial": 1,
+  "state": "PUBLISHED",
+  "vulnId": "gcve-1-2026-20157"
+ },
+ "dataType": "CVE_RECORD",
+ "dataVersion": "5.1"
+}

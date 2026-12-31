@@ -42,7 +42,7 @@
                     <v-select
                         v-model="localItem.api_type"
                         :label="t('data_providers.data.api_type')"
-                        :items="['CVE', 'CWE', 'CPE', 'EUVD', 'EPSS', 'CVE_SERVICES']"
+                        :items="['CVE', 'CWE', 'CPE', 'EUVD', 'EPSS', 'GCVE', 'CVE_SERVICES']"
                         variant="outlined"
                         density="comfortable"
                         class="mb-3"
@@ -105,6 +105,14 @@
                         class="mb-3"
                         :disabled="saving"
                     />
+
+                    <GcveProviderSettings
+                        v-if="isGcve"
+                        v-model="gcveConfig"
+                        :provider-id="localItem.id"
+                        :sync-status="localItem.sync_status ?? null"
+                        :disabled="saving"
+                    />
                 </v-form>
 
                 <v-alert
@@ -151,6 +159,8 @@
     import { useAuth } from '@/composables/useAuth'
     import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
     import { createNewDataProvider, updateDataProvider } from '@/api/config'
+    import GcveProviderSettings from '@/components/config/data-providers/GcveProviderSettings.vue'
+    import { defaultGcveConfig, type GcveProviderConfig } from '@/components/config/data-providers/gcve-provider'
 
     type DataProviderItem = {
         id: string | number | null
@@ -160,6 +170,8 @@
         api_key: string
         user_agent: string
         web_url: string
+        config?: Record<string, unknown> | null
+        sync_status?: Record<string, unknown> | null
         [key: string]: unknown
     }
 
@@ -201,6 +213,31 @@
 
     const localItem = ref<DataProviderItem>({ ...defaultItem })
 
+    // The GCVE feed's settings live in the provider's config.
+    const isGcve = computed(() => localItem.value.api_type === 'GCVE')
+    const gcveConfig = computed<GcveProviderConfig>({
+        get: () => ({ ...defaultGcveConfig(), ...((localItem.value.config as Partial<GcveProviderConfig> | null) ?? {}) }),
+        set: (value) => {
+            localItem.value = { ...localItem.value, config: { ...value } }
+        }
+    })
+
+    // Picking the GCVE type on a new provider fills in db.gcve.eu, which needs no key.
+    watch(
+        () => localItem.value.api_type,
+        (type, previous) => {
+            if (type !== 'GCVE' || previous === undefined || isEdit.value) return
+            localItem.value = {
+                ...localItem.value,
+                name: 'GCVE (db.gcve.eu)',
+                api_url: 'https://db.gcve.eu/api/',
+                web_url: 'https://db.gcve.eu/vuln/',
+                user_agent: localItem.value.user_agent || 'Taranis-NG (+https://github.com/SK-CERT/Taranis-NG)',
+                config: { ...defaultGcveConfig() }
+            }
+        }
+    )
+
     const canCreate = computed(() => checkPermission('CONFIG_DATA_PROVIDER_CREATE'))
     const isEdit = computed(() => !!localItem.value.id)
     // Core never sends a stored key back (only api_key_set); saved empty, it keeps the stored one.
@@ -227,12 +264,15 @@
 
         saving.value = true
         try {
+            // What the server reports about the sync is not part of the provider.
+            const { sync_status: _syncStatus, updated_by: _updatedBy, updated_at: _updatedAt, ...item } = localItem.value
+            if (!isGcve.value && !item.config) delete item.config
             if (isEdit.value) {
                 const removing = removeKey.value && !String(localItem.value.api_key ?? '').trim()
-                await updateDataProvider({ ...localItem.value, ...(removing ? { clear_api_key: true } : {}) })
+                await updateDataProvider({ ...item, ...(removing ? { clear_api_key: true } : {}) })
             } else {
                 // Backend create schema has no id field for the constructor; omit it (null fails validation).
-                const payload: Record<string, unknown> = { ...localItem.value }
+                const payload: Record<string, unknown> = { ...item }
                 delete payload['id']
                 await createNewDataProvider(payload)
             }

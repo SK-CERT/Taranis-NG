@@ -153,6 +153,7 @@ describe('App SSE boot flow', () => {
         })
         expect(mockSubscribe.mock.calls.map(([eventName]) => eventName)).toEqual([
             'news-items-updated',
+            'gcve-items-updated',
             'report-items-updated',
             'report-item-updated',
             'report-item-translation-progress',
@@ -286,7 +287,7 @@ describe('App SSE boot flow', () => {
 
         await vi.waitFor(() => {
             expect(mockConnect).toHaveBeenCalledTimes(1)
-            expect(mockSubscribe).toHaveBeenCalledTimes(6)
+            expect(mockSubscribe).toHaveBeenCalledTimes(7)
         })
     })
 

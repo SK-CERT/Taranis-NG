@@ -17,6 +17,7 @@ class DataProvider:
         api_key: str,
         user_agent: str,
         web_url: str,
+        config: dict | None = None,
     ) -> None:
         """Initialize a DataProvider instance.
 
@@ -28,7 +29,7 @@ class DataProvider:
             api_key (str): API key for authentication.
             user_agent (str): User agent string.
             web_url (str): Web URL of the provider.
-            updated_by (str): User who last updated the record.
+            config (dict): Type-specific settings (the GCVE feed's sources, intervals, retention).
         """
         self.id = id
         self.name = name
@@ -37,6 +38,7 @@ class DataProvider:
         self.api_key = api_key
         self.user_agent = user_agent
         self.web_url = web_url
+        self.config = config
 
 
 class DataProviderSchema(Schema):
@@ -51,9 +53,11 @@ class DataProviderSchema(Schema):
     name = fields.Str()
     api_type = fields.Str()
     api_url = fields.Str()
-    api_key = fields.Str()
+    api_key = fields.Str(allow_none=True)
     user_agent = fields.Str()
     web_url = fields.Str()
+    config = fields.Dict(allow_none=True, load_default=None)
+    sync_status = fields.Dict(dump_only=True, allow_none=True)
     updated_by = fields.Str(dump_only=True)
     updated_at = fields.Str(dump_only=True)
 

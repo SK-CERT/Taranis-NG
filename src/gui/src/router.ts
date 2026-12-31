@@ -37,6 +37,16 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, requiresPerm: [Permissions.ASSESS_ACCESS] }
     },
     {
+        // The GCVE vulnerabilities, a tab of Assess of their own.
+        path: '/assess/gcve',
+        name: 'assess-gcve',
+        components: {
+            default: () => import('./views/users/GcveView.vue'),
+            nav: () => import('./views/nav/GcveNav.vue')
+        },
+        meta: { requiresAuth: true, requiresPerm: [Permissions.ASSESS_ACCESS] }
+    },
+    {
         // Links from when items were entered into a manual OSINT source: those are gone, the
         // dialog asks for a group instead.
         path: '/enter/source/:sourceId',

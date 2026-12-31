@@ -195,6 +195,10 @@
             window.dispatchEvent(new CustomEvent('news-items-updated', { detail: data }))
         })
 
+        subscribe('gcve-items-updated', (data) => {
+            window.dispatchEvent(new CustomEvent('gcve-items-updated', { detail: data }))
+        })
+
         subscribe('report-items-updated', (data) => {
             // console.log('[SSE] Report items updated:', data)
             window.dispatchEvent(new CustomEvent('report-items-updated', { detail: data }))
