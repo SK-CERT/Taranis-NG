@@ -14,7 +14,7 @@ dependencies = [
     "marshmallow==4.4.0",
     "oauthlib==4.0.1",
     "pysocks==1.7.1",
-    "python-dotenv==1.2.4",
+    "python-dotenv==1.2.5",
     "requests==2.34.2",
     "schedule==1.2.2",
     "sseclient-py==2.1.2",
