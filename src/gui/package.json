@@ -55,7 +55,7 @@
         "@types/node": "^26.6.12",
         "@types/qrcode": "^1.5.6",
         "@typescript-eslint/parser": "^8.76.0",
-        "@vitejs/plugin-vue": "^6.0.10",
+        "@vitejs/plugin-vue": "^6.1.2",
         "@vitest/coverage-v8": "^5.1.0",
         "@vitest/ui": "^5.1.2",
         "@vue/test-utils": "^2.5.1",
