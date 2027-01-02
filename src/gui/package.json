@@ -35,7 +35,7 @@
         "@tiptap/starter-kit": "^3.35.3",
         "@tiptap/vue-3": "^3.35.3",
         "ae-cvss-calculator": "^1.0.13",
-        "axios": "^1.22.0",
+        "axios": "^1.23.0",
         "d3-cloud": "^2.0.0",
         "date-fns": "^4.4.0",
         "dompurify": "^3.5.2",
